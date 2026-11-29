@@ -452,6 +452,13 @@ socket.on("connect_error", (error) => {
   console.error("Game server connection failed:", error.message);
 });
 socket.on("balance_update", updateBalance);
+socket.on("lobby_config_updated", (nextConfig) => {
+  if (nextConfig && typeof nextConfig === "object") {
+    renderLobbyConfig(nextConfig);
+  } else {
+    void loadLobbyConfig();
+  }
+});
 request("/api/state")
   .then(async (state) => {
     updateAppLoader("Session ready. Loading your account and game catalog…", 58);
@@ -670,11 +677,25 @@ function renderLobbyConfig(config) {
 
   const bannerEl = document.querySelector("#lobby-warning-banner");
   if (bannerEl) {
-    const banner = config.banner || {};
-    const text = typeof banner.text === "string" ? banner.text.trim() : "";
-    if (banner.enabled && text) {
+    const maintenance = config.maintenance && typeof config.maintenance === "object" ? config.maintenance : null;
+    const banner = config.banner && typeof config.banner === "object" ? config.banner : null;
+
+    if (maintenance?.enabled) {
+      const title = typeof maintenance.title === "string" && maintenance.title.trim()
+        ? maintenance.title.trim()
+        : "Maintenance Mode";
+      const msg = typeof maintenance.message === "string" && maintenance.message.trim()
+        ? maintenance.message.trim()
+        : "Temporary maintenance in progress.";
+      const eta = typeof maintenance.estimatedReturn === "string" && maintenance.estimatedReturn.trim()
+        ? ` (ETA: ${maintenance.estimatedReturn.trim()})`
+        : "";
+      bannerEl.dataset.severity = "critical";
+      bannerEl.textContent = `${title}: ${msg}${eta}`;
+      bannerEl.hidden = false;
+    } else if (banner?.enabled && typeof banner.text === "string" && banner.text.trim()) {
       bannerEl.dataset.severity = banner.severity || "info";
-      bannerEl.textContent = text;
+      bannerEl.textContent = banner.text.trim();
       bannerEl.hidden = false;
     } else {
       bannerEl.textContent = "";
@@ -704,6 +725,7 @@ function renderLobbyConfig(config) {
     }
   }
 
+  const maintenanceActive = Boolean(config.maintenance?.enabled);
   const disabledSet = new Set(
     (Array.isArray(config.disabledGames) ? config.disabledGames : [])
       .map((g) => String(g || "").toLowerCase())
@@ -713,13 +735,31 @@ function renderLobbyConfig(config) {
   document.querySelectorAll(".game-card").forEach((card) => {
     const link = card.querySelector("a.play-button, a[href*='game=']");
     const gameKey = inferGameKeyFromElement(link || card);
-    const isDisabled = Boolean(gameKey && disabledSet.has(gameKey));
+    const isDisabled = maintenanceActive || Boolean(gameKey && disabledSet.has(gameKey));
     card.classList.toggle("game-disabled", isDisabled);
     card.dataset.disabled = String(isDisabled);
+    const infoRow = card.querySelector(".game-title-row");
+    let badge = card.querySelector(".game-status-badge");
+    if (isDisabled && infoRow) {
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "tag game-status-badge";
+        infoRow.append(badge);
+      }
+      badge.textContent = maintenanceActive ? "MAINTENANCE" : "PAUSED";
+    } else if (badge) {
+      badge.remove();
+    }
     if (link) {
       link.setAttribute("aria-disabled", String(isDisabled));
+      if (!link.dataset.originalLabel) {
+        link.dataset.originalLabel = link.textContent || "";
+      }
+      link.textContent = isDisabled
+        ? (maintenanceActive ? "Temporarily unavailable" : "Game paused")
+        : link.dataset.originalLabel;
       if (isDisabled) {
-        link.dataset.disabledGame = gameKey;
+        link.dataset.disabledGame = "true";
       } else {
         delete link.dataset.disabledGame;
       }
@@ -732,6 +772,10 @@ document.addEventListener("click", (event) => {
   if (!link) return;
   event.preventDefault();
   event.stopPropagation();
+  const statusEl = document.querySelector("#game-search-status");
+  if (statusEl) {
+    statusEl.textContent = "This game is currently unavailable while maintenance or a game pause is active.";
+  }
 }, true);
 
 async function loadLobbyConfig() {
@@ -811,3 +855,52 @@ if (document.readyState === "loading") {
 } else {
   initSupportTicketForm();
 }
+
+
+let activeLang = window.BajaI18n?.getStoredLang() ?? "en";
+
+function applyLobbyLanguage(nextLang) {
+  activeLang = window.BajaI18n?.setStoredLang(nextLang) ?? (nextLang === "es" ? "es" : "en");
+  window.BajaI18n?.applyDomTranslations(document, activeLang);
+  const soundBtn = document.querySelector("#sound-toggle");
+  if (soundBtn && window.BajaI18n) {
+    soundBtn.textContent = window.BajaI18n.t(soundEnabled ? "soundOn" : "soundOff", activeLang);
+  }
+}
+
+applyLobbyLanguage(activeLang);
+
+document.querySelector("#lang-toggle")?.addEventListener("click", () => {
+  applyLobbyLanguage(activeLang === "en" ? "es" : "en");
+});
+
+
+function appendLobbyFeedEvent(ev) {
+  if (!ev || typeof ev.text !== "string" || !ev.text.trim()) return;
+  const section = document.querySelector("#lobby-event-feed");
+  const list = document.querySelector("#lobby-event-list");
+  if (!section || !list) return;
+
+  const item = document.createElement("li");
+  item.className = "lobby-feed-item";
+  if (ev.severity) item.dataset.severity = ev.severity;
+
+  const badge = document.createElement("span");
+  badge.className = "lobby-feed-type";
+  badge.textContent = String(ev.type || "update").toUpperCase();
+
+  const text = document.createElement("span");
+  text.textContent = ev.text.trim();
+
+  item.append(badge, text);
+  list.prepend(item);
+  while (list.children.length > 8) {
+    list.lastElementChild?.remove();
+  }
+  section.hidden = false;
+}
+
+socket.on("lobby_event", appendLobbyFeedEvent);
+socket.on("connect", () => {
+  void loadLobbyConfig();
+});

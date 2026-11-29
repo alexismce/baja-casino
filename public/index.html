@@ -13,6 +13,7 @@
     <script src="/socket.io/socket.io.js" defer></script>
     <script src="/soundtracks.js" defer></script>
     <script src="/lobby-ambience.js" defer></script>
+    <script src="/i18n.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body class="premium-theme auth-loading">
@@ -37,7 +38,7 @@
         </a>
         <div class="header-actions">
           <div class="balance-card premium-glow" aria-live="polite">
-            <span class="balance-label">DEMO CREDITS</span>
+            <span class="balance-label" data-i18n="demoCreditsLabel">DEMO CREDITS</span>
             <strong id="balance" class="font-display gold-foil-text">Loading…</strong>
           </div>
           <button id="account-open" class="header-button auth-state-control" type="button" hidden>Sign in</button>
@@ -57,6 +58,7 @@
               <a class="hero-button arcade-style" href="#games">Explore games <span>↓</span></a>
               <button id="hero-signup" class="hero-link" type="button">Save your progress <span>→</span></button>
               <button id="sound-toggle" class="hero-link" type="button" aria-label="Disable interface sounds and lounge music" title="Disables synthesized interface sounds and lounge music" aria-pressed="true">Sound: on</button>
+              <button id="lang-toggle" class="hero-link" type="button" aria-label="Switch language to Spanish" aria-pressed="false">ES</button>
               <label class="hero-volume-control" for="sound-volume">Volume <output id="sound-volume-value" for="sound-volume">70%</output>
                 <input id="sound-volume" type="range" min="0" max="100" step="5" value="70" aria-label="Interface sound and music volume">
               </label>
@@ -75,7 +77,7 @@
 
         <section class="games-section" id="games" aria-labelledby="games-title">
           <div class="section-heading">
-            <div><p class="eyebrow">EXPLORE THE LOUNGE</p><h2 class="font-display" id="games-title">Find your next game</h2></div>
+            <div><p class="eyebrow">EXPLORE THE LOUNGE</p><h2 class="font-display" id="games-title" data-i18n="gamesTitle">Find your next game</h2></div>
             <span class="table-count">06 GAMES OPEN</span>
           </div>
 
@@ -83,7 +85,7 @@
             <label class="game-search">
               <span class="visually-hidden">Search games</span>
               <span class="search-icon" aria-hidden="true">⌕</span>
-              <input id="game-search" type="search" placeholder="Search games" autocomplete="off">
+              <input id="game-search" type="search" placeholder="Search games" data-i18n-placeholder="searchPlaceholder" autocomplete="off">
               <kbd aria-hidden="true">/</kbd>
             </label>
             <div class="game-filters" role="group" aria-label="Filter games by category">
@@ -157,19 +159,19 @@
         <section class="community-section" id="community" aria-labelledby="community-title">
           <div class="community-intro">
             <p class="eyebrow">YOUR PROGRESS, YOUR PACE</p>
-            <h2 class="font-display" id="community-title">A lounge that remembers you</h2>
+            <h2 class="font-display" id="community-title" data-i18n="communityTitle">A lounge that remembers you</h2>
             <p>Make an account to save virtual credits, collect low-pressure achievements, and choose whether to appear on the leaderboard.</p>
             <p class="privacy-note">Email is used as your sign-in name only. This local demo does not send verification or recovery emails.</p>
             <button id="community-signup" class="play-button arcade-style" type="button">Create a free account <span>→</span></button>
           </div>
           <div class="community-panels">
             <section class="info-panel" aria-labelledby="bonus-title">
-              <div class="panel-heading"><span class="panel-icon">✦</span><div><p class="eyebrow">NO STREAKS, NO PRESSURE</p><h3 class="font-display" id="bonus-title">Daily demo grant</h3></div></div>
+              <div class="panel-heading"><span class="panel-icon">✦</span><div><p class="eyebrow">NO STREAKS, NO PRESSURE</p><h3 class="font-display" id="bonus-title" data-i18n="bonusTitle">Daily demo grant</h3></div></div>
               <p>Claim 100 virtual credits once per UTC day. Miss a day? Nothing resets and nothing is lost.</p>
               <div id="reward-area"><button id="daily-reward" class="panel-button" type="button">Sign in to claim</button><span id="reward-status" class="panel-status" aria-live="polite"></span></div>
             </section>
             <section class="info-panel leaderboard-panel" aria-labelledby="leaderboard-title">
-              <div class="panel-heading"><span class="panel-icon">♛</span><div><p class="eyebrow">OPT-IN ONLY</p><h3 class="font-display" id="leaderboard-title">Top lounge scores</h3></div></div>
+              <div class="panel-heading"><span class="panel-icon">♛</span><div><p class="eyebrow">OPT-IN ONLY</p><h3 class="font-display" id="leaderboard-title" data-i18n="leaderboardTitle">Top lounge scores</h3></div></div>
               <p>Ranked by best virtual-credit balance, not by wagers placed.</p>
               <ol id="leaderboard-list" class="leaderboard-list"><li class="empty-state">Loading the leaderboard…</li></ol>
               <button id="share-lounge" class="share-button" type="button">Share the lounge <span>↗</span></button>
@@ -179,7 +181,7 @@
 
         <section class="how-section" aria-labelledby="how-title">
           <p class="eyebrow">HOW IT WORKS</p>
-          <h2 class="font-display" id="how-title">Simple, transparent, just for fun</h2>
+          <h2 class="font-display" id="how-title" data-i18n="howTitle">Simple, transparent, just for fun</h2>
           <div class="how-grid">
             <article><span>01</span><h3 class="font-display">Pick a table</h3><p>Try slots, blackjack, Video Poker, roulette, coin toss, or Dice Roll.</p></article>
             <article><span>02</span><h3 class="font-display">Play with demo credits</h3><p>Outcomes and balances are handled by the local game server.</p></article>
@@ -188,15 +190,16 @@
         </section>
       </main>
       <div id="lobby-deals-bar" class="deals-bar" hidden></div>
+      <section id="lobby-event-feed" class="lobby-feed" aria-label="Live lobby updates" hidden><ul id="lobby-event-list" role="log" aria-live="polite"></ul></section>
       <section id="lobby-support-section" class="support-section" aria-labelledby="lobby-support-title">
         <div class="section-heading">
-          <div><p class="eyebrow">PLAYER SUPPORT</p><h2 class="font-display" id="lobby-support-title">Submit a support ticket</h2></div>
+          <div><p class="eyebrow">PLAYER SUPPORT</p><h2 class="font-display" id="lobby-support-title" data-i18n="supportTitle">Submit a support ticket</h2></div>
         </div>
         <form id="lobby-support-form" class="support-form">
           <label>Email <span class="muted">(optional)</span><input id="ticket-email" name="email" type="email" maxlength="120" autocomplete="email"></label>
           <label>Subject<input id="ticket-subject" name="subject" type="text" maxlength="120" required></label>
           <label>Message<textarea id="ticket-message" name="message" rows="3" maxlength="600" required></textarea></label>
-          <button id="ticket-submit" type="submit" class="panel-button">Submit ticket</button>
+          <button id="ticket-submit" type="submit" class="panel-button" data-i18n="ticketSubmit">Submit ticket</button>
           <p id="ticket-status" class="panel-status" role="status" aria-live="polite"></p>
         </form>
       </section>

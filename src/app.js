@@ -865,6 +865,7 @@ function videoPokerResponse(store, sessionId, action, input) {
 }
 
 export function attachRealtime(io, store = sessionStore) {
+  globalThis.__luckyLoungeIo = io;
   io.use((socket, next) => {
     const request = socket.request;
     if (!isSameOrigin(request)) {
@@ -885,6 +886,8 @@ export function attachRealtime(io, store = sessionStore) {
     socket.data.sessionId = sessionId;
     next();
   });
+
+
 
   io.on("connection", (socket) => {
     activeSocketCount += 1;
@@ -1231,6 +1234,20 @@ export function createApp(store = sessionStore) {
             }
             return;
           }
+  function broadcastLobbyEvent(type, text, severity = "info") {
+    const targetIo = typeof io !== "undefined" ? io : globalThis.__luckyLoungeIo;
+    if (!targetIo || typeof targetIo.emit !== "function") return;
+    const eventPayload = {
+      id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      type,
+      text,
+      severity,
+      timestamp: new Date().toISOString(),
+    };
+    targetIo.emit("lobby_event", eventPayload);
+    targetIo.emit("lobby_config_updated", getLobbyConfig());
+  }
+
           if (request.method === "GET" && url.pathname === "/api/admin/controls") {
             sendJson(response, 200, getAdminConfig());
             return;
@@ -1239,6 +1256,7 @@ export function createApp(store = sessionStore) {
             const input = await readJson(request);
             try {
               const disabledGames = setGameDisabled(input?.game, input?.disabled);
+              broadcastLobbyEvent("game-toggle", `${input?.game || "Game"} ${input?.disabled ? "paused" : "enabled"}`, "info");
               sendJson(response, 200, { disabledGames });
             } catch (error) {
               sendJson(response, 400, { error: error.message });
@@ -1247,19 +1265,25 @@ export function createApp(store = sessionStore) {
           }
           if (request.method === "PUT" && url.pathname === "/api/admin/maintenance") {
             const input = await readJson(request);
-            sendJson(response, 200, { maintenance: setMaintenanceMode(input ?? {}) });
+            const maintenance = setMaintenanceMode(input ?? {});
+            broadcastLobbyEvent("maintenance", maintenance.enabled ? `${maintenance.title}: ${maintenance.message}` : "Maintenance mode ended", maintenance.enabled ? "critical" : "info");
+            sendJson(response, 200, { maintenance });
             return;
           }
           if (request.method === "PUT" && url.pathname === "/api/admin/banner") {
             const input = await readJson(request);
-            sendJson(response, 200, { banner: setWarningBanner(input ?? {}) });
+            const banner = setWarningBanner(input ?? {});
+            if (banner.enabled && banner.text) broadcastLobbyEvent("banner", banner.text, banner.severity || "info");
+            else io.emit("lobby_config_updated", getLobbyConfig());
+            sendJson(response, 200, { banner });
             return;
           }
           if (request.method === "POST" && url.pathname === "/api/admin/deals") {
             const input = await readJson(request);
             try {
               const deal = createDeal(input ?? {});
-              sendJson(response, 201, { deal, deals: getAdminConfig().deals });
+              broadcastLobbyEvent("deal", `New deal: ${deal.title}${Number(deal.bonusCredits || 0) > 0 ? ` (+${Number(deal.bonusCredits).toLocaleString()} credits)` : ""}`, "info");
+            sendJson(response, 201, { deal, deals: getAdminConfig().deals });
             } catch (error) {
               sendJson(response, 400, { error: error.message });
             }
@@ -1270,7 +1294,8 @@ export function createApp(store = sessionStore) {
             const input = await readJson(request);
             try {
               const deal = toggleDeal(dealId, input?.active);
-              sendJson(response, 200, { deal, deals: getAdminConfig().deals });
+              broadcastLobbyEvent("deal", `Deal "${deal.title}" ${deal.active ? "activated" : "paused"}`, "info");
+            sendJson(response, 200, { deal, deals: getAdminConfig().deals });
             } catch (error) {
               sendJson(response, 404, { error: error.message });
             }

@@ -87,14 +87,16 @@ test("HTTP integration for /api/lobby-config, POST /api/tickets, and /api/admin/
       headers: adminHeaders,
       body: JSON.stringify({ game: "roulette", disabled: true }),
     });
-    assert.equal(toggleRes.status, 200);
+    const toggleJson = await toggleRes.clone().json().catch(() => ({}));
+    assert.equal(toggleRes.status, 200, `toggleRes JSON: ${JSON.stringify(toggleJson)}`);
 
     const dealRes = await fetch(`${srv.baseUrl}/api/admin/deals`, {
       method: "POST",
       headers: adminHeaders,
       body: JSON.stringify({ title: "Welcome Boost", bonusCredits: 500, active: true }),
     });
-    assert.equal(dealRes.status, 201);
+    const dealJson = await dealRes.clone().json().catch(() => ({}));
+    assert.equal(dealRes.status, 201, `dealRes JSON: ${JSON.stringify(dealJson)}`);
 
     const reviewRes = await fetch(
       `${srv.baseUrl}/api/admin/tickets/${encodeURIComponent(okTicketBody.ticket.id)}/review`,
