@@ -308,6 +308,46 @@ const staticFiles = new Map([
     "/client/assets/audio/voices/wheel-8x.ogg",
     ["../client/assets/audio/voices/wheel-8x.ogg", "audio/ogg"],
   ],
+  [
+    "/client/assets/audio/soundtracks/lucky-lounge-arcade-bonus.ogg",
+    ["../client/assets/audio/soundtracks/lucky-lounge-arcade-bonus.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/soundtracks/lucky-lounge-arcade-idle.ogg",
+    ["../client/assets/audio/soundtracks/lucky-lounge-arcade-idle.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/soundtracks/lucky-lounge-lounge-bonus.ogg",
+    ["../client/assets/audio/soundtracks/lucky-lounge-lounge-bonus.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/soundtracks/lucky-lounge-lounge-idle.ogg",
+    ["../client/assets/audio/soundtracks/lucky-lounge-lounge-idle.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/soundtracks/lucky-lounge-midnight-bonus.ogg",
+    ["../client/assets/audio/soundtracks/lucky-lounge-midnight-bonus.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/soundtracks/lucky-lounge-midnight-idle.ogg",
+    ["../client/assets/audio/soundtracks/lucky-lounge-midnight-idle.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/soundtracks/lucky-lounge-neon-bonus.ogg",
+    ["../client/assets/audio/soundtracks/lucky-lounge-neon-bonus.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/soundtracks/lucky-lounge-neon-idle.ogg",
+    ["../client/assets/audio/soundtracks/lucky-lounge-neon-idle.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/soundtracks/lucky-lounge-velvet-bonus.ogg",
+    ["../client/assets/audio/soundtracks/lucky-lounge-velvet-bonus.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/soundtracks/lucky-lounge-velvet-idle.ogg",
+    ["../client/assets/audio/soundtracks/lucky-lounge-velvet-idle.ogg", "audio/ogg"],
+  ],
 ]);
 
 function sendJson(response, status, data) {
