@@ -210,13 +210,15 @@ const SLOT_THEME = {
   winNotes: [523.25, 659.25, 783.99, 1046.5],
   bonusNotes: [659.25, 880],
 };
+const musicTrackSelect = document.querySelector("#music-track");
 const getSoundtrack = window.LuckySoundtracks.bind(
-  document.querySelector("#music-track"),
+  musicTrackSelect,
   () => {
     if (soundEnabled && audioContext?.state === "running" && ambientNodes)
       startLoungeMelody();
   },
 );
+let activeSoundtrackLoopKey = "";
 
 function readStoredPreference(key, fallback) {
   try {
@@ -1326,14 +1328,43 @@ function playAmbientMelodyNote() {
         : pendingRequestId || blackjackActive || pokerActive
           ? "active"
           : "idle";
-    window.LuckySoundtracks.playStep(
-      audioContext,
-      ambientNodes.musicGainNode,
-      track,
-      ambientMusicStep,
-      currentMode,
-      state,
-    );
+    const trackName = musicTrackSelect?.value || "lounge";
+    const loopState = state === "bonus" ? "bonus" : "idle";
+    const loopKey = `${trackName}:${loopState}`;
+    if (
+      typeof window.LuckySoundtracks.playTrackLoop === "function" &&
+      activeSoundtrackLoopKey !== loopKey
+    ) {
+      activeSoundtrackLoopKey = loopKey;
+      void window.LuckySoundtracks.playTrackLoop(
+        audioContext,
+        ambientNodes.musicGainNode,
+        trackName,
+        loopState,
+        0.25,
+      ).then((played) => {
+        if (!played && activeSoundtrackLoopKey === loopKey) {
+          activeSoundtrackLoopKey = "";
+          window.LuckySoundtracks.playStep(
+            audioContext,
+            ambientNodes.musicGainNode,
+            track,
+            ambientMusicStep,
+            currentMode,
+            state,
+          );
+        }
+      });
+    } else if (!activeSoundtrackLoopKey) {
+      window.LuckySoundtracks.playStep(
+        audioContext,
+        ambientNodes.musicGainNode,
+        track,
+        ambientMusicStep,
+        currentMode,
+        state,
+      );
+    }
     ambientMusicStep = (ambientMusicStep + 1) % (track.notes.length * 4);
   } catch (error) {
     console.error("Could not play the lounge melody:", error);
@@ -1351,6 +1382,10 @@ function startLoungeMelody() {
 }
 
 function toggleCasinoAmbience(enabled) {
+  if (!enabled && typeof window.LuckySoundtracks.stopTrackLoop === "function") {
+    activeSoundtrackLoopKey = "";
+    window.LuckySoundtracks.stopTrackLoop();
+  }
   if (!audioContext) return;
 
   if (!enabled) {
