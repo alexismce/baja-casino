@@ -453,6 +453,138 @@ soundVolumeLevel = Number.isFinite(storedVolume)
   : 0.7;
 soundVolume.value = String(Math.round(soundVolumeLevel * 100));
 soundVolumeValue.value = `${soundVolume.value}%`;
+const audioBufferCache = new Map();
+const audioBufferPending = new Map();
+let activeVoiceSource = null;
+let voicePlaybackToken = 0;
+
+function loadAudioBuffer(url) {
+  if (!AudioContextClass) return Promise.resolve(null);
+  if (audioBufferCache.has(url)) return Promise.resolve(audioBufferCache.get(url));
+  if (audioBufferPending.has(url)) return audioBufferPending.get(url);
+
+  const pending = (async () => {
+    try {
+      audioContext ??= new AudioContextClass();
+      const response = await fetch(url, { credentials: "same-origin" });
+      if (!response.ok) return null;
+      const arrayBuffer = await response.arrayBuffer();
+      const decoded = await audioContext.decodeAudioData(arrayBuffer);
+      audioBufferCache.set(url, decoded);
+      return decoded;
+    } catch {
+      return null;
+    } finally {
+      audioBufferPending.delete(url);
+    }
+  })();
+  audioBufferPending.set(url, pending);
+  return pending;
+}
+
+function playCachedSample(url, { time = audioContext.currentTime, gainLevel = 0.24, playbackRate = 1 } = {}) {
+  const buffer = audioBufferCache.get(url);
+  if (!buffer) {
+    void loadAudioBuffer(url);
+    return false;
+  }
+  const source = audioContext.createBufferSource();
+  const gain = audioContext.createGain();
+  source.buffer = buffer;
+  source.playbackRate.setValueAtTime(playbackRate, time);
+  gain.gain.setValueAtTime(gainLevel, time);
+  source.connect(gain);
+  gain.connect(getMasterGainNode());
+  source.start(time);
+  return true;
+}
+
+const CUE_SAMPLE_SETS = {
+  ui: { files: ["chip-lay-3.ogg"], gain: 0.14 },
+  card: {
+    files: ["card-place-1.ogg", "card-place-2.ogg", "card-place-3.ogg", "card-place-4.ogg"],
+    gain: 0.28,
+  },
+  "card-reveal": {
+    files: ["card-slide-1.ogg", "card-slide-2.ogg"],
+    gain: 0.26,
+  },
+  "dice-roll": {
+    files: ["dice-shake-1.ogg", "dice-shake-2.ogg"],
+    gain: 0.28,
+  },
+  "dice-land": {
+    files: ["die-throw-1.ogg", "die-throw-2.ogg", "dice-throw-1.ogg"],
+    gain: 0.3,
+  },
+  "coin-spin": {
+    files: ["chips-handle-1.ogg", "chips-handle-2.ogg"],
+    gain: 0.24,
+  },
+  "coin-flip": {
+    files: ["chips-collide-1.ogg", "chips-collide-2.ogg"],
+    gain: 0.22,
+  },
+  "coin-land": {
+    files: ["chip-lay-1.ogg", "chip-lay-2.ogg"],
+    gain: 0.28,
+  },
+};
+
+let audioPreloaded = false;
+function preloadCasinoAudio() {
+  if (audioPreloaded || !AudioContextClass) return;
+  audioPreloaded = true;
+  for (const entry of Object.values(CUE_SAMPLE_SETS)) {
+    for (const file of entry.files) {
+      void loadAudioBuffer(`/client/assets/audio/sfx/${file}`);
+    }
+  }
+  void loadAudioBuffer("/client/assets/audio/sfx/chips-stack-1.ogg");
+}
+
+function stopVoiceClip() {
+  voicePlaybackToken += 1;
+  if (activeVoiceSource) {
+    try {
+      activeVoiceSource.stop();
+    } catch {}
+    activeVoiceSource = null;
+  }
+}
+
+function playVoiceClip(clipName, { volume = 1, onEnd } = {}) {
+  if (!AudioContextClass || !soundEnabled) return false;
+  const token = ++voicePlaybackToken;
+  const url = `/client/assets/audio/voices/${clipName}.wav`;
+  void (async () => {
+    try {
+      audioContext ??= new AudioContextClass();
+      if (audioContext.state === "suspended") await audioContext.resume();
+      const buffer = await loadAudioBuffer(url);
+      if (!buffer || token !== voicePlaybackToken || !soundEnabled) return;
+      if (activeVoiceSource) {
+        try {
+          activeVoiceSource.stop();
+        } catch {}
+      }
+      const source = audioContext.createBufferSource();
+      const gain = audioContext.createGain();
+      source.buffer = buffer;
+      gain.gain.setValueAtTime(Math.min(1, Math.max(0, volume)), audioContext.currentTime);
+      source.connect(gain);
+      gain.connect(getMasterGainNode());
+      activeVoiceSource = source;
+      source.onended = () => {
+        if (activeVoiceSource === source) activeVoiceSource = null;
+        if (token === voicePlaybackToken && typeof onEnd === "function") onEnd();
+      };
+      source.start();
+    } catch {}
+  })();
+  return true;
+}
+
 const bonusAudio = window.LuckyBonusAudio.create({
   synth: window.speechSynthesis,
   Utterance: window.SpeechSynthesisUtterance,
@@ -462,14 +594,16 @@ const bonusAudio = window.LuckyBonusAudio.create({
   onVoiceStatus: (message) => {
     bonusVoiceStatus.textContent = message;
   },
+  playVoiceClip,
+  stopVoiceClip,
 });
 let bonusVoiceEnabled =
   readStoredPreference("lucky-lounge-bonus-voice", "off") === "on";
-if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+if (!window.speechSynthesis && !AudioContextClass) {
   bonusVoiceEnabled = false;
   bonusVoiceToggle.disabled = true;
   bonusVoiceToggle.textContent = "Arcade voice unavailable";
-  bonusVoiceToggle.title = "This browser does not support on-device speech.";
+  bonusVoiceToggle.title = "This browser does not support audio playback.";
 } else {
   bonusAudio.setVoiceEnabled(bonusVoiceEnabled);
   bonusVoiceToggle.textContent = `Arcade voice: ${bonusVoiceEnabled ? "on" : "off"}`;
@@ -663,6 +797,7 @@ async function playCue(cue, options = {}) {
     audioContext ??= new AudioContextClass();
     if (audioContext.state === "suspended") await audioContext.resume();
     if (!soundEnabled || audioContext.state !== "running") return;
+    preloadCasinoAudio();
     setSpatialPan(
       cue === "bonus"
         ? 0
@@ -670,6 +805,48 @@ async function playCue(cue, options = {}) {
           ? -0.25 + Math.random() * 0.5
           : Math.sin(performance.now() / 1000) * 0.2,
     );
+    if (cue === "deal") {
+      const count = Math.min(5, Math.max(1, options.count ?? 1));
+      const cardFiles = CUE_SAMPLE_SETS.card.files;
+      const now = audioContext.currentTime;
+      let playedAll = true;
+      for (let index = 0; index < count; index += 1) {
+        const pick = cardFiles[index % cardFiles.length];
+        if (
+          !playCachedSample(`/client/assets/audio/sfx/${pick}`, {
+            time: now + index * 0.07,
+            gainLevel: 0.26,
+            playbackRate: 0.96 + index * 0.02,
+          })
+        ) {
+          playedAll = false;
+          break;
+        }
+      }
+      if (playedAll) return;
+    }
+    if (cue === "clack" && !isSlotMode(currentMode)) {
+      if (
+        playCachedSample("/client/assets/audio/sfx/chips-stack-1.ogg", {
+          gainLevel: 0.24,
+          playbackRate: options.pitch ?? 1,
+        })
+      ) {
+        return;
+      }
+    }
+    const sampleSet = CUE_SAMPLE_SETS[cue];
+    if (sampleSet) {
+      const pick = sampleSet.files[Math.floor(Math.random() * sampleSet.files.length)];
+      if (
+        playCachedSample(`/client/assets/audio/sfx/${pick}`, {
+          gainLevel: sampleSet.gain,
+          playbackRate: options.pitch ?? 1,
+        })
+      ) {
+        return;
+      }
+    }
     if (cue === "bonus") {
       const now = audioContext.currentTime;
       const tones = [

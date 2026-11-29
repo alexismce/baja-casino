@@ -1,20 +1,56 @@
 (() => {
-  function create({ synth, Utterance, playCue, isSoundEnabled, getVolume, onVoiceStatus }) {
+  function create({
+    synth,
+    Utterance,
+    playCue,
+    isSoundEnabled,
+    getVolume,
+    onVoiceStatus,
+    playVoiceClip,
+    stopVoiceClip,
+  }) {
     let voiceEnabled = false;
     let activeUtterance;
+    let activeClipToken = 0;
 
     function canPlayVoice() {
-      return voiceEnabled && synth && Utterance && isSoundEnabled() && getVolume() > 0;
+      const hasEngine = typeof playVoiceClip === "function" || (synth && Utterance);
+      return voiceEnabled && hasEngine && isSoundEnabled() && getVolume() > 0;
     }
 
     function stopVoice() {
+      activeClipToken += 1;
+      if (typeof stopVoiceClip === "function") {
+        stopVoiceClip();
+      }
       if (!activeUtterance) return;
       synth.cancel();
       activeUtterance = undefined;
     }
 
-    function speak(message, { echo, rate = 0.82, pitch = 1.48 } = {}) {
+    function speak(message, { echo, rate = 0.82, pitch = 1.48, clip, echoClip } = {}) {
       if (!canPlayVoice()) return;
+      const volume = Math.min(1, Math.max(0, getVolume()));
+
+      if (typeof playVoiceClip === "function" && clip) {
+        onVoiceStatus("");
+        stopVoice();
+        const token = ++activeClipToken;
+        const started = playVoiceClip(clip, {
+          volume,
+          onEnd: () => {
+            if (activeClipToken !== token) return;
+            if (echoClip && canPlayVoice()) {
+              playVoiceClip(echoClip, {
+                volume: Math.min(1, Math.max(0, getVolume())) * 0.45,
+              });
+            }
+          },
+        });
+        if (started) return;
+      }
+
+      if (!synth || !Utterance) return;
       try {
         const voice = synth.getVoices().find((item) => item.localService && /^en(?:-|$)/i.test(item.lang));
         if (!voice) {
@@ -26,7 +62,7 @@
         stopVoice();
         const utterance = new Utterance(message);
         utterance.voice = voice;
-        utterance.volume = Math.min(1, Math.max(0, getVolume()));
+        utterance.volume = volume;
         utterance.rate = rate;
         utterance.pitch = pitch;
         utterance.onend = () => {
@@ -77,19 +113,42 @@
       const wheel = result.fortuneWheel?.triggered === true;
       if ((!puzzle && !wheel) || !isSoundEnabled() || getVolume() <= 0) return;
       playCue("bonus");
-      speak(puzzle && wheel ? "Puzzle bonus and fortune wheel bonus!"
-        : puzzle ? "Puzzle bonus!" : "Fortune wheel bonus!");
+      speak(
+        puzzle && wheel
+          ? "Puzzle bonus and fortune wheel bonus!"
+          : puzzle
+            ? "Puzzle bonus!"
+            : "Fortune wheel bonus!",
+        {
+          clip:
+            puzzle && wheel
+              ? "bonus-puzzle-and-wheel"
+              : puzzle
+                ? "bonus-puzzle"
+                : "bonus-fortune-wheel",
+        }
+      );
     }
 
     function announceAward(wheel) {
       if (!wheel?.triggered || !isSoundEnabled() || getVolume() <= 0) return;
       playCue("bonus");
       if (wheel.multiplier === 2) {
-        speak("Dooouble! Two times the line bet!", { echo: "Double!", rate: 0.72, pitch: 1.72 });
+        speak("Dooouble! Two times the line bet!", {
+          echo: "Double!",
+          rate: 0.72,
+          pitch: 1.72,
+          clip: "wheel-2x-double",
+          echoClip: "wheel-2x-echo",
+        });
       } else {
+        const knownClip = [3, 4, 5, 8, 10].includes(Number(wheel.multiplier))
+          ? `wheel-${wheel.multiplier}x`
+          : undefined;
         speak(`${wheel.multiplier} times the line bet!`, {
           rate: wheel.multiplier >= 8 ? 0.74 : 0.82,
           pitch: wheel.multiplier >= 8 ? 1.68 : 1.45,
+          clip: knownClip,
         });
       }
     }
@@ -104,37 +163,49 @@
       if (game === "blackjack") {
         if (outcome === "blackjack") {
           message = "Blaaackjack! Dealer defeated!";
-          delivery = { rate: 0.72, pitch: 1.75 };
+          delivery = { rate: 0.72, pitch: 1.75, clip: "blackjack-natural" };
         } else if (outcome === "win") {
           message = "Viiictory! You beat the dealer!";
-          delivery = { rate: 0.78, pitch: 1.58 };
+          delivery = { rate: 0.78, pitch: 1.58, clip: "blackjack-victory" };
         } else if (outcome === "bust") {
           message = "Buuust! Round over!";
-          delivery = { rate: 0.68, pitch: 0.82 };
+          delivery = { rate: 0.68, pitch: 0.82, clip: "blackjack-bust" };
         } else if (outcome === "push") {
           message = "Push! The battle is even!";
-          delivery = { rate: 0.9, pitch: 1.3 };
+          delivery = { rate: 0.9, pitch: 1.3, clip: "blackjack-push" };
         } else {
           message = "Dealer takes the round!";
-          delivery = { rate: 0.78, pitch: 0.95 };
+          delivery = { rate: 0.78, pitch: 0.95, clip: "blackjack-dealer-wins" };
         }
       } else if (game === "poker") {
         message = won
           ? `${outcome}! Power hand! ${amount} credits!`
           : "No match! Round complete!";
-        delivery = won ? { rate: 0.75, pitch: 1.62 } : { rate: 0.86, pitch: 1.02 };
+        delivery = won
+          ? {
+              rate: 0.75,
+              pitch: 1.62,
+              clip: outcome === "Royal Flush" ? "poker-royal-flush" : "poker-power-hand",
+            }
+          : { rate: 0.86, pitch: 1.02, clip: "poker-no-match" };
       } else if (game === "roulette") {
         message = won ? `Direct hit! ${amount} credits!` : "Wheel result locked! Try the next spin!";
-        delivery = won ? { rate: 0.72, pitch: 1.7 } : { rate: 0.88, pitch: 1.08 };
+        delivery = won
+          ? { rate: 0.72, pitch: 1.7, clip: "roulette-direct-hit" }
+          : { rate: 0.88, pitch: 1.08, clip: "roulette-next-spin" };
       } else if (game === "dice") {
         message = won ? `Exact hit! ${amount} credits!` : "The die has spoken! Round over!";
-        delivery = won ? { rate: 0.7, pitch: 1.72 } : { rate: 0.82, pitch: 1.05 };
+        delivery = won
+          ? { rate: 0.7, pitch: 1.72, clip: "dice-exact-hit" }
+          : { rate: 0.82, pitch: 1.05, clip: "dice-round-over" };
       } else if (game === "coin") {
         message = won ? `Coin flip victory! ${amount} credits!` : "Other side wins the round!";
-        delivery = won ? { rate: 0.72, pitch: 1.68 } : { rate: 0.82, pitch: 1.02 };
+        delivery = won
+          ? { rate: 0.72, pitch: 1.68, clip: "coin-victory" }
+          : { rate: 0.82, pitch: 1.02 };
       } else if (game === "slots" && won) {
         message = `Biiig reel win! ${amount} credit payout!`;
-        delivery = { rate: 0.76, pitch: 1.62 };
+        delivery = { rate: 0.76, pitch: 1.62, clip: "slots-big-reel-win" };
       } else {
         return;
       }

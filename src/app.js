@@ -124,6 +124,190 @@ const staticFiles = new Map([
     "/client/assets/slots/grapes.svg",
     ["../client/assets/slots/grapes.svg", "image/svg+xml"],
   ],
+  [
+    "/client/assets/audio/sfx/card-fan-1.ogg",
+    ["../client/assets/audio/sfx/card-fan-1.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/card-place-1.ogg",
+    ["../client/assets/audio/sfx/card-place-1.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/card-place-2.ogg",
+    ["../client/assets/audio/sfx/card-place-2.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/card-place-3.ogg",
+    ["../client/assets/audio/sfx/card-place-3.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/card-place-4.ogg",
+    ["../client/assets/audio/sfx/card-place-4.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/card-shuffle.ogg",
+    ["../client/assets/audio/sfx/card-shuffle.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/card-slide-1.ogg",
+    ["../client/assets/audio/sfx/card-slide-1.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/card-slide-2.ogg",
+    ["../client/assets/audio/sfx/card-slide-2.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/chip-lay-1.ogg",
+    ["../client/assets/audio/sfx/chip-lay-1.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/chip-lay-2.ogg",
+    ["../client/assets/audio/sfx/chip-lay-2.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/chip-lay-3.ogg",
+    ["../client/assets/audio/sfx/chip-lay-3.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/chips-collide-1.ogg",
+    ["../client/assets/audio/sfx/chips-collide-1.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/chips-collide-2.ogg",
+    ["../client/assets/audio/sfx/chips-collide-2.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/chips-handle-1.ogg",
+    ["../client/assets/audio/sfx/chips-handle-1.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/chips-handle-2.ogg",
+    ["../client/assets/audio/sfx/chips-handle-2.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/chips-stack-1.ogg",
+    ["../client/assets/audio/sfx/chips-stack-1.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/dice-shake-1.ogg",
+    ["../client/assets/audio/sfx/dice-shake-1.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/dice-shake-2.ogg",
+    ["../client/assets/audio/sfx/dice-shake-2.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/dice-throw-1.ogg",
+    ["../client/assets/audio/sfx/dice-throw-1.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/die-throw-1.ogg",
+    ["../client/assets/audio/sfx/die-throw-1.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/sfx/die-throw-2.ogg",
+    ["../client/assets/audio/sfx/die-throw-2.ogg", "audio/ogg"],
+  ],
+  [
+    "/client/assets/audio/voices/blackjack-bust.wav",
+    ["../client/assets/audio/voices/blackjack-bust.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/blackjack-dealer-wins.wav",
+    ["../client/assets/audio/voices/blackjack-dealer-wins.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/blackjack-natural.wav",
+    ["../client/assets/audio/voices/blackjack-natural.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/blackjack-push.wav",
+    ["../client/assets/audio/voices/blackjack-push.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/blackjack-victory.wav",
+    ["../client/assets/audio/voices/blackjack-victory.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/bonus-fortune-wheel.wav",
+    ["../client/assets/audio/voices/bonus-fortune-wheel.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/bonus-puzzle-and-wheel.wav",
+    ["../client/assets/audio/voices/bonus-puzzle-and-wheel.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/bonus-puzzle.wav",
+    ["../client/assets/audio/voices/bonus-puzzle.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/coin-victory.wav",
+    ["../client/assets/audio/voices/coin-victory.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/dice-exact-hit.wav",
+    ["../client/assets/audio/voices/dice-exact-hit.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/dice-round-over.wav",
+    ["../client/assets/audio/voices/dice-round-over.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/double-bonus.wav",
+    ["../client/assets/audio/voices/double-bonus.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/poker-no-match.wav",
+    ["../client/assets/audio/voices/poker-no-match.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/poker-power-hand.wav",
+    ["../client/assets/audio/voices/poker-power-hand.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/poker-royal-flush.wav",
+    ["../client/assets/audio/voices/poker-royal-flush.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/roulette-direct-hit.wav",
+    ["../client/assets/audio/voices/roulette-direct-hit.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/roulette-next-spin.wav",
+    ["../client/assets/audio/voices/roulette-next-spin.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/slots-big-reel-win.wav",
+    ["../client/assets/audio/voices/slots-big-reel-win.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/wheel-10x.wav",
+    ["../client/assets/audio/voices/wheel-10x.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/wheel-2x-double.wav",
+    ["../client/assets/audio/voices/wheel-2x-double.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/wheel-2x-echo.wav",
+    ["../client/assets/audio/voices/wheel-2x-echo.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/wheel-3x.wav",
+    ["../client/assets/audio/voices/wheel-3x.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/wheel-4x.wav",
+    ["../client/assets/audio/voices/wheel-4x.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/wheel-5x.wav",
+    ["../client/assets/audio/voices/wheel-5x.wav", "audio/wav"],
+  ],
+  [
+    "/client/assets/audio/voices/wheel-8x.wav",
+    ["../client/assets/audio/voices/wheel-8x.wav", "audio/wav"],
+  ],
 ]);
 
 function sendJson(response, status, data) {
