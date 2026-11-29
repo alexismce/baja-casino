@@ -335,6 +335,9 @@
     window.addEventListener("keydown", (event) => {
       if (event.key === "Escape") stop();
     });
+    window.addEventListener("pointermove", () => {
+      if (active) stop();
+    }, { passive: true });
     resize();
 
     return {
