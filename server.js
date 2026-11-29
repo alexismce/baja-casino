@@ -22,7 +22,7 @@ const io = new Server(server, {
 
 io.engine.on("headers", (headers) => {
   headers["Content-Security-Policy"] =
-    "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+    "default-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
   headers["X-Content-Type-Options"] = "nosniff";
   headers["X-Frame-Options"] = "DENY";
   headers["Referrer-Policy"] = "no-referrer";

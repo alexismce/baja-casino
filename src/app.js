@@ -391,7 +391,7 @@ function validAdminToken(request) {
 function setSecurityHeaders(response) {
   response.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   );
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("X-Frame-Options", "DENY");
@@ -1204,7 +1204,7 @@ export function createApp(store = sessionStore) {
             ) {
               sendJson(response, 400, {
                 error:
-                  "Provide a valid account email, 1–100,000 whole credits, and an optional note of up to 120 characters.",
+                  "Provide a valid account email, 1â€“100,000 whole credits, and an optional note of up to 120 characters.",
               });
               return;
             }
@@ -1437,7 +1437,7 @@ export function createApp(store = sessionStore) {
           ) {
             sendJson(response, 400, {
               error:
-                "Choose a simulated operation and method, 1–10,000 whole credits, and a valid request ID.",
+                "Choose a simulated operation and method, 1â€“10,000 whole credits, and a valid request ID.",
             });
             return;
           }
