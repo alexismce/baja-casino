@@ -1,3 +1,4 @@
+import { sessionStore } from "./session-store.js";
 const KNOWN_GAMES = ["slots", "fortune-slots", "blackjack", "poker", "roulette", "coin", "dice"];
 
 function createInitialState() {
@@ -74,6 +75,7 @@ export function setGameDisabled(game, disabled) {
   if (Boolean(disabled)) set.add(normalized);
   else set.delete(normalized);
   state.disabledGames = [...set];
+  saveConfigKey("disabledGames", state.disabledGames);
   return [...state.disabledGames];
 }
 
@@ -84,6 +86,7 @@ export function setMaintenanceMode({ enabled, title, message, estimatedReturn } 
     message: typeof message === "string" && message.trim() ? message.trim().slice(0, 300) : state.maintenance.message,
     estimatedReturn: typeof estimatedReturn === "string" ? estimatedReturn.trim().slice(0, 80) : state.maintenance.estimatedReturn,
   };
+  saveConfigKey("maintenance", state.maintenance);
   return { ...state.maintenance };
 }
 
@@ -95,12 +98,14 @@ export function setWarningBanner({ enabled, severity, text } = {}) {
     severity: nextSeverity,
     text: typeof text === "string" ? text.trim().slice(0, 240) : state.banner.text,
   };
+  saveConfigKey("banner", state.banner);
   return { ...state.banner };
 }
 
 export function setRuntimeMode(requestedMode) {
   if (requestedMode === "user") {
     state.mode = "user";
+    saveConfigKey("mode", state.mode);
     return state.mode;
   }
   if (requestedMode === "dev") {
@@ -108,10 +113,157 @@ export function setRuntimeMode(requestedMode) {
       throw new Error("Dev mode is disabled unless ALLOW_DEV_MODE=1 is set on the server.");
     }
     state.mode = "dev";
+    saveConfigKey("mode", state.mode);
     return state.mode;
   }
   throw new Error('Mode must be "user" or "dev".');
 }
+
+function getDb() {
+  return sessionStore?.db && typeof sessionStore.db.exec === "function" ? sessionStore.db : null;
+}
+
+function ensureOperatorTables() {
+  const db = getDb();
+  if (!db) return;
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS operator_config (
+      key TEXT PRIMARY KEY,
+      value_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS operator_deals (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      bonus_credits INTEGER NOT NULL,
+      description TEXT NOT NULL,
+      active INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS support_tickets (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL,
+      response TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `);
+}
+
+function saveConfigKey(key, value) {
+  const db = getDb();
+  if (!db) return;
+  ensureOperatorTables();
+  db.prepare(`
+    INSERT INTO operator_config (key, value_json, updated_at)
+    VALUES (?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at
+  `).run(key, JSON.stringify(value), new Date().toISOString());
+}
+
+function upsertDealRow(deal) {
+  const db = getDb();
+  if (!db) return;
+  ensureOperatorTables();
+  db.prepare(`
+    INSERT INTO operator_deals (id, title, bonus_credits, description, active, created_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      title = excluded.title,
+      bonus_credits = excluded.bonus_credits,
+      description = excluded.description,
+      active = excluded.active
+  `).run(deal.id, deal.title, deal.bonusCredits, deal.description, deal.active ? 1 : 0, deal.createdAt);
+}
+
+function upsertTicketRow(ticket) {
+  const db = getDb();
+  if (!db) return;
+  ensureOperatorTables();
+  db.prepare(`
+    INSERT INTO support_tickets (id, email, subject, message, status, response, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      status = excluded.status,
+      response = excluded.response,
+      updated_at = excluded.updated_at
+  `).run(
+    ticket.id,
+    ticket.email,
+    ticket.subject,
+    ticket.message,
+    ticket.status,
+    ticket.response,
+    ticket.createdAt,
+    ticket.updatedAt
+  );
+}
+
+function hydrateFromDb() {
+  const db = getDb();
+  if (!db) return;
+  ensureOperatorTables();
+
+  const initial = createInitialState();
+  const configRows = db.prepare("SELECT key, value_json FROM operator_config").all();
+  for (const row of configRows) {
+    try {
+      const parsed = JSON.parse(row.value_json);
+      if (row.key === "mode" && (parsed === "user" || parsed === "dev")) {
+        initial.mode = parsed;
+      } else if (row.key === "maintenance" && parsed && typeof parsed === "object") {
+        initial.maintenance = { ...initial.maintenance, ...parsed };
+      } else if (row.key === "disabledGames" && Array.isArray(parsed)) {
+        initial.disabledGames = parsed.filter((g) => KNOWN_GAMES.includes(g));
+      } else if (row.key === "banner" && parsed && typeof parsed === "object") {
+        initial.banner = { ...initial.banner, ...parsed };
+      }
+    } catch {
+      // Ignore malformed config row
+    }
+  }
+
+  initial.deals = db.prepare(
+    "SELECT id, title, bonus_credits, description, active, created_at FROM operator_deals ORDER BY created_at DESC, id DESC"
+  ).all().map((r) => ({
+    id: r.id,
+    title: r.title,
+    bonusCredits: Number(r.bonus_credits) || 0,
+    description: r.description || "",
+    active: Boolean(r.active),
+    createdAt: r.created_at,
+  }));
+
+  initial.tickets = db.prepare(
+    "SELECT id, email, subject, message, status, response, created_at, updated_at FROM support_tickets ORDER BY created_at DESC, id DESC"
+  ).all().map((r) => ({
+    id: r.id,
+    email: r.email || "",
+    subject: r.subject,
+    message: r.message,
+    status: r.status || "pending",
+    response: r.response || "",
+    createdAt: r.created_at,
+    updatedAt: r.updated_at || r.created_at,
+  }));
+
+  state = initial;
+  const maxDealNum = initial.deals.reduce((max, d) => {
+    const n = Number(String(d.id || "").replace(/^deal_/, ""));
+    return Number.isFinite(n) && n > max ? n : max;
+  }, 0);
+  const maxTicketNum = initial.tickets.reduce((max, t) => {
+    const n = Number(String(t.id || "").replace(/^tkt_/, ""));
+    return Number.isFinite(n) && n > max ? n : max;
+  }, 0);
+  nextDealId = maxDealNum + 1;
+  nextTicketId = maxTicketNum + 1;
+}
+
+hydrateFromDb();
 
 export function createDeal({ title, bonusCredits = 0, description = "", active = true }) {
   const cleanTitle = String(title || "").trim();
@@ -129,6 +281,7 @@ export function createDeal({ title, bonusCredits = 0, description = "", active =
     createdAt: new Date().toISOString(),
   };
   state.deals.unshift(deal);
+  upsertDealRow(deal);
   return deal;
 }
 
@@ -136,6 +289,7 @@ export function toggleDeal(id, active) {
   const deal = state.deals.find((item) => item.id === id);
   if (!deal) throw new Error("Deal not found.");
   deal.active = Boolean(active);
+  upsertDealRow(deal);
   return deal;
 }
 
@@ -156,6 +310,7 @@ export function createSupportTicket({ email = "", subject, message }) {
     updatedAt: new Date().toISOString(),
   };
   state.tickets.unshift(ticket);
+  upsertTicketRow(ticket);
   return ticket;
 }
 
@@ -168,6 +323,7 @@ export function reviewSupportTicket(id, { decision, response = "" }) {
   ticket.status = decision;
   ticket.response = String(response || "").trim().slice(0, 600);
   ticket.updatedAt = new Date().toISOString();
+  upsertTicketRow(ticket);
   return ticket;
 }
 
@@ -175,4 +331,9 @@ export function resetOperatorControlsForTest() {
   state = createInitialState();
   nextDealId = 1;
   nextTicketId = 1;
+  const db = getDb();
+  if (db) {
+    ensureOperatorTables();
+    db.exec("DELETE FROM operator_config; DELETE FROM operator_deals; DELETE FROM support_tickets;");
+  }
 }
