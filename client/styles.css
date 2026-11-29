@@ -2224,3 +2224,196 @@ body.game-fullscreen .game-container { margin-top: 6px; }
 [class*="pulse"] [data-stat] {
   font-variant-numeric: tabular-nums;
 }
+/* Complete Lucky Lounge Slots UI hierarchy, spacing & baseline alignment */
+@media (min-width: 761px) {
+  .game-card .balance-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+  }
+
+  .game-card .subtitle {
+    margin-bottom: 12px;
+  }
+}
+
+.game-tab.active {
+  border-color: var(--color-brass);
+  box-shadow:
+    inset 0 -3px 0 var(--color-brass),
+    0 6px 18px rgba(230, 199, 126, 0.22);
+}
+
+.experience-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.experience-toolbar .experience-button {
+  min-height: 34px;
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  opacity: 0.9;
+}
+
+.experience-toolbar .experience-button.fullscreen-button {
+  opacity: 0.84;
+}
+
+#slot-options .slot-options-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+@media (min-width: 761px) {
+  #slot-options .slot-options-controls {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 16px;
+  }
+}
+
+#slot-options .slot-wheel-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  align-content: center;
+  gap: 12px;
+  height: 100%;
+  padding: 12px 14px;
+}
+
+.slot-controls select + small,
+.slot-controls select + p,
+#slot-options .slot-options-controls > label small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text-muted, #9fb0a7);
+}
+
+.game-container.casino-cabinet {
+  padding: 14px;
+}
+
+.game-container.casino-cabinet [class*="micro"],
+.game-container.casino-cabinet [class*="badge"],
+.game-container.casino-cabinet [class*="label"] {
+  font-size: clamp(11px, 1.1vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #f4efe2;
+}
+
+.game-container.casino-cabinet [class*="crossword"] {
+  gap: 8px;
+}
+
+.game-container.casino-cabinet [class*="crossword"] [class*="active"],
+.game-container.casino-cabinet [class*="crossword"] [class*="complete"],
+.game-container.casino-cabinet [class*="crossword"] [class*="solved"] {
+  border-color: var(--color-brass-bright, #f3d996);
+  box-shadow: 0 0 14px rgba(243, 217, 150, 0.36);
+}
+
+#slot-button-panel,
+.slot-button-panel.casino-deck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 16px;
+  margin-top: 14px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: rgba(15, 23, 20, 0.78);
+  border: 1px solid rgba(230, 199, 126, 0.28);
+}
+
+.slot-button-panel .slot-spin-button,
+#slot-spin-button {
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 10px 24px rgba(0, 0, 0, 0.42);
+}
+
+.session-insights dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 10px 0 0;
+}
+
+@media (min-width: 761px) {
+  .session-insights dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.session-insights dl > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 12px;
+  border-left: 0;
+  border-radius: 10px;
+  background: rgba(16, 26, 22, 0.76);
+  border: 1px solid rgba(230, 199, 126, 0.24);
+}
+
+.session-insights dt {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #9fb0a7);
+}
+
+.session-insights dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-brass, #e6c77e);
+  font-variant-numeric: tabular-nums;
+}
+
+.footer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.footer-controls .disclaimer {
+  margin: 0 auto 0 0;
+}
+
+.footer-controls .sound-volume-control,
+.footer-controls .music-track-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.sound-volume-control output,
+.balance-box strong,
+[class*="pulse"] strong,
+[class*="pulse"] [data-stat] {
+  font-variant-numeric: tabular-nums;
+}
