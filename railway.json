@@ -8,6 +8,21 @@
     "runtime": "V2",
     "numReplicas": 1,
     "startCommand": "npm run start",
-    "healthcheckPath": "/api/health"
+    "limitOverride": {
+      "containers": {
+        "cpu": 8
+      }
+    },
+    "healthcheckPath": "/api/health",
+    "sleepApplication": false,
+    "useLegacyStacker": false,
+    "ipv6EgressEnabled": true,
+    "multiRegionConfig": {
+      "us-west2": {
+        "numReplicas": 1
+      }
+    },
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 10
   }
 }
