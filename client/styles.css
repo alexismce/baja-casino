@@ -1940,3 +1940,51 @@ body.game-fullscreen .game-container { margin-top: 6px; }
   gap: 8px;
   margin: 0;
 }
+/* Modern casino table & art effects (motion-safe) */
+@media (min-width: 761px) {
+  .game-container {
+    position: relative;
+    border-color: rgba(243, 217, 150, 0.46);
+    outline: 1px solid rgba(243, 217, 150, 0.28);
+    outline-offset: -10px;
+    background-color: #091511;
+    background-image:
+      radial-gradient(ellipse at 50% 42%, rgba(44, 148, 108, 0.28) 0%, rgba(13, 34, 27, 0.62) 56%, rgba(6, 13, 10, 0.94) 100%),
+      repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.014) 0px, rgba(255, 255, 255, 0.014) 2px, transparent 2px, transparent 10px),
+      linear-gradient(180deg, rgba(243, 217, 150, 0.08), rgba(0, 0, 0, 0.36));
+    box-shadow:
+      inset 0 0 0 1px rgba(243, 217, 150, 0.24),
+      inset 0 0 56px rgba(0, 0, 0, 0.52),
+      0 22px 54px rgba(0, 0, 0, 0.55);
+  }
+}
+
+.session-insights dl > div {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(160deg, rgba(243, 217, 150, 0.07), rgba(10, 18, 15, 0.84));
+  border: 1px solid rgba(243, 217, 150, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 8px 20px rgba(0, 0, 0, 0.26);
+}
+
+.session-insights dl > div::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(243, 217, 150, 0.55), transparent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .game-container:hover {
+    border-color: rgba(243, 217, 150, 0.65);
+    box-shadow:
+      inset 0 0 0 1px rgba(243, 217, 150, 0.32),
+      inset 0 0 64px rgba(26, 92, 68, 0.25),
+      0 26px 60px rgba(0, 0, 0, 0.62);
+  }
+}
