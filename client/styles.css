@@ -2884,3 +2884,166 @@ body.game-fullscreen .game-container { margin-top: 6px; }
 [class*="pulse"] [data-stat] {
   font-variant-numeric: tabular-nums;
 }
+
+/* === Multi-Game Visualizations & Layout Polish (Slots, Tables & Arcade) === */
+.game-container,
+.game-stage,
+.table-stage {
+  position: relative;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(230, 199, 126, 0.12), transparent 62%),
+    linear-gradient(180deg, rgba(12, 22, 18, 0.94), rgba(8, 14, 12, 0.98));
+  border: 1px solid rgba(230, 199, 126, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 14px 28px rgba(0, 0, 0, 0.45),
+    0 18px 40px rgba(0, 0, 0, 0.42);
+}
+
+/* Reel & table surface separation so symbols/cards/numbers pop cleanly */
+.reels-grid,
+.slot-reels,
+.reel-window,
+.blackjack-table,
+.video-poker-hand,
+.roulette-board,
+.dice-tray {
+  border-radius: 14px;
+  padding: clamp(10px, 2vw, 18px);
+  background: rgba(6, 11, 10, 0.78);
+  border: 1px solid rgba(230, 199, 126, 0.18);
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.65);
+}
+
+.reel-cell,
+.slot-symbol,
+.card-slot,
+.dice-die {
+  border-radius: 10px;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.reel-cell.is-win,
+.slot-symbol.is-win,
+.card-slot.is-held,
+.dice-die.is-match {
+  border-color: #6ef7c8;
+  background: rgba(34, 96, 78, 0.42);
+  box-shadow: 0 0 16px rgba(110, 247, 200, 0.28);
+}
+
+/* Keep payline / multiplier / round badges compact and non-cluttered */
+.payline-strip,
+.round-status-bar,
+.multiplier-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.payline-badge,
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(18, 30, 25, 0.85);
+  border: 1px solid rgba(230, 199, 126, 0.22);
+  color: #dce7e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.payline-badge.is-active,
+.status-pill.is-highlight {
+  border-color: #6ef7c8;
+  color: #6ef7c8;
+  background: rgba(24, 72, 58, 0.65);
+}
+
+/* Action dock: thumb-friendly spacing, safe-area padding & clear spin lock state */
+.action-dock,
+.game-actions,
+.controls-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.6vw, 14px);
+  margin-top: 14px;
+  padding: clamp(10px, 2vw, 16px) clamp(12px, 2.4vw, 20px) calc(clamp(10px, 2vw, 16px) + env(safe-area-inset-bottom, 0px));
+  border-radius: 14px;
+  background: rgba(11, 18, 15, 0.88);
+  border: 1px solid rgba(230, 199, 126, 0.24);
+}
+
+.action-dock button:disabled,
+.game-actions button:disabled,
+.controls-dock button:disabled,
+.action-dock select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Calm pulse card updates & tabular counters across all games */
+.pulse-card,
+[class*="pulse-card"] {
+  transition: border-color 220ms ease, background-color 220ms ease;
+}
+
+.pulse-card.is-pulsing,
+[class*="pulse-card"].is-pulsing {
+  border-color: rgba(230, 199, 126, 0.65);
+  background: rgba(26, 40, 34, 0.88);
+}
+
+.balance-box strong,
+.session-insights dd,
+[class*="pulse"] strong,
+[class*="pulse"] [data-stat],
+.payout-readout,
+.bet-readout {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible focus rings & reduced motion support */
+:is(button, select, input, a, [tabindex]):focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .game-container,
+  .game-stage,
+  .table-stage {
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .action-dock .primary-action,
+  #slot-spin-button,
+  .slot-spin-button {
+    flex: 1 1 100%;
+    min-height: 46px;
+  }
+}
