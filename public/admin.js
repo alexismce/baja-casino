@@ -178,7 +178,9 @@ async function selectAdminTab(name) {
   });
   if (name === "health") await refreshHealth();
   if (name === "credits") await refreshUsers();
+  if (name === "controls") await refreshControls();
 }
+
 
 async function refreshDashboard() {
   const refreshButton = document.querySelector("#refresh");

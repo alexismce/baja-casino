@@ -19,6 +19,19 @@ import {
   standBlackjack,
 } from "./blackjack.js";
 import { playGame } from "./games.js";
+import {
+  assertGamePlayable,
+  createDeal,
+  createSupportTicket,
+  getAdminConfig,
+  getPublicLobbyConfig,
+  reviewSupportTicket,
+  setGameDisabled,
+  setMaintenanceMode,
+  setRuntimeMode,
+  setWarningBanner,
+  toggleDeal,
+} from "./operator-controls.js";
 import { getSlotConfiguration, updateSlotWeights } from "./rng/slots.js";
 import { sessionStore } from "./session-store.js";
 import {
@@ -577,6 +590,9 @@ function playForSession(store, sessionId, input) {
     const validationError = validatePlayRequest(input, session.balance);
     if (validationError) return { error: validationError };
 
+    const playable = assertGamePlayable(input.game);
+    if (!playable.ok) return { error: playable.error };
+
     const { payout, result } = playGame(input);
     const isSlots = input.game === "slots" || input.game === "fortune-slots";
     const totalBet = isSlots
@@ -907,6 +923,11 @@ export function attachRealtime(io, store = sessionStore) {
 
     socket.on("video_poker_deal", (input) => {
       const requestId = requestIdFrom(input);
+      const playable = assertGamePlayable("poker");
+      if (!playable.ok) {
+        rejectGameRequest(requestId, playable.error);
+        return;
+      }
       if (!checkRateLimit(sessionId)) {
         rejectGameRequest(
           requestId,
@@ -959,6 +980,12 @@ export function attachRealtime(io, store = sessionStore) {
 
     socket.on("place_bet", (input) => {
       const requestId = requestIdFrom(input);
+      const requestedGame = typeof input?.game === "string" ? input.game : "slots";
+      const playable = assertGamePlayable(requestedGame);
+      if (!playable.ok) {
+        rejectGameRequest(requestId, playable.error);
+        return;
+      }
       if (!checkRateLimit(sessionId)) {
         rejectGameRequest(
           requestId,
@@ -1004,6 +1031,11 @@ export function attachRealtime(io, store = sessionStore) {
 
     socket.on("blackjack_deal", (input) => {
       const requestId = requestIdFrom(input);
+      const playable = assertGamePlayable("blackjack");
+      if (!playable.ok) {
+        rejectGameRequest(requestId, playable.error);
+        return;
+      }
       if (!checkRateLimit(sessionId)) {
         rejectGameRequest(
           requestId,
@@ -1199,6 +1231,73 @@ export function createApp(store = sessionStore) {
             }
             return;
           }
+          if (request.method === "GET" && url.pathname === "/api/admin/controls") {
+            sendJson(response, 200, getAdminConfig());
+            return;
+          }
+          if (request.method === "PUT" && url.pathname === "/api/admin/game-toggle") {
+            const input = await readJson(request);
+            try {
+              const disabledGames = setGameDisabled(input?.game, input?.disabled);
+              sendJson(response, 200, { disabledGames });
+            } catch (error) {
+              sendJson(response, 400, { error: error.message });
+            }
+            return;
+          }
+          if (request.method === "PUT" && url.pathname === "/api/admin/maintenance") {
+            const input = await readJson(request);
+            sendJson(response, 200, { maintenance: setMaintenanceMode(input ?? {}) });
+            return;
+          }
+          if (request.method === "PUT" && url.pathname === "/api/admin/banner") {
+            const input = await readJson(request);
+            sendJson(response, 200, { banner: setWarningBanner(input ?? {}) });
+            return;
+          }
+          if (request.method === "POST" && url.pathname === "/api/admin/deals") {
+            const input = await readJson(request);
+            try {
+              const deal = createDeal(input ?? {});
+              sendJson(response, 201, { deal, deals: getAdminConfig().deals });
+            } catch (error) {
+              sendJson(response, 400, { error: error.message });
+            }
+            return;
+          }
+          if (request.method === "PATCH" && /^\/api\/admin\/deals\/[^/]+$/.test(url.pathname)) {
+            const dealId = url.pathname.split("/").pop();
+            const input = await readJson(request);
+            try {
+              const deal = toggleDeal(dealId, input?.active);
+              sendJson(response, 200, { deal, deals: getAdminConfig().deals });
+            } catch (error) {
+              sendJson(response, 404, { error: error.message });
+            }
+            return;
+          }
+          if (request.method === "POST" && /^\/api\/admin\/tickets\/[^/]+\/review$/.test(url.pathname)) {
+            const parts = url.pathname.split("/");
+            const ticketId = parts[parts.length - 2];
+            const input = await readJson(request);
+            try {
+              const ticket = reviewSupportTicket(ticketId, input ?? {});
+              sendJson(response, 200, { ticket, tickets: getAdminConfig().tickets });
+            } catch (error) {
+              sendJson(response, 400, { error: error.message });
+            }
+            return;
+          }
+          if (request.method === "PUT" && url.pathname === "/api/admin/mode") {
+            const input = await readJson(request);
+            try {
+              const mode = setRuntimeMode(input?.mode);
+              sendJson(response, 200, { mode, controls: getAdminConfig() });
+            } catch (error) {
+              sendJson(response, 403, { error: error.message });
+            }
+            return;
+          }
           sendJson(response, 404, { error: "Admin API route not found." });
           return;
         }
@@ -1209,6 +1308,22 @@ export function createApp(store = sessionStore) {
             ok: database.ok,
             database,
           });
+          return;
+        }
+
+        if (request.method === "GET" && url.pathname === "/api/lobby-config") {
+          sendJson(response, 200, getPublicLobbyConfig());
+          return;
+        }
+
+        if (request.method === "POST" && url.pathname === "/api/tickets") {
+          const input = await readJson(request);
+          try {
+            const ticket = createSupportTicket(input ?? {});
+            sendJson(response, 201, { ticket });
+          } catch (error) {
+            sendJson(response, 400, { error: error.message });
+          }
           return;
         }
 

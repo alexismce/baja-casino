@@ -651,3 +651,102 @@ if (soundEnabled && AudioContextClass) {
   window.addEventListener("pointerdown", enableLobbySoundOnGesture, { once: true });
   window.addEventListener("keydown", enableLobbySoundOnGesture, { once: true });
 }
+
+function inferGameKeyFromElement(el) {
+  const href = el.getAttribute("href") || "";
+  const match = href.match(/[?&]game=([^&]+)/i);
+  if (match) return decodeURIComponent(match[1]).toLowerCase();
+  const card = el.closest("[data-game], .game-card");
+  if (card?.dataset?.game) return card.dataset.game.toLowerCase();
+  const className = card?.className || "";
+  for (const key of ["slots", "fortune-slots", "blackjack", "poker", "roulette", "coin", "dice"]) {
+    if (className.includes(`${key}-card`)) return key;
+  }
+  return "";
+}
+
+function renderLobbyConfig(config) {
+  if (!config || typeof config !== "object") return;
+
+  const bannerEl = document.querySelector("#lobby-warning-banner");
+  if (bannerEl) {
+    const banner = config.banner || {};
+    const text = typeof banner.text === "string" ? banner.text.trim() : "";
+    if (banner.enabled && text) {
+      bannerEl.dataset.severity = banner.severity || "info";
+      bannerEl.textContent = text;
+      bannerEl.hidden = false;
+    } else {
+      bannerEl.textContent = "";
+      bannerEl.hidden = true;
+      delete bannerEl.dataset.severity;
+    }
+  }
+
+  const dealsEl = document.querySelector("#lobby-deals-bar");
+  if (dealsEl) {
+    const deals = Array.isArray(config.deals) ? config.deals : [];
+    if (deals.length > 0) {
+      const items = deals.map((deal) => {
+        const chip = document.createElement("span");
+        chip.className = "deal-chip";
+        const bonus = Number(deal.bonusCredits || 0);
+        const bonusLabel = bonus > 0 ? ` (+${bonus.toLocaleString()} credits)` : "";
+        const desc = deal.description ? ` ? ${deal.description}` : "";
+        chip.textContent = `${deal.title}${bonusLabel}${desc}`;
+        return chip;
+      });
+      dealsEl.replaceChildren(...items);
+      dealsEl.hidden = false;
+    } else {
+      dealsEl.replaceChildren();
+      dealsEl.hidden = true;
+    }
+  }
+
+  const disabledSet = new Set(
+    (Array.isArray(config.disabledGames) ? config.disabledGames : [])
+      .map((g) => String(g || "").toLowerCase())
+      .filter(Boolean)
+  );
+
+  document.querySelectorAll(".game-card").forEach((card) => {
+    const link = card.querySelector("a.play-button, a[href*='game=']");
+    const gameKey = inferGameKeyFromElement(link || card);
+    const isDisabled = Boolean(gameKey && disabledSet.has(gameKey));
+    card.classList.toggle("game-disabled", isDisabled);
+    card.dataset.disabled = String(isDisabled);
+    if (link) {
+      link.setAttribute("aria-disabled", String(isDisabled));
+      if (isDisabled) {
+        link.dataset.disabledGame = gameKey;
+      } else {
+        delete link.dataset.disabledGame;
+      }
+    }
+  });
+}
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest?.("a[data-disabled-game='true'], a[aria-disabled='true']");
+  if (!link) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+
+async function loadLobbyConfig() {
+  try {
+    const response = await fetch("/api/lobby-config", { cache: "no-store" });
+    if (!response.ok) return;
+    const config = await response.json();
+    renderLobbyConfig(config);
+  } catch {
+    // Keep existing lobby state if offline or request interrupted
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", loadLobbyConfig, { once: true });
+} else {
+  loadLobbyConfig();
+}
