@@ -1065,15 +1065,16 @@ body.auth-loading #wallet-sign-in {
   }
 }
 
-/* Non-static lobby backdrop & subtle pointer drift */
+/* Non-static lobby backdrop, light beams & reactive card glow */
 :root {
   --lobby-px: 0px;
   --lobby-py: 0px;
-  --lobby-glow-boost: 0.25;
+  --lobby-glow-boost: 0.28;
 }
 
 #lobby-ambience-canvas {
-  opacity: calc(0.65 + var(--lobby-glow-boost) * 0.35);
+  opacity: calc(0.68 + var(--lobby-glow-boost) * 0.32);
+  transform: translate3d(calc(var(--lobby-px) * 0.45), calc(var(--lobby-py) * 0.45), 0);
   transition: opacity 260ms ease;
 }
 
@@ -1082,8 +1083,33 @@ body > *:not(#lobby-ambience-canvas) {
   z-index: 1;
 }
 
+.hero {
+  transform: translate3d(calc(var(--lobby-px) * 0.25), calc(var(--lobby-py) * 0.25), 0);
+  box-shadow:
+    0 24px 60px #0006,
+    0 0 calc(24px + var(--lobby-glow-boost) * 28px) rgba(232, 201, 129, calc(0.08 + var(--lobby-glow-boost) * 0.14));
+}
+
+.game-card {
+  box-shadow:
+    0 12px 30px #0004,
+    0 0 calc(10px + var(--lobby-glow-boost) * 14px) rgba(232, 201, 129, calc(0.04 + var(--lobby-glow-boost) * 0.08));
+}
+
+.game-card:hover,
+.game-card:focus-within {
+  border-color: rgba(232, 201, 129, 0.55);
+  box-shadow:
+    0 18px 38px #0007,
+    0 0 calc(20px + var(--lobby-glow-boost) * 20px) rgba(232, 201, 129, calc(0.16 + var(--lobby-glow-boost) * 0.16));
+}
+
 @media (prefers-reduced-motion: reduce) {
   #lobby-ambience-canvas {
     display: none;
+  }
+  .hero,
+  .game-card {
+    transform: none !important;
   }
 }

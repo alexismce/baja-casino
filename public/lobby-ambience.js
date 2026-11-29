@@ -10,19 +10,24 @@
     let width = 0;
     let height = 0;
     let lastTime = 0;
-    let pulseEnergy = 0.25;
+    let pulseEnergy = 0.28;
     const sparks = [];
+    const beams = [
+      { pos: 0.22, spread: 0.14, speed: 0.00022, phase: 0.2, useAccentB: false },
+      { pos: 0.56, spread: 0.18, speed: -0.00017, phase: 1.7, useAccentB: true },
+      { pos: 0.82, spread: 0.12, speed: 0.00026, phase: 3.1, useAccentB: false },
+    ];
 
     function seedSparks() {
       sparks.length = 0;
-      const count = Math.min(42, Math.max(18, Math.floor((width * height) / 42000)));
+      const count = Math.min(48, Math.max(20, Math.floor((width * height) / 38000)));
       for (let i = 0; i < count; i += 1) {
         sparks.push({
           x: Math.random() * Math.max(1, width),
           y: Math.random() * Math.max(1, height),
-          r: 1 + Math.random() * 2.2,
-          vx: (-0.15 + Math.random() * 0.3) * 18,
-          vy: (-0.35 - Math.random() * 0.45) * 22,
+          r: 1.1 + Math.random() * 2.4,
+          vx: (-0.18 + Math.random() * 0.36) * 20,
+          vy: (-0.38 - Math.random() * 0.45) * 24,
           phase: Math.random() * Math.PI * 2,
         });
       }
@@ -44,7 +49,34 @@
       if (name === "arcade") return { a: "255, 204, 72", b: "92, 225, 230" };
       if (name === "midnight") return { a: "138, 120, 255", b: "255, 178, 92" };
       if (name === "velvet") return { a: "235, 118, 148", b: "255, 206, 130" };
-      return { a: "245, 185, 85", b: "255, 126, 95" };
+      return { a: "232, 201, 129", b: "105, 196, 154" };
+    }
+
+    function drawBeams(now, a, b) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for (const beam of beams) {
+        const sway = Math.sin(now * beam.speed + beam.phase) * 0.09;
+        const centerX = width * (beam.pos + sway);
+        const halfSpan = Math.max(140, width * beam.spread);
+        const colorRgb = beam.useAccentB ? b : a;
+        const alphaPeak = (0.045 + pulseEnergy * 0.075).toFixed(3);
+
+        ctx.beginPath();
+        ctx.moveTo(centerX - halfSpan * 0.45, 0);
+        ctx.lineTo(centerX + halfSpan * 0.45, 0);
+        ctx.lineTo(centerX + halfSpan * 1.35, height);
+        ctx.lineTo(centerX - halfSpan * 0.85, height);
+        ctx.closePath();
+
+        const grad = ctx.createLinearGradient(centerX, 0, centerX + halfSpan * 0.35, height);
+        grad.addColorStop(0, `rgba(${colorRgb}, ${alphaPeak})`);
+        grad.addColorStop(0.55, `rgba(${colorRgb}, ${(Number(alphaPeak) * 0.45).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${colorRgb}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     function drawFrame(now) {
@@ -55,27 +87,30 @@
       const playing = typeof isPlaying === "function" ? Boolean(isPlaying()) : false;
       const state = typeof getState === "function" ? getState() : "idle";
       const trackName = typeof getTrackName === "function" ? getTrackName() : "lounge";
-      const targetEnergy = !playing ? 0.15 : state === "bonus" ? 0.95 : state === "active" ? 0.65 : 0.4;
+      const targetEnergy = !playing ? 0.16 : state === "bonus" ? 0.95 : state === "active" ? 0.68 : 0.42;
       pulseEnergy += (targetEnergy - pulseEnergy) * Math.min(1, dt * 4);
 
       const { a, b } = paletteForTrack(trackName);
       ctx.clearRect(0, 0, width, height);
 
-      // Soft sweeping ambient light wash
+      // Sweeping ambient light wash
       const cx = width * (0.5 + Math.cos(now * 0.00035) * 0.14);
-      const cy = height * (0.38 + Math.sin(now * 0.00028) * 0.1);
-      const radius = Math.max(width, height) * (0.48 + pulseEnergy * 0.12);
+      const cy = height * (0.36 + Math.sin(now * 0.00028) * 0.1);
+      const radius = Math.max(width, height) * (0.5 + pulseEnergy * 0.12);
       const grad = ctx.createRadialGradient(cx, cy, 20, cx, cy, radius);
-      grad.addColorStop(0, `rgba(${a}, ${(0.11 + pulseEnergy * 0.12).toFixed(3)})`);
+      grad.addColorStop(0, `rgba(${a}, ${(0.12 + pulseEnergy * 0.12).toFixed(3)})`);
       grad.addColorStop(0.55, `rgba(${b}, ${(0.05 + pulseEnergy * 0.06).toFixed(3)})`);
       grad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
 
-      // Floating warm dust/sparks
+      // Layered light beams
+      drawBeams(now, a, b);
+
+      // Floating warm sparks
       for (const p of sparks) {
-        p.x += p.vx * dt * (0.6 + pulseEnergy);
-        p.y += p.vy * dt * (0.6 + pulseEnergy);
+        p.x += p.vx * dt * (0.65 + pulseEnergy);
+        p.y += p.vy * dt * (0.65 + pulseEnergy);
         if (p.y < -12) {
           p.y = height + 12;
           p.x = Math.random() * width;
@@ -133,8 +168,8 @@
       if (reducedMotion()) return;
       const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-      document.documentElement.style.setProperty("--lobby-px", (nx * -12).toFixed(1) + "px");
-      document.documentElement.style.setProperty("--lobby-py", (ny * -8).toFixed(1) + "px");
+      document.documentElement.style.setProperty("--lobby-px", (nx * -14).toFixed(1) + "px");
+      document.documentElement.style.setProperty("--lobby-py", (ny * -10).toFixed(1) + "px");
     }
 
     function onVisibility() {
