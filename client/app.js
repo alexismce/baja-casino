@@ -556,7 +556,7 @@ function stopVoiceClip() {
 function playVoiceClip(clipName, { volume = 1, onEnd } = {}) {
   if (!AudioContextClass || !soundEnabled) return false;
   const token = ++voicePlaybackToken;
-  const url = `/client/assets/audio/voices/${clipName}.wav`;
+  const url = `/client/assets/audio/voices/${clipName}.ogg`;
   void (async () => {
     try {
       audioContext ??= new AudioContextClass();
