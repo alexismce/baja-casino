@@ -1245,7 +1245,7 @@ export function createApp(store = sessionStore) {
       timestamp: new Date().toISOString(),
     };
     targetIo.emit("lobby_event", eventPayload);
-    targetIo.emit("lobby_config_updated", getLobbyConfig());
+    targetIo.emit("lobby_config_updated", getPublicLobbyConfig());
   }
 
           if (request.method === "GET" && url.pathname === "/api/admin/controls") {
@@ -1274,7 +1274,7 @@ export function createApp(store = sessionStore) {
             const input = await readJson(request);
             const banner = setWarningBanner(input ?? {});
             if (banner.enabled && banner.text) broadcastLobbyEvent("banner", banner.text, banner.severity || "info");
-            else io.emit("lobby_config_updated", getLobbyConfig());
+            else io.emit("lobby_config_updated", getPublicLobbyConfig());
             sendJson(response, 200, { banner });
             return;
           }
