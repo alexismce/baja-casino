@@ -1836,3 +1836,107 @@ body.game-fullscreen .game-container { margin-top: 6px; }
 [class*="pulse"] [data-stat] {
   font-variant-numeric: tabular-nums;
 }
+/* Consolidated poker-table width alignment, Your pulse cards & audio footer baseline */
+@media (min-width: 761px) {
+  .game-card {
+    width: min(96vw, 1480px);
+  }
+
+  .balance-box,
+  .game-tabs,
+  .game-container,
+  .result,
+  #play-form,
+  .accessible-actions,
+  .poker-actions,
+  .session-insights,
+  .bonus-display,
+  .achievement-toast,
+  .footer-controls {
+    width: 100%;
+    max-width: 1380px;
+  }
+
+  .game-container {
+    min-height: 460px;
+    padding: 18px 24px;
+    border-radius: 22px;
+    outline: 1px solid rgba(214, 173, 96, 0.34);
+    outline-offset: -8px;
+    background-image:
+      radial-gradient(ellipse at center, rgba(46, 125, 92, 0.22) 0%, rgba(12, 24, 20, 0.08) 72%),
+      linear-gradient(180deg, rgba(246, 221, 160, 0.07), rgba(0, 0, 0, 0.22));
+    box-shadow:
+      inset 0 0 0 1px rgba(246, 221, 160, 0.22),
+      0 18px 44px rgba(0, 0, 0, 0.45);
+  }
+
+  .game-container canvas,
+  .game-container.slot-mode canvas {
+    width: 100% !important;
+    max-width: 1280px;
+  }
+}
+
+.session-insights dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 10px 0 0;
+}
+
+@media (min-width: 761px) {
+  .session-insights dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.session-insights dl > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 12px;
+  border-left: 0;
+  border-radius: 10px;
+  background: rgba(16, 26, 22, 0.72);
+  border: 1px solid rgba(230, 199, 126, 0.22);
+}
+
+.session-insights dt {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #9fb0a7);
+}
+
+.session-insights dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-brass, #e6c77e);
+  font-variant-numeric: tabular-nums;
+}
+
+.footer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.footer-controls .disclaimer {
+  margin: 0 auto 0 0;
+}
+
+.footer-controls .sound-volume-control,
+.footer-controls .music-track-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
