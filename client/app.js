@@ -3539,10 +3539,11 @@ function applyBlackjackResponse(response, finished) {
       bust: "Bust — dealer wins.",
       push: "Push — your bet is returned.",
     };
-    resultDisplay.className =
-      response.state.outcome === "win" || response.state.outcome === "blackjack"
-        ? "result win"
-        : "result";
+    const isPositiveResult =
+      response.state.outcome === "win" ||
+      response.state.outcome === "blackjack" ||
+      (response.state.outcome === "multiple" && splitNet > 0);
+    resultDisplay.className = isPositiveResult ? "result win" : "result";
     const achievements = response.newAchievements?.length
       ? ` Achievement unlocked: ${response.newAchievements.join(", ")}.`
       : "";
@@ -3552,9 +3553,12 @@ function applyBlackjackResponse(response, finished) {
       response.state.outcome === "push"
         ? "push"
         : response.state.outcome === "win" ||
-            response.state.outcome === "blackjack"
+            response.state.outcome === "blackjack" ||
+            (response.state.outcome === "multiple" && splitNet > 0)
           ? "win"
-          : "lose";
+          : response.state.outcome === "multiple" && splitNet === 0
+            ? "push"
+            : "lose";
     void playCue(outcomeCue);
     bonusAudio.announceOutcome({
       game: "blackjack",

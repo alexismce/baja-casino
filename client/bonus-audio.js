@@ -178,10 +178,13 @@
           delivery = { rate: 0.78, pitch: 0.95, clip: "blackjack-dealer-wins" };
         }
       } else if (game === "poker") {
+        const payingHand = Number(payout) > 0;
         message = won
           ? `${outcome}! Power hand! ${amount} credits!`
-          : "No match! Round complete!";
-        delivery = won
+          : payingHand
+            ? `${outcome}! ${amount} credits returned!`
+            : "No match! Round complete!";
+        delivery = won || payingHand
           ? {
               rate: 0.75,
               pitch: 1.62,

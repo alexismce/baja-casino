@@ -396,6 +396,15 @@ export function createSessionStore(database = openDatabase()) {
         if (!anonymous || anonymous.userId) throw new Error("A guest session is required to create an account.");
         insertUser.run(userId, email, passwordSalt, passwordHash, displayName, anonymous.balance, anonymous.balance, leaderboardOptIn ? 1 : 0, createdAt);
         insertAccountSession.run(sessionId, createdAt, userId);
+        database.prepare(`
+          INSERT OR IGNORE INTO game_receipts (
+            scope_id, request_id, command_type, payload_hash, response_json, balance_after, created_at
+          )
+          SELECT ?, request_id, command_type, payload_hash, response_json, balance_after, created_at
+          FROM game_receipts
+          WHERE scope_id = ?
+        `).run(`user:${userId}`, `session:${anonymousSessionId}`);
+        database.prepare("DELETE FROM game_receipts WHERE scope_id = ?").run(`session:${anonymousSessionId}`);
         deleteSession.run(anonymousSessionId);
         return get(sessionId);
       })();
