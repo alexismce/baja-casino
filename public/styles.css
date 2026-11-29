@@ -1064,3 +1064,26 @@ body.auth-loading #wallet-sign-in {
     border-color: #fff0bd;
   }
 }
+
+/* Non-static lobby backdrop & subtle pointer drift */
+:root {
+  --lobby-px: 0px;
+  --lobby-py: 0px;
+  --lobby-glow-boost: 0.25;
+}
+
+#lobby-ambience-canvas {
+  opacity: calc(0.65 + var(--lobby-glow-boost) * 0.35);
+  transition: opacity 260ms ease;
+}
+
+body > *:not(#lobby-ambience-canvas) {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #lobby-ambience-canvas {
+    display: none;
+  }
+}
