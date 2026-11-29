@@ -66,6 +66,7 @@ const ACHIEVEMENTS = {
 const staticFiles = new Map([
   ["/favicon.ico", ["../public/favicon.svg", "image/svg+xml"]],
   ["/favicon.svg", ["../public/favicon.svg", "image/svg+xml"]],
+  ["/manifest.json", ["../public/manifest.json", "application/manifest+json"]],
   ["/", ["../public/index.html", "text/html; charset=utf-8"]],
   ["/styles.css", ["../public/styles.css", "text/css; charset=utf-8"]],
   ["/app.js", ["../public/app.js", "text/javascript; charset=utf-8"]],
