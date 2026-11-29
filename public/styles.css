@@ -1074,7 +1074,8 @@ body.auth-loading #wallet-sign-in {
 
 #lobby-ambience-canvas {
   opacity: calc(0.68 + var(--lobby-glow-boost) * 0.32);
-  transform: translate3d(calc(var(--lobby-px) * 0.45), calc(var(--lobby-py) * 0.45), 0);
+  transform: translate3d(calc(var(--lobby-px, 0px) * 0.45), calc(var(--lobby-py, 0px) * 0.45), 0);
+  will-change: transform, opacity;
   transition: opacity 260ms ease;
 }
 

@@ -3,6 +3,23 @@
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  function parseRgb(rgbStr) {
+    const parts = rgbStr.split(",").map((n) => Number(n.trim()));
+    return [parts[0] || 0, parts[1] || 0, parts[2] || 0];
+  }
+
+  function formatRgb(rgb) {
+    return `${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])}`;
+  }
+
+  function lerpRgb(current, target, factor) {
+    return [
+      current[0] + (target[0] - current[0]) * factor,
+      current[1] + (target[1] - current[1]) * factor,
+      current[2] + (target[2] - current[2]) * factor,
+    ];
+  }
+
   function create({ getTrackName, getState, isPlaying } = {}) {
     let canvas = null;
     let ctx = null;
@@ -11,6 +28,8 @@
     let height = 0;
     let lastTime = 0;
     let pulseEnergy = 0.28;
+    let currentA = parseRgb("232, 201, 129");
+    let currentB = parseRgb("105, 196, 154");
     const sparks = [];
     const beams = [
       { pos: 0.22, spread: 0.14, speed: 0.00022, phase: 0.2, useAccentB: false },
@@ -36,12 +55,23 @@
     function resize() {
       if (!canvas || !ctx) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const prevWidth = width;
+      const prevHeight = height;
       width = window.innerWidth || 1280;
       height = window.innerHeight || 720;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (sparks.length === 0) seedSparks();
+      if (sparks.length === 0) {
+        seedSparks();
+      } else if (prevWidth > 0 && prevHeight > 0) {
+        const sx = width / prevWidth;
+        const sy = height / prevHeight;
+        for (const p of sparks) {
+          p.x = Math.max(0, Math.min(width, p.x * sx));
+          p.y = Math.max(0, Math.min(height, p.y * sy));
+        }
+      }
     }
 
     function paletteForTrack(name) {
@@ -90,7 +120,13 @@
       const targetEnergy = !playing ? 0.16 : state === "bonus" ? 0.95 : state === "active" ? 0.68 : 0.42;
       pulseEnergy += (targetEnergy - pulseEnergy) * Math.min(1, dt * 4);
 
-      const { a, b } = paletteForTrack(trackName);
+      const targetPalette = paletteForTrack(trackName);
+      const blend = reducedMotion() ? 1 : Math.min(1, dt * 5);
+      currentA = lerpRgb(currentA, parseRgb(targetPalette.a), blend);
+      currentB = lerpRgb(currentB, parseRgb(targetPalette.b), blend);
+      const a = formatRgb(currentA);
+      const b = formatRgb(currentB);
+
       ctx.clearRect(0, 0, width, height);
 
       // Sweeping ambient light wash
@@ -141,9 +177,9 @@
       canvas.setAttribute("aria-hidden", "true");
       Object.assign(canvas.style, {
         position: "fixed",
-        inset: "0",
-        width: "100%",
-        height: "100%",
+        inset: "-16px",
+        width: "calc(100% + 32px)",
+        height: "calc(100% + 32px)",
         zIndex: "0",
         pointerEvents: "none",
       });
@@ -154,6 +190,10 @@
       }
       document.body.prepend(canvas);
       resize();
+      if (reducedMotion()) {
+        document.documentElement.style.setProperty("--lobby-px", "0px");
+        document.documentElement.style.setProperty("--lobby-py", "0px");
+      }
       window.addEventListener("resize", resize, { passive: true });
       window.addEventListener("pointermove", onPointerMove, { passive: true });
       document.addEventListener("visibilitychange", onVisibility);
@@ -165,7 +205,11 @@
     }
 
     function onPointerMove(e) {
-      if (reducedMotion()) return;
+      if (reducedMotion()) {
+        document.documentElement.style.setProperty("--lobby-px", "0px");
+        document.documentElement.style.setProperty("--lobby-py", "0px");
+        return;
+      }
       const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
       document.documentElement.style.setProperty("--lobby-px", (nx * -14).toFixed(1) + "px");
@@ -192,7 +236,14 @@
       ctx = null;
     }
 
-    return { start, destroy, pulse: () => { pulseEnergy = Math.min(1, pulseEnergy + 0.35); } };
+    return {
+      start,
+      destroy,
+      pulse: () => {
+        if (reducedMotion()) return;
+        pulseEnergy = Math.min(1, pulseEnergy + 0.35);
+      },
+    };
   }
 
   window.LuckyLobbyAmbience = { create };
