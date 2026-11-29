@@ -1722,3 +1722,42 @@ body.game-fullscreen .game-container { margin-top: 6px; }
     border-color: #fff0bd;
   }
 }
+
+/* Poker-table wide counter & highlight */
+@media (min-width: 761px) {
+  .game-card {
+    width: min(96vw, 1480px);
+  }
+
+  .balance-box,
+  .game-container {
+    width: 100%;
+    max-width: 1380px;
+  }
+
+  .game-container {
+    min-height: 460px;
+    padding: 18px 24px;
+    border-radius: 22px;
+    box-shadow:
+      inset 0 0 0 1px rgba(246, 221, 160, 0.22),
+      0 18px 44px rgba(0, 0, 0, 0.45);
+  }
+
+  .game-container canvas,
+  .game-container.slot-mode canvas {
+    width: 100% !important;
+    max-width: 1280px;
+  }
+}
+
+/* Poker-table counter highlight */
+@media (min-width: 761px) {
+  .game-container {
+    outline: 1px solid rgba(214, 173, 96, 0.34);
+    outline-offset: -8px;
+    background-image:
+      radial-gradient(ellipse at center, rgba(46, 125, 92, 0.22) 0%, rgba(12, 24, 20, 0.08) 72%),
+      linear-gradient(180deg, rgba(246, 221, 160, 0.07), rgba(0, 0, 0, 0.22));
+  }
+}
