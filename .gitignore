@@ -7,3 +7,5 @@ data/*.db*
 .vscode/
 installer/bin/
 .github/instructions/codacy.instructions.md
+
+audio-library/
