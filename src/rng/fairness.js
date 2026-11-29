@@ -5,9 +5,9 @@ export function getSecureRandomNumber(min, max) {
     throw new RangeError("Random-number bounds must be safe integers with min <= max.");
   }
 
-  if (max - min >= 2 ** 48) {
+  if (max - min + 1 >= 2 ** 48) {
     throw new RangeError("Random-number range must be smaller than 2^48.");
   }
 
-  return randomInt(min, max + 1);
+  return min + randomInt(0, max - min + 1);
 }
