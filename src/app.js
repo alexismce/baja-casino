@@ -60,6 +60,10 @@ const staticFiles = new Map([
     "/soundtracks.js",
     ["../public/soundtracks.js", "text/javascript; charset=utf-8"],
   ],
+  [
+    "/lobby-ambience.js",
+    ["../public/lobby-ambience.js", "text/javascript; charset=utf-8"],
+  ],
   ["/loading.css", ["../public/loading.css", "text/css; charset=utf-8"]],
   [
     "/assets/casino-entrance.jpg",
