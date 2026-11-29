@@ -188,6 +188,18 @@
         </section>
       </main>
       <div id="lobby-deals-bar" class="deals-bar" hidden></div>
+      <section id="lobby-support-section" class="support-section" aria-labelledby="lobby-support-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">PLAYER SUPPORT</p><h2 class="font-display" id="lobby-support-title">Submit a support ticket</h2></div>
+        </div>
+        <form id="lobby-support-form" class="support-form">
+          <label>Email <span class="muted">(optional)</span><input id="ticket-email" name="email" type="email" maxlength="120" autocomplete="email"></label>
+          <label>Subject<input id="ticket-subject" name="subject" type="text" maxlength="120" required></label>
+          <label>Message<textarea id="ticket-message" name="message" rows="3" maxlength="600" required></textarea></label>
+          <button id="ticket-submit" type="submit" class="panel-button">Submit ticket</button>
+          <p id="ticket-status" class="panel-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
       <footer><span>LUCKY LOUNGE</span><span>Just for fun · Virtual credits only · Take a break whenever you want</span></footer>
     </div>
 

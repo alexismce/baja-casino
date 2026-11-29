@@ -750,3 +750,64 @@ if (document.readyState === "loading") {
 } else {
   loadLobbyConfig();
 }
+
+function initSupportTicketForm() {
+  const form = document.querySelector("#lobby-support-form");
+  if (!form || form.dataset.wired === "true") return;
+  form.dataset.wired = "true";
+
+  const statusEl = document.querySelector("#ticket-status");
+  const submitBtn = form.querySelector("button[type='submit']");
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const emailInput = form.querySelector("[name='email']");
+    const subjectInput = form.querySelector("[name='subject']");
+    const messageInput = form.querySelector("[name='message']");
+
+    const payload = {
+      email: typeof emailInput?.value === "string" ? emailInput.value.trim() : "",
+      subject: typeof subjectInput?.value === "string" ? subjectInput.value.trim() : "",
+      message: typeof messageInput?.value === "string" ? messageInput.value.trim() : "",
+    };
+
+    if (!payload.subject || !payload.message) {
+      if (statusEl) statusEl.textContent = "Please enter both a subject and a message.";
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (statusEl) statusEl.textContent = "Submitting ticket...";
+
+    try {
+      const response = await fetch("/api/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (statusEl) {
+          statusEl.textContent = typeof data.error === "string" ? data.error : "Could not submit ticket.";
+        }
+        return;
+      }
+      form.reset();
+      if (statusEl) {
+        statusEl.textContent = data.ticket?.id
+          ? `Ticket ${data.ticket.id} submitted (status: ${data.ticket.status || "pending"}).${data.ticket.response ? " Reply: " + data.ticket.response : ""}`
+          : "Ticket submitted.";
+      }
+    } catch {
+      if (statusEl) statusEl.textContent = "Network error while submitting ticket.";
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initSupportTicketForm, { once: true });
+} else {
+  initSupportTicketForm();
+}
