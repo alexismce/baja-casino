@@ -154,10 +154,10 @@ test("serves the game room and creates a virtual-credit session", async () => {
     ...quickClientHtml.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g),
   ].map((match) => match[1]);
   assert.ok(scripts.includes("/client/slot-presentation.js"));
-  assert.ok(
-    scripts.indexOf("/client/slot-presentation.js") <
-      scripts.indexOf("/client/app.js"),
+  const appScriptIndex = scripts.findIndex((src) =>
+    src.startsWith("/client/app.js"),
   );
+  assert.ok(appScriptIndex > scripts.indexOf("/client/slot-presentation.js"));
   const bonusAudioScript = await fetch(`${baseUrl}/client/bonus-audio.js`);
   assert.equal(bonusAudioScript.status, 200);
   assert.match(bonusAudioScript.headers.get("content-type"), /javascript/);
@@ -171,7 +171,7 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(quickClientScript.headers.get("content-type"), /javascript/);
   const gameClientCode = await quickClientScript.text();
   assert.match(gameClientCode, /rouletteBallMotion/);
-  assert.match(gameClientCode, /width: isSlotMode\(currentMode\) \? 720 : 360/);
+  assert.match(gameClientCode, /width: 720/);
   assert.match(gameClientCode, /card-reveal/);
   assert.match(gameClientCode, /diceBounceTween/);
   assert.match(gameClientCode, /coin-flip/);
@@ -307,6 +307,7 @@ test("serves every registered static route and rejects unknown pages and methods
     ["/client", /text\/html/],
     ["/client/", /text\/html/],
     ["/client/styles.css", /text\/css/],
+    ["/client/slots-layout.css", /text\/css/],
     ["/client/app.js", /javascript/],
     ["/client/bonus-audio.js", /javascript/],
     ["/client/slots-3d.js", /javascript/],

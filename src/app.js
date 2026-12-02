@@ -90,6 +90,10 @@ const staticFiles = new Map([
   ["/client", ["../client/index.html", "text/html; charset=utf-8"]],
   ["/client/", ["../client/index.html", "text/html; charset=utf-8"]],
   ["/client/styles.css", ["../client/styles.css", "text/css; charset=utf-8"]],
+  [
+    "/client/slots-layout.css",
+    ["../client/slots-layout.css", "text/css; charset=utf-8"],
+  ],
   ["/client/app.js", ["../client/app.js", "text/javascript; charset=utf-8"]],
   [
     "/client/bonus-audio.js",

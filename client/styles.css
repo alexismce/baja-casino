@@ -714,11 +714,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   }
   .game-container canvas {
     width: 100% !important;
-    max-width: 560px;
+    max-width: 760px;
     margin: 0 auto;
     border-radius: 14px;
     height: auto !important;
-    aspect-ratio: 360 / 440;
+    aspect-ratio: 720 / 440;
   }
   .game-container.slot-mode canvas {
     max-width: 760px;
@@ -1419,26 +1419,16 @@ h1 { font-weight: 750; letter-spacing: -.045em; }
     border-radius: 0;
     box-shadow: none;
   }
-  .game-room .game-container.slot-mode {
+  .game-room .game-container {
     aspect-ratio: 720 / 440;
     border-radius: 0;
-  }
-  .game-room .game-container:not(.slot-mode) {
-    aspect-ratio: 360 / 440;
   }
   .game-room .game-container canvas {
     position: absolute;
     inset: 0;
-    height: 100% !important;
-  }
-  .game-room .game-container.slot-mode canvas {
     width: 100% !important;
-    max-width: none !important;
-    aspect-ratio: 720 / 440;
-  }
-  .game-room .game-container:not(.slot-mode) canvas {
-    width: min(100%, 390px) !important;
-    max-width: 390px;
+    height: 100% !important;
+    max-width: none;
   }
   .game-room .bonus-display { order: 21; margin: 8px 0 0; }
   .game-room .slot-3d-status { order: 21; margin: 6px 0 0; }
@@ -1569,8 +1559,8 @@ h1 { font-weight: 750; letter-spacing: -.045em; }
   }
   .game-room .game-container:not(.slot-mode) {
     justify-self: center;
-    width: min(100%, 280px);
-    aspect-ratio: 360 / 440;
+    width: 100%;
+    aspect-ratio: 720 / 440;
   }
   .game-room .game-container canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; }
   .game-room .result {
@@ -1749,7 +1739,9 @@ body.game-fullscreen .game-container { margin-top: 6px; }
   .game-container canvas,
   .game-container.slot-mode canvas {
     width: 100% !important;
-    max-width: 1280px;
+    max-width: 960px;
+    height: auto !important;
+    aspect-ratio: 720 / 440;
   }
 }
 
@@ -1876,7 +1868,9 @@ body.game-fullscreen .game-container { margin-top: 6px; }
   .game-container canvas,
   .game-container.slot-mode canvas {
     width: 100% !important;
-    max-width: 1280px;
+    max-width: 960px;
+    height: auto !important;
+    aspect-ratio: 720 / 440;
   }
 }
 

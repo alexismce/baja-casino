@@ -190,7 +190,7 @@ const LOW_POWER_RENDERING =
   (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
 const RENDER_RESOLUTION = LOW_POWER_RENDERING
   ? 1
-  : Math.min(window.devicePixelRatio || 1, 1.75);
+  : Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
 const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
 let displayedBalance;
 let rouletteNoiseBuffer;
@@ -1731,7 +1731,7 @@ class LoungeScene extends Phaser.Scene {
   drawTableBackdrop(kind) {
     const backdrop = this.add.graphics();
     const theme = SLOT_THEME;
-    const width = kind === "slots" ? 720 : 360;
+    const width = 720;
     backdrop.fillStyle(kind === "slots" ? theme.backdrop : 0x101914, 1);
     backdrop.fillRoundedRect(0, 0, width, 440, 18);
 
@@ -1762,28 +1762,28 @@ class LoungeScene extends Phaser.Scene {
     backdrop.fillStyle(0x17130f, 1);
     backdrop.fillRoundedRect(0, 0, width, 440, 16);
     backdrop.fillStyle(0x29231b, 1);
-    backdrop.fillRoundedRect(9, 9, 342, 422, 20);
+    backdrop.fillRoundedRect(9, 9, 702, 422, 20);
     backdrop.fillStyle(kind === "roulette" ? 0x141917 : 0x17352c, 1);
-    backdrop.fillRoundedRect(13, 13, 334, 414, 16);
+    backdrop.fillRoundedRect(13, 13, 694, 414, 16);
     backdrop.lineStyle(1, 0xd8b66d, 0.6);
-    backdrop.strokeRoundedRect(13, 13, 334, 414, 16);
+    backdrop.strokeRoundedRect(13, 13, 694, 414, 16);
     backdrop.lineStyle(1, 0xf3d996, 0.12);
-    backdrop.strokeRoundedRect(19, 19, 322, 402, 12);
+    backdrop.strokeRoundedRect(19, 19, 682, 402, 12);
 
     if (kind === "blackjack") {
       backdrop.fillStyle(0x0c261e, 0.9);
-      backdrop.fillRoundedRect(25, 50, 310, 315, 20);
+      backdrop.fillRoundedRect(25, 50, 670, 315, 20);
       backdrop.fillStyle(0x1d493a, 0.48);
-      backdrop.fillEllipse(180, 197, 288, 290);
+      backdrop.fillEllipse(360, 197, 570, 290);
       backdrop.lineStyle(1, 0xd8b66d, 0.38);
-      backdrop.strokeRoundedRect(25, 50, 310, 315, 20);
+      backdrop.strokeRoundedRect(25, 50, 670, 315, 20);
       backdrop.lineStyle(1, 0xe6c77e, 0.22);
-      backdrop.strokeEllipse(180, 206, 262, 265);
-      backdrop.lineBetween(48, 239, 312, 239);
+      backdrop.strokeEllipse(360, 206, 530, 265);
+      backdrop.lineBetween(48, 239, 672, 239);
       backdrop.fillStyle(0x0b1915, 0.78);
-      backdrop.fillRoundedRect(63, 202, 234, 32, 8);
+      backdrop.fillRoundedRect(200, 202, 320, 32, 8);
       backdrop.lineStyle(1, 0xd8b66d, 0.3);
-      backdrop.strokeRoundedRect(63, 202, 234, 32, 8);
+      backdrop.strokeRoundedRect(200, 202, 320, 32, 8);
       return;
     }
 
@@ -1791,36 +1791,40 @@ class LoungeScene extends Phaser.Scene {
       backdrop.lineStyle(1, 0xd6c6ff, 0.1);
       for (let index = 0; index < 9; index += 1) {
         const offset = 32 + index * 38;
-        backdrop.lineBetween(35, offset, 325, offset + 12);
+        backdrop.lineBetween(35, offset, 685, offset + 12);
       }
       backdrop.fillStyle(0x101914, 0.18);
-      backdrop.fillEllipse(180, 228, 280, 330);
+      backdrop.fillEllipse(360, 228, 540, 330);
     }
 
     if (kind === "dice" || kind === "coin") {
       backdrop.lineStyle(1, 0xf3d996, 0.12);
-      backdrop.strokeEllipse(180, 215, 255, 285);
+      backdrop.strokeEllipse(360, 215, 500, 285);
       backdrop.lineStyle(1, 0xf4f1e8, 0.08);
-      backdrop.strokeEllipse(180, 215, 225, 255);
+      backdrop.strokeEllipse(360, 215, 460, 255);
       backdrop.fillStyle(0x101914, 0.16);
-      backdrop.fillEllipse(180, 315, 230, 55);
+      backdrop.fillEllipse(360, 315, 420, 55);
     }
 
     if (kind === "roulette") {
       backdrop.fillStyle(0x000000, 0.45);
-      backdrop.fillEllipse(180, 249, 315, 310);
+      backdrop.fillEllipse(240, 249, 315, 310);
       backdrop.fillStyle(0x273128, 0.3);
-      backdrop.fillEllipse(180, 222, 310, 310);
+      backdrop.fillEllipse(240, 222, 310, 310);
+      backdrop.fillStyle(0x0b1915, 0.65);
+      backdrop.fillRoundedRect(425, 80, 255, 285, 20);
+      backdrop.lineStyle(1, 0xd8b66d, 0.28);
+      backdrop.strokeRoundedRect(425, 80, 255, 285, 20);
       return;
     }
 
     backdrop.lineStyle(2, 0xe6c77e, 0.2);
-    backdrop.strokeEllipse(180, 228, 306, 340);
+    backdrop.strokeEllipse(360, 228, 560, 340);
     backdrop.lineStyle(1, 0xf4f1e8, 0.12);
-    backdrop.strokeEllipse(180, 228, 292, 326);
-    backdrop.lineBetween(42, 226, 318, 226);
+    backdrop.strokeEllipse(360, 228, 530, 326);
+    backdrop.lineBetween(42, 226, 678, 226);
     backdrop.fillStyle(0x101914, 0.24);
-    backdrop.fillEllipse(180, 228, 280, 318);
+    backdrop.fillEllipse(360, 228, 520, 318);
   }
 
   setMode(mode) {
@@ -1889,7 +1893,7 @@ class LoungeScene extends Phaser.Scene {
       .querySelector(".controls")
       .classList.toggle("casino-deck", isSlots);
     slotSpinButton.classList.toggle("spin-button-giant", isSlots);
-    this.scale.resize(isSlots ? 720 : 360, 440);
+    this.scale.resize(720, 440);
   }
 
   drawSlots() {
@@ -2081,51 +2085,51 @@ class LoungeScene extends Phaser.Scene {
 
   drawBlackjack() {
     this.drawTableBackdrop("blackjack");
-    this.addText(180, 25, "BLACKJACK", {
+    this.addText(360, 25, "BLACKJACK", {
       color: "#e6c77e",
       fontSize: "13px",
       fontStyle: "bold",
       letterSpacing: 3,
     }).setOrigin(0.5);
-    this.addText(180, 67, "DEALER", {
+    this.addText(360, 67, "DEALER", {
       color: "#f4f1e8",
       fontSize: "12px",
       fontStyle: "bold",
     }).setOrigin(0.5);
-    this.addText(180, 260, "PLAYER", {
+    this.addText(360, 260, "PLAYER", {
       color: "#f4f1e8",
       fontSize: "12px",
       fontStyle: "bold",
     }).setOrigin(0.5);
-    this.statusText = this.addText(180, 218, "Place a bet, then deal.", {
+    this.statusText = this.addText(360, 218, "Place a bet, then deal.", {
       color: "#f3d996",
       fontSize: "13px",
       align: "center",
-      wordWrap: { width: 310 },
+      wordWrap: { width: 300 },
     }).setOrigin(0.5);
     this.hitButton = this.createButton(
-      55,
+      115,
       393,
       "HIT",
       () => requestBlackjackAction("hit"),
       72,
     );
     this.standButton = this.createButton(
-      140,
+      280,
       393,
       "STAND",
       () => requestBlackjackAction("stand"),
       78,
     );
     this.splitButton = this.createButton(
-      224,
+      445,
       393,
       "SPLIT",
       () => requestBlackjackAction("split"),
       74,
     );
     this.doubleButton = this.createButton(
-      307,
+      605,
       393,
       "DOUBLE",
       () => requestBlackjackAction("double"),
@@ -2136,13 +2140,13 @@ class LoungeScene extends Phaser.Scene {
 
   drawRoulette() {
     this.drawTableBackdrop("roulette");
-    this.addText(180, 23, "EUROPEAN ROULETTE", {
+    this.addText(360, 23, "EUROPEAN ROULETTE", {
       color: "#e6c77e",
       fontSize: "12px",
       fontStyle: "bold",
       letterSpacing: 2,
     }).setOrigin(0.5);
-    this.rouletteWheel = this.add.container(180, 235);
+    this.rouletteWheel = this.add.container(240, 235);
     const graphics = this.add.graphics();
     const radius = 138;
     const slice = (Math.PI * 2) / ROULETTE_SEQUENCE.length;
@@ -2218,48 +2222,51 @@ class LoungeScene extends Phaser.Scene {
     graphics.fillCircle(0, 0, 6);
     this.rouletteWheel.addAt(graphics, 0);
     this.rouletteBall = this.add
-      .circle(180, 105, 6, 0xf4f1e8)
+      .circle(240, 105, 6, 0xf4f1e8)
       .setStrokeStyle(2, 0xe6c77e);
     this.rouletteBallMotion = { angle: -Math.PI / 2, radius: 130 };
 
     const pointer = this.add.graphics();
     pointer.fillStyle(0xe6c77e, 1);
-    pointer.fillTriangle(180, 74, 168, 54, 192, 54);
+    pointer.fillTriangle(240, 74, 228, 54, 252, 54);
     pointer.lineStyle(2, 0xffffff, 0.8);
-    pointer.strokeTriangle(180, 74, 168, 54, 192, 54);
+    pointer.strokeTriangle(240, 74, 228, 54, 252, 54);
 
     this.rouletteStatus = this.addText(
-      180,
-      408,
+      552,
+      220,
       "Choose a number, then spin.",
       {
-        color: "#a7b3a9",
-        fontSize: "12px",
+        color: "#f3d996",
+        fontSize: "15px",
+        fontStyle: "bold",
+        align: "center",
+        wordWrap: { width: 210 },
       },
     ).setOrigin(0.5);
   }
 
   drawVideoPoker() {
     this.drawTableBackdrop("poker");
-    this.addText(180, 30, "VIDEO POKER", {
+    this.addText(360, 30, "VIDEO POKER", {
       color: "#e6c77e",
       fontSize: "13px",
       fontStyle: "bold",
       letterSpacing: 3,
     }).setOrigin(0.5);
     this.pokerStatus = this.addText(
-      180,
+      360,
       85,
       "Deal five cards, then choose which to hold.",
       {
         color: "#a7b3a9",
         fontSize: "12px",
         align: "center",
-        wordWrap: { width: 310 },
+        wordWrap: { width: 520 },
       },
     ).setOrigin(0.5);
     this.pokerDrawButton = this.createButton(
-      180,
+      360,
       385,
       "DRAW",
       requestVideoPokerDraw,
@@ -2270,45 +2277,45 @@ class LoungeScene extends Phaser.Scene {
 
   drawDice() {
     this.drawTableBackdrop("dice");
-    this.addText(180, 30, "DICE ROLL", {
+    this.addText(360, 30, "DICE ROLL", {
       color: "#e6c77e",
       fontSize: "13px",
       fontStyle: "bold",
       letterSpacing: 3,
     }).setOrigin(0.5);
-    this.diceContainer = this.add.container(180, 205);
+    this.diceContainer = this.add.container(360, 205);
     this.diceFaceGraphics = this.add.graphics();
     this.diceContainer.add(this.diceFaceGraphics);
     this.drawDieFace(1);
-    this.diceStatus = this.addText(180, 310, "Pick a face, then roll.", {
+    this.diceStatus = this.addText(360, 310, "Pick a face, then roll.", {
       color: "#a7b3a9",
       fontSize: "12px",
       align: "center",
-      wordWrap: { width: 310 },
+      wordWrap: { width: 520 },
     }).setOrigin(0.5);
     this.addText(
-      180,
+      360,
       350,
       "Exact hit returns 5× the bet, including the stake.",
       {
         color: "#a7b3a9",
         fontSize: "10px",
         align: "center",
-        wordWrap: { width: 300 },
+        wordWrap: { width: 520 },
       },
     ).setOrigin(0.5);
   }
 
   drawCoin() {
     this.drawTableBackdrop("coin");
-    this.addText(180, 30, "COIN TOSS", {
+    this.addText(360, 30, "COIN TOSS", {
       color: "#e6c77e",
       fontSize: "13px",
       fontStyle: "bold",
       letterSpacing: 3,
     }).setOrigin(0.5);
-    this.coinShadow = this.add.ellipse(180, 300, 112, 22, 0x101914, 0.35);
-    this.coinContainer = this.add.container(180, 205);
+    this.coinShadow = this.add.ellipse(360, 300, 112, 22, 0x101914, 0.35);
+    this.coinContainer = this.add.container(360, 205);
     const coin = this.add.graphics();
     coin.fillStyle(0xaa8c2c, 1);
     coin.fillCircle(0, 0, 78);
@@ -2325,25 +2332,25 @@ class LoungeScene extends Phaser.Scene {
     }).setOrigin(0.5);
     this.coinContainer.add(this.coinFace);
     this.coinStatus = this.addText(
-      180,
+      360,
       320,
       "Call heads or tails, then toss.",
       {
         color: "#a7b3a9",
         fontSize: "12px",
         align: "center",
-        wordWrap: { width: 310 },
+        wordWrap: { width: 520 },
       },
     ).setOrigin(0.5);
     this.addText(
-      180,
+      360,
       355,
       "A correct call returns 2× the demo bet, including the stake.",
       {
         color: "#a7b3a9",
         fontSize: "10px",
         align: "center",
-        wordWrap: { width: 300 },
+        wordWrap: { width: 520 },
       },
     ).setOrigin(0.5);
   }
@@ -2635,22 +2642,22 @@ class LoungeScene extends Phaser.Scene {
     this.cardObjects.forEach((card) => card.destroy(true));
     this.cardObjects = [];
     this.dealSequence = 0;
-    this.drawHand(state.dealer, 135, 180, {
+    this.drawHand(state.dealer, 135, 360, {
       animateFromIndex: previousState ? previousState.dealer.length : 0,
       revealIndex: dealerRevealIndex,
     });
     const hands = state.hands ?? [{ cards: state.player }];
     if (hands.length === 1) {
-      this.drawHand(hands[0].cards, 325, 180, {
+      this.drawHand(hands[0].cards, 325, 360, {
         animateFromIndex: previousHands[0]?.cards.length ?? 0,
       });
     } else {
       hands.forEach((hand, index) => {
-        this.drawHand(hand.cards, 325, index === 0 ? 95 : 265, {
+        this.drawHand(hand.cards, 325, index === 0 ? 220 : 500, {
           animateFromIndex: previousHands[index]?.cards.length ?? 0,
         });
         const label = this.addText(
-          index === 0 ? 95 : 265,
+          index === 0 ? 220 : 500,
           280,
           `HAND ${index + 1}${index === state.activeHandIndex && !finished ? " · PLAYING" : ""}`,
           {
@@ -2692,7 +2699,7 @@ class LoungeScene extends Phaser.Scene {
   drawHand(
     cards,
     y,
-    centerX = 180,
+    centerX = 360,
     { animateFromIndex = 0, revealIndex = -1 } = {},
   ) {
     const spacing =
@@ -2828,7 +2835,7 @@ class LoungeScene extends Phaser.Scene {
     this.pokerCards = [];
     this.heldPokerCards.clear();
     const cards = state.cards ?? [];
-    const startX = 180 - ((cards.length - 1) * 63) / 2;
+    const startX = 360 - ((cards.length - 1) * 63) / 2;
     cards.forEach((card, index) => {
       const x = startX + index * 63;
       const container = this.add
@@ -3264,9 +3271,7 @@ class LoungeScene extends Phaser.Scene {
       },
       { once: true },
     );
-    const center = isSlotMode(this.mode)
-      ? { x: 360, y: 220 }
-      : { x: 180, y: 220 };
+    const center = { x: 360, y: 220 };
     const particles = this.add.particles(center.x, center.y, "win-spark", {
       speed: { min: 60, max: 150 },
       angle: { min: 200, max: 340 },
@@ -3321,7 +3326,7 @@ class LoungeScene extends Phaser.Scene {
     this.lastRouletteRotation = undefined;
     this.rouletteBallMotion.angle = -Math.PI / 2;
     this.rouletteBallMotion.radius = 130;
-    this.rouletteBall.setPosition(180, 105);
+    this.rouletteBall.setPosition(240, 105);
     if (!REDUCE_MOTION) {
       this.rouletteBallTween = this.tweens.add({
         targets: this.rouletteBallMotion,
@@ -3365,7 +3370,7 @@ class LoungeScene extends Phaser.Scene {
   updateRouletteBall() {
     const { angle, radius } = this.rouletteBallMotion;
     this.rouletteBall.setPosition(
-      180 + Math.cos(angle) * radius,
+      240 + Math.cos(angle) * radius,
       235 + Math.sin(angle) * radius,
     );
   }
@@ -3580,7 +3585,7 @@ function applyBlackjackResponse(response, finished) {
 
 new Phaser.Game({
   type: LOW_POWER_RENDERING ? Phaser.CANVAS : Phaser.AUTO,
-  width: isSlotMode(currentMode) ? 720 : 360,
+  width: 720,
   height: 440,
   parent: "game-container",
   backgroundColor: 0x173b30,
