@@ -132,6 +132,12 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(quickClientHtml, /id="slot-rules-note"/);
   assert.match(quickClientHtml, /id="bet-summary"/);
   assert.match(quickClientHtml, /id="slot-button-panel"/);
+  assert.match(quickClientHtml, /id="slot-boost-status"/);
+  assert.match(quickClientHtml, /id="slot-gallery"/);
+  assert.equal(
+    (quickClientHtml.match(/data-slot-mode=/g) ?? []).length >= 5,
+    true,
+  );
   assert.match(quickClientHtml, /id="slot-credit-button"/);
   assert.match(quickClientHtml, /id="slot-spin-button"/);
   assert.match(quickClientHtml, /id="slot-max-button"/);
@@ -163,7 +169,10 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(bonusAudioScript.headers.get("content-type"), /javascript/);
   const takeoverScript = await fetch(`${baseUrl}/client/fx-controller.js`);
   assert.equal(takeoverScript.status, 200);
-  assert.match(await takeoverScript.text(), /triggerTakeover/);
+  const takeoverCode = await takeoverScript.text();
+  assert.match(takeoverCode, /triggerTakeover/);
+  assert.match(takeoverCode, /pointerdown/);
+  assert.match(takeoverCode, /Math\.min\(2800/);
   const coinClient = await fetch(`${baseUrl}/client?game=coin`);
   assert.equal(coinClient.status, 200);
   const quickClientScript = await fetch(`${baseUrl}/client/app.js`);
@@ -183,7 +192,8 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(gameClientCode, /FIVE REEL SLOTS/);
   assert.doesNotMatch(gameClientCode, /lucky-lounge-slot-theme/);
   assert.match(gameClientCode, /getMasterGainNode/);
-  assert.match(gameClientCode, /650 \+ column \* 300/);
+  assert.match(gameClientCode, /520 \+ column \* 220/);
+  assert.match(gameClientCode, /data-slot-mode/);
   assert.match(gameClientCode, /reel-tick/);
   assert.match(
     gameClientCode,
@@ -194,7 +204,7 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(gameClientCode, /slotWinLights/);
   assert.match(gameClientCode, /reelSpinTimers/);
   assert.match(gameClientCode, /column \* 72/);
-  assert.match(gameClientCode, /110 \+ column \* 8/);
+  assert.match(gameClientCode, /82 \+ column \* 6/);
   assert.match(
     gameClientCode,
     /reelTexts\[index\]\.setDisplaySize\(\s*this\.mode === "slots-3d" \? 58 : 52,\s*52,\s*\)/,
@@ -226,8 +236,10 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.equal(gameStyles.status, 200);
   const roomCss = await gameStyles.text();
   assert.doesNotMatch(roomCss, /action-led-glow/);
-  assert.match(roomCss, /inset 0 1px rgba\(255, 255, 255, \.28\)/);
+  assert.match(roomCss, /\.slot-spin-button:not\(:disabled\)/);
   assert.match(roomCss, /\.game-container\.casino-cabinet/);
+  assert.match(roomCss, /\.slot-gallery/);
+  assert.match(roomCss, /\.slot-boost-status/);
   assert.match(roomCss, /\.slot-button-panel\.casino-deck/);
   assert.match(roomCss, /\.slot-spin-button/);
   assert.match(roomCss, /\.controls\.casino-deck > input/);
@@ -239,13 +251,14 @@ test("serves the game room and creates a virtual-credit session", async () => {
     roomCss,
     /\.slot-deck-button span \{\s*color: #f8e2a5;\s*font-size: 15px/s,
   );
-  assert.match(roomCss, /\.slot-spin-button span \{ font-size: 23px; \}/);
+  assert.match(roomCss, /\.slot-spin-button span \{/);
   assert.match(
     roomCss,
     /\.game-tab \{\s*min-height: 40px;[\s\S]*font-size: 14px;/,
   );
   assert.match(roomCss, /@keyframes slot-control-press/);
   assert.doesNotMatch(roomCss, /animation:\s*led-pulse/);
+  assert.match(roomCss, /@media \(max-width: 520px\)/);
   assert.match(roomCss, /@media \(min-width: 521px\)/);
   assert.match(roomCss, /@media \(max-width: 520px\)/);
   assert.match(roomCss, /bet-preset\[aria-pressed="true"\]/);

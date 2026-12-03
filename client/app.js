@@ -12,6 +12,12 @@ const slotCreditButton = document.querySelector("#slot-credit-button");
 const slotCreditValue = document.querySelector("#slot-credit-value");
 const slotSpinButton = document.querySelector("#slot-spin-button");
 const slotMaxButton = document.querySelector("#slot-max-button");
+const slotBoostStatus = document.querySelector("#slot-boost-status");
+const slotBoostLabel = document.querySelector("#slot-boost-label");
+const slotBoostDetail = document.querySelector("#slot-boost-detail");
+const slotReelBar = document.querySelector("#slot-reel-bar");
+const slotReelState = document.querySelector("#slot-reel-state");
+const slotReelMultiplier = document.querySelector("#slot-reel-multiplier");
 const betInput = document.querySelector("#bet");
 const betPresetButtons = [...document.querySelectorAll("[data-bet-preset]")];
 const betPresets = document.querySelector(".bet-presets");
@@ -190,7 +196,8 @@ const LOW_POWER_RENDERING =
   navigator.connection?.saveData === true ||
   (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
   (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-const RENDER_SCALE = REDUCE_MOTION || navigator.connection?.saveData === true ? 1.5 : 2;
+const RENDER_SCALE =
+  REDUCE_MOTION || navigator.connection?.saveData === true ? 1.5 : 2;
 const RENDER_RESOLUTION = RENDER_SCALE;
 const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
 let displayedBalance;
@@ -245,9 +252,12 @@ applyStoredCheck(effectsEnabled, "lucky-lounge-effects-audio", "on");
 applyStoredCheck(hapticsEnabled, "lucky-lounge-haptics", "off");
 applyStoredCheck(highContrast, "lucky-lounge-contrast", "off");
 const selectedTheme = readStoredPreference("lucky-lounge-theme", "neon");
-if ([...loungeTheme.options].some((option) => option.value === selectedTheme))
+if (
+  loungeTheme &&
+  [...loungeTheme.options].some((option) => option.value === selectedTheme)
+)
   loungeTheme.value = selectedTheme;
-document.body.dataset.theme = loungeTheme.value;
+document.body.dataset.theme = loungeTheme?.value ?? selectedTheme;
 document.body.classList.toggle("high-contrast", highContrast.checked);
 document.documentElement.style.setProperty(
   "--effect-scale",
@@ -324,14 +334,14 @@ function haptic(pattern) {
 
 renderSessionStats();
 
-experienceOpen.addEventListener("click", () => {
+experienceOpen?.addEventListener("click", () => {
   const open = experiencePanel.hidden;
   experiencePanel.hidden = !open;
   experienceOpen.setAttribute("aria-expanded", String(open));
-  if (open) loungeTheme.focus();
+  if (open) loungeTheme?.focus();
 });
 
-loungeTheme.addEventListener("change", () => {
+loungeTheme?.addEventListener("change", () => {
   document.body.dataset.theme = loungeTheme.value;
   try {
     window.localStorage.setItem("lucky-lounge-theme", loungeTheme.value);
@@ -390,14 +400,14 @@ effectsIntensity.addEventListener("input", () => {
   });
 });
 
-if (typeof tutorialDialog.showModal === "function") {
-  tutorialOpen.addEventListener("click", () => tutorialDialog.showModal());
-  tutorialClose.addEventListener("click", () => tutorialDialog.close());
-  tutorialStart.addEventListener("click", () => {
+if (tutorialDialog && typeof tutorialDialog.showModal === "function") {
+  tutorialOpen?.addEventListener("click", () => tutorialDialog.showModal());
+  tutorialClose?.addEventListener("click", () => tutorialDialog.close());
+  tutorialStart?.addEventListener("click", () => {
     tutorialDialog.close();
     slotSpinButton.focus();
   });
-} else {
+} else if (tutorialOpen) {
   tutorialOpen.hidden = true;
 }
 
@@ -1347,6 +1357,20 @@ function syncGameModeUI(mode) {
   coinChoiceLabel.hidden = mode !== "coin";
   slotButtonPanel.hidden = !isSlotMode(mode);
   slotOptions.hidden = !isSlotMode(mode);
+  if (slotReelBar) slotReelBar.hidden = !isSlotMode(mode);
+  if (slotReelState) slotReelState.textContent = "READY";
+  if (slotReelMultiplier) slotReelMultiplier.hidden = true;
+  const slotGallery = document.querySelector("#slot-gallery");
+  if (slotGallery) {
+    slotGallery.hidden = !isSlotMode(mode);
+    slotGallery.querySelectorAll("[data-slot-mode]").forEach((card) => {
+      const active =
+        card.dataset.slotMode === mode &&
+        (card.dataset.slotWheel === "true") === slotWheelEnabled;
+      card.classList.toggle("active", active);
+      card.setAttribute("aria-pressed", String(active));
+    });
+  }
   gameMarquee.hidden = !isSlotMode(mode);
   if (isSlotMode(mode)) {
     slotStyle.value = mode;
@@ -1752,6 +1776,14 @@ class LoungeScene extends Phaser.Scene {
   }
 
   setMode(mode) {
+    if (slotBoostStatus) {
+      slotBoostStatus.hidden = !isSlotMode(mode);
+      slotBoostStatus.classList.remove("is-spinning", "is-win");
+      if (slotBoostLabel && slotBoostDetail) {
+        slotBoostLabel.textContent = "READY";
+        slotBoostDetail.textContent = "Choose your line bet";
+      }
+    }
     this.spinTimer?.remove();
     this.spinTimer = undefined;
     this.stopSlotSpinTimers();
@@ -2223,10 +2255,7 @@ class LoungeScene extends Phaser.Scene {
       const row = index < 5 ? 0 : 1;
       const cols = row === 0 ? 5 : 4;
       const col = row === 0 ? index : index - 5;
-      const x =
-        row === 0
-          ? 108 + col * 126
-          : 152 + col * 138;
+      const x = row === 0 ? 108 + col * 126 : 152 + col * 138;
       const y = row === 0 ? 62 : 86;
       const text = this.addText(x, y, `${shortLabels[tier]} ${mult}`, {
         color: "#d4dfd8",
@@ -2617,7 +2646,12 @@ class LoungeScene extends Phaser.Scene {
     }
   }
 
-  drawAdventureCard(x, y, card, { width = 84, height = 116, interactive = false } = {}) {
+  drawAdventureCard(
+    x,
+    y,
+    card,
+    { width = 84, height = 116, interactive = false } = {},
+  ) {
     const container = this.add.container(x, y);
     if (interactive) {
       container.setSize(width, height).setInteractive({ useHandCursor: true });
@@ -2662,7 +2696,9 @@ class LoungeScene extends Phaser.Scene {
           fontStyle: "bold",
         }).setOrigin(0.5),
       );
-      container.add(this.add.circle(-halfW + 13, -halfH + 13, 2, 0xf3d996, 0.72));
+      container.add(
+        this.add.circle(-halfW + 13, -halfH + 13, 2, 0xf3d996, 0.72),
+      );
       container.add(this.add.circle(halfW - 13, halfH - 13, 2, 0xf3d996, 0.72));
       return container;
     }
@@ -2793,7 +2829,8 @@ class LoungeScene extends Phaser.Scene {
     });
     const hands = state.hands ?? [{ cards: state.player }];
     if (hands.length === 1) {
-      const handTotal = hands[0].total ?? scoreVisibleCards(hands[0].cards).total;
+      const handTotal =
+        hands[0].total ?? scoreVisibleCards(hands[0].cards).total;
       this.playerScoreBadge?.setVisible(true);
       this.playerScoreBadge?.setText(
         `EXPEDITION HAND  ·  ${handTotal}${handTotal === 21 && hands[0].cards.length === 2 ? " BLACKJACK!" : handTotal > 21 ? " BUST" : ""}`,
@@ -2809,7 +2846,11 @@ class LoungeScene extends Phaser.Scene {
         const bayX = index === 0 ? 235 : 485;
         const activeBay = index === state.activeHandIndex && !finished;
         const bay = this.add.graphics();
-        bay.lineStyle(activeBay ? 2 : 1, activeBay ? 0x9bd1a9 : 0xd8b66d, activeBay ? 0.9 : 0.3);
+        bay.lineStyle(
+          activeBay ? 2 : 1,
+          activeBay ? 0x9bd1a9 : 0xd8b66d,
+          activeBay ? 0.9 : 0.3,
+        );
         bay.strokeRoundedRect(bayX - 115, 236, 230, 124, 12);
         this.cardObjects.push(bay);
 
@@ -2821,11 +2862,12 @@ class LoungeScene extends Phaser.Scene {
           cardHeight: 102,
         });
         const total = hand.total ?? scoreVisibleCards(hand.cards).total;
-        const suffix = finished && hand.outcome
-          ? ` · ${hand.outcome.toUpperCase()}`
-          : activeBay
-            ? " · PLAYING"
-            : "";
+        const suffix =
+          finished && hand.outcome
+            ? ` · ${hand.outcome.toUpperCase()}`
+            : activeBay
+              ? " · PLAYING"
+              : "";
         const label = this.addText(
           bayX,
           246,
@@ -3061,6 +3103,13 @@ class LoungeScene extends Phaser.Scene {
   }
 
   startSpin() {
+    if (slotBoostStatus) {
+      slotBoostStatus.hidden = false;
+      slotBoostStatus.classList.remove("is-win");
+      slotBoostStatus.classList.add("is-spinning");
+      slotBoostLabel.textContent = "SPINNING";
+      slotBoostDetail.textContent = "Server result in flight";
+    }
     this.stopSlotSpinTimers();
     this.stopTimers.forEach((timer) => timer.remove());
     this.stopTimers = [];
@@ -3098,7 +3147,7 @@ class LoungeScene extends Phaser.Scene {
     for (let column = 0; column < 5; column += 1) {
       const startTimer = this.time.delayedCall(column * 72, () => {
         const reelTimer = this.time.addEvent({
-          delay: 110 + column * 8,
+          delay: 82 + column * 6,
           loop: true,
           callback: () => {
             const symbolIndex =
@@ -3121,7 +3170,7 @@ class LoungeScene extends Phaser.Scene {
                 this.tweens.add({
                   targets: text,
                   y: baseY + 12,
-                  duration: 110 + column * 8,
+                  duration: 82 + column * 6,
                   ease: "Linear",
                 });
               });
@@ -3134,9 +3183,21 @@ class LoungeScene extends Phaser.Scene {
   }
 
   showResult(result, complete, isNetWin = false) {
+    if (slotBoostStatus) {
+      slotBoostStatus.hidden = false;
+      slotBoostStatus.classList.remove("is-win");
+      slotBoostStatus.classList.add("is-spinning");
+      slotBoostLabel.textContent = "REVEAL";
+      if (slotReelState) slotReelState.textContent = "REVEAL";
+      slotBoostDetail.textContent = "Locking reel 1 · 5";
+    }
     this.stopTimers.forEach((timer) => timer.remove());
     this.slotLineGraphics?.clear();
     const revealColumn = (column) => {
+      if (slotBoostStatus) {
+        slotBoostLabel.textContent = "REVEAL";
+        slotBoostDetail.textContent = `Locked reel ${column + 1} · 5`;
+      }
       this.stopSlotSpinTimers(column);
       this.slots3d?.settle(column, result.reels[column]);
       result.reels[column].forEach((symbol, row) => {
@@ -3263,6 +3324,24 @@ class LoungeScene extends Phaser.Scene {
       }
     };
     const updateMascot = () => {
+      if (slotBoostStatus) {
+        slotBoostStatus.classList.remove("is-spinning");
+        if (isNetWin || result.bonusPayout > 0) {
+          slotBoostStatus.classList.add("is-win");
+          slotBoostLabel.textContent = "WIN";
+          if (slotReelState) slotReelState.textContent = "WIN";
+          if (slotReelMultiplier) slotReelMultiplier.hidden = false;
+          slotBoostDetail.textContent = result.bonusLines.length
+            ? "Puzzle bonus unlocked"
+            : "Prize line confirmed";
+        } else {
+          slotBoostStatus.classList.remove("is-win");
+          slotBoostLabel.textContent = "READY";
+          if (slotReelState) slotReelState.textContent = "READY";
+          if (slotReelMultiplier) slotReelMultiplier.hidden = true;
+          slotBoostDetail.textContent = "Next spin is ready";
+        }
+      }
       this.slotMascotStatus?.setText(
         result.bonusLines.length
           ? "PUZZLE!"
@@ -3294,7 +3373,7 @@ class LoungeScene extends Phaser.Scene {
       return;
     }
     this.stopTimers = result.reels.map((_, column) =>
-      this.time.delayedCall(650 + column * 300, () => {
+      this.time.delayedCall(520 + column * 220, () => {
         revealColumn(column);
         const finish = () => {
           if (column !== result.reels.length - 1) return;
@@ -3602,6 +3681,14 @@ function setMode(mode) {
   syncGameModeUI(mode);
   betInput.disabled = false;
   loungeScene.setMode(mode);
+  if (slotBoostStatus && isSlotMode(mode)) {
+    slotBoostStatus.hidden = false;
+    slotBoostStatus.classList.remove("is-spinning", "is-win");
+    if (slotBoostLabel && slotBoostDetail) {
+      slotBoostLabel.textContent = "READY";
+      slotBoostDetail.textContent = "Choose your line bet";
+    }
+  }
   updateConnection(socket.connected);
   updateGameUrl();
 }
@@ -3706,11 +3793,7 @@ function applyBlackjackResponse(response, finished) {
     resultDisplay.textContent = `${messages[response.state.outcome] ?? "Hand complete."} Payout: ${response.payout.toLocaleString()} credits.${achievements}`;
     showAchievementToast(response.newAchievements);
     const outcomeCue =
-      response.state.outcome === "push"
-        ? "push"
-        : anyWin
-          ? "win"
-          : "lose";
+      response.state.outcome === "push" ? "push" : anyWin ? "win" : "lose";
     void playCue(outcomeCue);
     bonusAudio.announceOutcome({
       game: "blackjack",
@@ -3731,7 +3814,10 @@ function applyBlackjackResponse(response, finished) {
 }
 
 new Phaser.Game({
-  type: LOW_POWER_RENDERING && navigator.connection?.saveData ? Phaser.CANVAS : Phaser.AUTO,
+  type:
+    LOW_POWER_RENDERING && navigator.connection?.saveData
+      ? Phaser.CANVAS
+      : Phaser.AUTO,
   width: isSlotMode(currentMode) ? 720 : 360,
   height: 440,
   parent: "game-container",
@@ -3825,6 +3911,15 @@ document.querySelector("#play-form").addEventListener("submit", (event) => {
   }
 });
 
+document.querySelectorAll("[data-slot-mode]").forEach((card) => {
+  card.addEventListener("click", () => {
+    if (pendingRequestId) return;
+    slotWheelEnabled = card.dataset.slotWheel === "true";
+    slotWheel.checked = slotWheelEnabled;
+    setMode(card.dataset.slotMode);
+    fortuneRulesNote.hidden = !slotWheelEnabled;
+  });
+});
 slotsTab.addEventListener("click", () =>
   setMode(
     window.LuckySlotPresentation.getSlotPresentationForBet(betInput.value),
@@ -4061,6 +4156,12 @@ socket.on("game_error", ({ requestId, error }) => {
       symbol.setDisplaySize(13, 13);
     });
     loungeScene.slotMascotStatus?.setText("READY");
+    if (slotBoostStatus) {
+      slotBoostStatus.hidden = false;
+      slotBoostStatus.classList.remove("is-spinning", "is-win");
+      slotBoostLabel.textContent = "READY";
+      slotBoostDetail.textContent = "Next spin is ready";
+    }
   }
   loungeScene?.rouletteSpinTween?.stop();
   loungeScene?.rouletteBallTween?.stop();

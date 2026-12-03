@@ -15,6 +15,18 @@ vm.runInNewContext(presentationSource, { window: presentationWindow });
 const slotPresentation = presentationWindow.LuckySlotPresentation;
 const start = source.indexOf("class LoungeScene extends Phaser.Scene {");
 const end = source.indexOf("\n}\n", start) + 2;
+const slotBoostStatus = {
+  hidden: false,
+  classList: {
+    add() {},
+    remove() {},
+  },
+};
+const slotBoostLabel = { textContent: "READY" };
+const slotBoostDetail = { textContent: "Choose your line bet" };
+const slotReelState = { textContent: "READY" };
+const slotReelMultiplier = { hidden: true };
+
 const context = {
   Phaser: { Scene: class {} },
   SLOT_THEME: { glow: 1, trim: 2 },
@@ -23,6 +35,13 @@ const context = {
   playCue: async () => {},
   presentBonus() {},
   presentFortuneAward() {},
+  slotBoostStatus,
+  slotBoostLabel,
+  slotBoostDetail,
+  slotReelState,
+  slotReelMultiplier,
+  isSlotMode: (mode) =>
+    ["slots", "mechanical-slots", "slots-3d"].includes(mode),
 };
 const Scene = vm.runInNewContext(
   `${source.slice(start, end)}; LoungeScene`,
@@ -353,6 +372,11 @@ test("switching games updates the shareable URL only when the switch succeeds", 
     slotWheelEnabled: true,
     isSlotMode: (mode) => mode === "slots" || mode === "slots-3d",
     loungeScene: { setMode() {} },
+    slotBoostStatus,
+    slotBoostLabel,
+    slotBoostDetail,
+    slotReelState,
+    slotReelMultiplier,
     bonusDisplay: { hidden: false },
     bonusMusicUntil: 0,
     betInput: { disabled: true },
@@ -501,6 +525,7 @@ test("each reel style submits the selected server game and blocks duplicate requ
               submit = handler;
             },
           }),
+          querySelectorAll: () => [],
         },
         socket: { connected: true, emit: (...args) => emitted.push(args) },
         loungeScene: { startSpin() {} },

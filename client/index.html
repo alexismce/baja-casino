@@ -128,18 +128,6 @@
       </div>
       <section class="experience-toolbar" aria-label="Experience controls">
         <button
-          id="experience-open"
-          class="experience-button"
-          type="button"
-          aria-expanded="false"
-          aria-controls="experience-panel"
-        >
-          Experience Lab
-        </button>
-        <button id="tutorial-open" class="experience-button" type="button">
-          Quick tour
-        </button>
-        <button
           id="game-fullscreen"
           class="experience-button fullscreen-button"
           type="button"
@@ -206,6 +194,100 @@
         >
       </section>
       <section
+        id="slot-gallery"
+        class="slot-gallery"
+        aria-label="Choose a slot machine"
+      >
+        <button
+          class="slot-gallery-card active"
+          type="button"
+          data-slot-mode="slots"
+          data-slot-wheel="false"
+          aria-pressed="true"
+        >
+          <span
+            class="slot-gallery-art slot-gallery-art-modern"
+            aria-hidden="true"
+            >7 CHERRY 7</span
+          >
+          <span
+            ><strong>Lucky Reels</strong
+            ><small>Modern · 1–3 credits</small></span
+          >
+          <b>FREE</b>
+        </button>
+        <button
+          class="slot-gallery-card"
+          type="button"
+          data-slot-mode="slots"
+          data-slot-wheel="true"
+          aria-pressed="false"
+        >
+          <span
+            class="slot-gallery-art slot-gallery-art-fortune"
+            aria-hidden="true"
+            >GOLD WHEEL GOLD</span
+          >
+          <span
+            ><strong>Fortune Gold</strong
+            ><small>Wheel bonus · 1–3 credits</small></span
+          >
+          <b>BOOST</b>
+        </button>
+        <button
+          class="slot-gallery-card"
+          type="button"
+          data-slot-mode="mechanical-slots"
+          data-slot-wheel="false"
+          aria-pressed="false"
+        >
+          <span
+            class="slot-gallery-art slot-gallery-art-classic"
+            aria-hidden="true"
+            >BAR GOLD BAR</span
+          >
+          <span
+            ><strong>Golden Classic</strong
+            ><small>Mechanical · 4–7 credits</small></span
+          >
+          <b>HOT</b>
+        </button>
+        <button
+          class="slot-gallery-card"
+          type="button"
+          data-slot-mode="slots-3d"
+          data-slot-wheel="false"
+          aria-pressed="false"
+        >
+          <span class="slot-gallery-art slot-gallery-art-3d" aria-hidden="true"
+            >◆ 777 ◆</span
+          >
+          <span
+            ><strong>Neon Vault</strong
+            ><small>3D WebGL · 8–10 credits</small></span
+          >
+          <b>VIP</b>
+        </button>
+        <button
+          class="slot-gallery-card"
+          type="button"
+          data-slot-mode="slots-3d"
+          data-slot-wheel="true"
+          aria-pressed="false"
+        >
+          <span
+            class="slot-gallery-art slot-gallery-art-platinum"
+            aria-hidden="true"
+            >◆ JACKPOT ◆</span
+          >
+          <span
+            ><strong>Platinum Vault</strong
+            ><small>VIP Wheel · 8–10 credits</small></span
+          >
+          <b>MAX</b>
+        </button>
+      </section>
+      <section
         id="slot-options"
         class="slot-options"
         aria-labelledby="slot-options-title"
@@ -252,6 +334,16 @@
           <span>LUCKY LOUNGE ORIGINAL</span><strong>Lucky Reels</strong>
         </div>
         <img src="/client/assets/slots/seven.svg" alt="" />
+      </div>
+      <div
+        id="slot-reel-bar"
+        class="slot-reel-bar"
+        aria-label="Slot reel status"
+        hidden
+      >
+        <span><b>10</b> PAYLINES</span>
+        <strong id="slot-reel-state">READY</strong>
+        <span id="slot-reel-multiplier" hidden><b>×2</b> ACTIVE</span>
       </div>
       <div
         id="game-container"
@@ -433,6 +525,15 @@
           </button>
         </div>
         <div
+          id="slot-boost-status"
+          class="slot-boost-status"
+          aria-live="polite"
+        >
+          <span class="slot-boost-light" aria-hidden="true"></span>
+          <strong id="slot-boost-label">READY</strong>
+          <span id="slot-boost-detail">Choose your line bet</span>
+        </div>
+        <div
           id="slot-button-panel"
           class="slot-button-panel"
           role="group"
@@ -571,10 +672,10 @@
           >
         </li>
         <li data-step="3">
-          <strong>Make it yours</strong
+          <strong>Pick your machine</strong
           ><span
-            >Open Experience Lab for themes, intensity, haptics, music and
-            accessibility.</span
+            >Use the Lucky Reels, Golden Classic or Neon Vault gallery to change
+            the presentation without changing the server payouts.</span
           >
         </li>
       </ol>
