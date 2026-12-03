@@ -156,6 +156,8 @@ const GAME_MODES = [
 ];
 const isSlotMode = (mode) =>
   ["slots", "mechanical-slots", "slots-3d"].includes(mode);
+const isWideTableMode = (mode) =>
+  isSlotMode(mode) || mode === "blackjack" || mode === "poker";
 const requestedParams = new URLSearchParams(window.location.search);
 const requestedMode = requestedParams.get("game");
 let slotWheelEnabled =
@@ -188,9 +190,8 @@ const LOW_POWER_RENDERING =
   navigator.connection?.saveData === true ||
   (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
   (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-const RENDER_RESOLUTION = LOW_POWER_RENDERING
-  ? 1
-  : Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
+const RENDER_SCALE = REDUCE_MOTION || navigator.connection?.saveData === true ? 1.5 : 2;
+const RENDER_RESOLUTION = RENDER_SCALE;
 const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
 let displayedBalance;
 let rouletteNoiseBuffer;
@@ -210,15 +211,13 @@ const SLOT_THEME = {
   winNotes: [523.25, 659.25, 783.99, 1046.5],
   bonusNotes: [659.25, 880],
 };
-const musicTrackSelect = document.querySelector("#music-track");
 const getSoundtrack = window.LuckySoundtracks.bind(
-  musicTrackSelect,
+  document.querySelector("#music-track"),
   () => {
     if (soundEnabled && audioContext?.state === "running" && ambientNodes)
       startLoungeMelody();
   },
 );
-let activeSoundtrackLoopKey = "";
 
 function readStoredPreference(key, fallback) {
   try {
@@ -455,138 +454,6 @@ soundVolumeLevel = Number.isFinite(storedVolume)
   : 0.7;
 soundVolume.value = String(Math.round(soundVolumeLevel * 100));
 soundVolumeValue.value = `${soundVolume.value}%`;
-const audioBufferCache = new Map();
-const audioBufferPending = new Map();
-let activeVoiceSource = null;
-let voicePlaybackToken = 0;
-
-function loadAudioBuffer(url) {
-  if (!AudioContextClass) return Promise.resolve(null);
-  if (audioBufferCache.has(url)) return Promise.resolve(audioBufferCache.get(url));
-  if (audioBufferPending.has(url)) return audioBufferPending.get(url);
-
-  const pending = (async () => {
-    try {
-      audioContext ??= new AudioContextClass();
-      const response = await fetch(url, { credentials: "same-origin" });
-      if (!response.ok) return null;
-      const arrayBuffer = await response.arrayBuffer();
-      const decoded = await audioContext.decodeAudioData(arrayBuffer);
-      audioBufferCache.set(url, decoded);
-      return decoded;
-    } catch {
-      return null;
-    } finally {
-      audioBufferPending.delete(url);
-    }
-  })();
-  audioBufferPending.set(url, pending);
-  return pending;
-}
-
-function playCachedSample(url, { time = audioContext.currentTime, gainLevel = 0.24, playbackRate = 1 } = {}) {
-  const buffer = audioBufferCache.get(url);
-  if (!buffer) {
-    void loadAudioBuffer(url);
-    return false;
-  }
-  const source = audioContext.createBufferSource();
-  const gain = audioContext.createGain();
-  source.buffer = buffer;
-  source.playbackRate.setValueAtTime(playbackRate, time);
-  gain.gain.setValueAtTime(gainLevel, time);
-  source.connect(gain);
-  gain.connect(getMasterGainNode());
-  source.start(time);
-  return true;
-}
-
-const CUE_SAMPLE_SETS = {
-  ui: { files: ["chip-lay-3.ogg"], gain: 0.14 },
-  card: {
-    files: ["card-place-1.ogg", "card-place-2.ogg", "card-place-3.ogg", "card-place-4.ogg"],
-    gain: 0.28,
-  },
-  "card-reveal": {
-    files: ["card-slide-1.ogg", "card-slide-2.ogg"],
-    gain: 0.26,
-  },
-  "dice-roll": {
-    files: ["dice-shake-1.ogg", "dice-shake-2.ogg"],
-    gain: 0.28,
-  },
-  "dice-land": {
-    files: ["die-throw-1.ogg", "die-throw-2.ogg", "dice-throw-1.ogg"],
-    gain: 0.3,
-  },
-  "coin-spin": {
-    files: ["chips-handle-1.ogg", "chips-handle-2.ogg"],
-    gain: 0.24,
-  },
-  "coin-flip": {
-    files: ["chips-collide-1.ogg", "chips-collide-2.ogg"],
-    gain: 0.22,
-  },
-  "coin-land": {
-    files: ["chip-lay-1.ogg", "chip-lay-2.ogg"],
-    gain: 0.28,
-  },
-};
-
-let audioPreloaded = false;
-function preloadCasinoAudio() {
-  if (audioPreloaded || !AudioContextClass) return;
-  audioPreloaded = true;
-  for (const entry of Object.values(CUE_SAMPLE_SETS)) {
-    for (const file of entry.files) {
-      void loadAudioBuffer(`/client/assets/audio/sfx/${file}`);
-    }
-  }
-  void loadAudioBuffer("/client/assets/audio/sfx/chips-stack-1.ogg");
-}
-
-function stopVoiceClip() {
-  voicePlaybackToken += 1;
-  if (activeVoiceSource) {
-    try {
-      activeVoiceSource.stop();
-    } catch {}
-    activeVoiceSource = null;
-  }
-}
-
-function playVoiceClip(clipName, { volume = 1, onEnd } = {}) {
-  if (!AudioContextClass || !soundEnabled) return false;
-  const token = ++voicePlaybackToken;
-  const url = `/client/assets/audio/voices/${clipName}.ogg`;
-  void (async () => {
-    try {
-      audioContext ??= new AudioContextClass();
-      if (audioContext.state === "suspended") await audioContext.resume();
-      const buffer = await loadAudioBuffer(url);
-      if (!buffer || token !== voicePlaybackToken || !soundEnabled) return;
-      if (activeVoiceSource) {
-        try {
-          activeVoiceSource.stop();
-        } catch {}
-      }
-      const source = audioContext.createBufferSource();
-      const gain = audioContext.createGain();
-      source.buffer = buffer;
-      gain.gain.setValueAtTime(Math.min(1, Math.max(0, volume)), audioContext.currentTime);
-      source.connect(gain);
-      gain.connect(getMasterGainNode());
-      activeVoiceSource = source;
-      source.onended = () => {
-        if (activeVoiceSource === source) activeVoiceSource = null;
-        if (token === voicePlaybackToken && typeof onEnd === "function") onEnd();
-      };
-      source.start();
-    } catch {}
-  })();
-  return true;
-}
-
 const bonusAudio = window.LuckyBonusAudio.create({
   synth: window.speechSynthesis,
   Utterance: window.SpeechSynthesisUtterance,
@@ -596,16 +463,14 @@ const bonusAudio = window.LuckyBonusAudio.create({
   onVoiceStatus: (message) => {
     bonusVoiceStatus.textContent = message;
   },
-  playVoiceClip,
-  stopVoiceClip,
 });
 let bonusVoiceEnabled =
   readStoredPreference("lucky-lounge-bonus-voice", "off") === "on";
-if (!window.speechSynthesis && !AudioContextClass) {
+if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
   bonusVoiceEnabled = false;
   bonusVoiceToggle.disabled = true;
   bonusVoiceToggle.textContent = "Arcade voice unavailable";
-  bonusVoiceToggle.title = "This browser does not support audio playback.";
+  bonusVoiceToggle.title = "This browser does not support on-device speech.";
 } else {
   bonusAudio.setVoiceEnabled(bonusVoiceEnabled);
   bonusVoiceToggle.textContent = `Arcade voice: ${bonusVoiceEnabled ? "on" : "off"}`;
@@ -799,7 +664,6 @@ async function playCue(cue, options = {}) {
     audioContext ??= new AudioContextClass();
     if (audioContext.state === "suspended") await audioContext.resume();
     if (!soundEnabled || audioContext.state !== "running") return;
-    preloadCasinoAudio();
     setSpatialPan(
       cue === "bonus"
         ? 0
@@ -807,48 +671,6 @@ async function playCue(cue, options = {}) {
           ? -0.25 + Math.random() * 0.5
           : Math.sin(performance.now() / 1000) * 0.2,
     );
-    if (cue === "deal") {
-      const count = Math.min(5, Math.max(1, options.count ?? 1));
-      const cardFiles = CUE_SAMPLE_SETS.card.files;
-      const now = audioContext.currentTime;
-      let playedAll = true;
-      for (let index = 0; index < count; index += 1) {
-        const pick = cardFiles[index % cardFiles.length];
-        if (
-          !playCachedSample(`/client/assets/audio/sfx/${pick}`, {
-            time: now + index * 0.07,
-            gainLevel: 0.26,
-            playbackRate: 0.96 + index * 0.02,
-          })
-        ) {
-          playedAll = false;
-          break;
-        }
-      }
-      if (playedAll) return;
-    }
-    if (cue === "clack" && !isSlotMode(currentMode)) {
-      if (
-        playCachedSample("/client/assets/audio/sfx/chips-stack-1.ogg", {
-          gainLevel: 0.24,
-          playbackRate: options.pitch ?? 1,
-        })
-      ) {
-        return;
-      }
-    }
-    const sampleSet = CUE_SAMPLE_SETS[cue];
-    if (sampleSet) {
-      const pick = sampleSet.files[Math.floor(Math.random() * sampleSet.files.length)];
-      if (
-        playCachedSample(`/client/assets/audio/sfx/${pick}`, {
-          gainLevel: sampleSet.gain,
-          playbackRate: options.pitch ?? 1,
-        })
-      ) {
-        return;
-      }
-    }
     if (cue === "bonus") {
       const now = audioContext.currentTime;
       const tones = [
@@ -1328,43 +1150,14 @@ function playAmbientMelodyNote() {
         : pendingRequestId || blackjackActive || pokerActive
           ? "active"
           : "idle";
-    const trackName = musicTrackSelect?.value || "lounge";
-    const loopState = state === "bonus" ? "bonus" : "idle";
-    const loopKey = `${trackName}:${loopState}`;
-    if (
-      typeof window.LuckySoundtracks.playTrackLoop === "function" &&
-      activeSoundtrackLoopKey !== loopKey
-    ) {
-      activeSoundtrackLoopKey = loopKey;
-      void window.LuckySoundtracks.playTrackLoop(
-        audioContext,
-        ambientNodes.musicGainNode,
-        trackName,
-        loopState,
-        0.25,
-      ).then((played) => {
-        if (!played && activeSoundtrackLoopKey === loopKey) {
-          activeSoundtrackLoopKey = "";
-          window.LuckySoundtracks.playStep(
-            audioContext,
-            ambientNodes.musicGainNode,
-            track,
-            ambientMusicStep,
-            currentMode,
-            state,
-          );
-        }
-      });
-    } else if (!activeSoundtrackLoopKey) {
-      window.LuckySoundtracks.playStep(
-        audioContext,
-        ambientNodes.musicGainNode,
-        track,
-        ambientMusicStep,
-        currentMode,
-        state,
-      );
-    }
+    window.LuckySoundtracks.playStep(
+      audioContext,
+      ambientNodes.musicGainNode,
+      track,
+      ambientMusicStep,
+      currentMode,
+      state,
+    );
     ambientMusicStep = (ambientMusicStep + 1) % (track.notes.length * 4);
   } catch (error) {
     console.error("Could not play the lounge melody:", error);
@@ -1382,10 +1175,6 @@ function startLoungeMelody() {
 }
 
 function toggleCasinoAmbience(enabled) {
-  if (!enabled && typeof window.LuckySoundtracks.stopTrackLoop === "function") {
-    activeSoundtrackLoopKey = "";
-    window.LuckySoundtracks.stopTrackLoop();
-  }
   if (!audioContext) return;
 
   if (!enabled) {
@@ -1634,6 +1423,43 @@ const SLOT_SYMBOL_TEXTURES = {
 
 const SUIT_SYMBOLS = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
 const RED_SUITS = new Set(["hearts", "diamonds"]);
+const ROYAL_RANKS = new Set(["A", "K", "Q", "J"]);
+const POKER_PAYTABLE = [
+  ["Royal Flush", "250×"],
+  ["Straight Flush", "50×"],
+  ["Four of a Kind", "25×"],
+  ["Full House", "9×"],
+  ["Flush", "6×"],
+  ["Straight", "4×"],
+  ["Three of a Kind", "3×"],
+  ["Two Pair", "2×"],
+  ["Jacks or Better", "1×"],
+];
+
+function scoreVisibleCards(cards = []) {
+  let total = 0;
+  let aces = 0;
+  let hasHidden = false;
+  for (const card of cards) {
+    if (!card || card.hidden) {
+      hasHidden = true;
+      continue;
+    }
+    if (card.rank === "A") {
+      total += 11;
+      aces += 1;
+    } else if (["K", "Q", "J"].includes(card.rank)) {
+      total += 10;
+    } else {
+      total += Number(card.rank) || 0;
+    }
+  }
+  while (total > 21 && aces > 0) {
+    total -= 10;
+    aces -= 1;
+  }
+  return { total, hasHidden };
+}
 
 class LoungeScene extends Phaser.Scene {
   constructor() {
@@ -1655,10 +1481,15 @@ class LoungeScene extends Phaser.Scene {
     this.stopTimers = [];
     this.reelSymbolIndexes = [];
     this.mode = currentMode;
+    this.logicalWidth = isWideTableMode(currentMode) ? 720 : 360;
+    this.logicalHeight = 440;
     this.cardObjects = [];
     this.blackjackState = undefined;
     this.blackjackButtons = [];
+    this.dealerScoreBadge = undefined;
+    this.playerScoreBadge = undefined;
     this.pokerCards = [];
+    this.pokerPaytableRows = new Map();
     this.heldPokerCards = new Set();
     this.pokerDrawButton = undefined;
     this.rouletteWheel = undefined;
@@ -1723,15 +1554,139 @@ class LoungeScene extends Phaser.Scene {
 
   addText(x, y, text, style = {}) {
     return this.add.text(x, y, text, {
+      resolution: RENDER_SCALE,
       ...style,
-      fontFamily: "Segoe UI, system-ui, sans-serif",
+      fontFamily: style.fontFamily ?? "Segoe UI, system-ui, sans-serif",
     });
   }
 
+  drawExpeditionTableBackdrop(kind) {
+    const backdrop = this.add.graphics();
+    const width = 720;
+    const height = 440;
+
+    // Outer mahogany walnut rail and recessed brass trim
+    backdrop.fillStyle(0x130d09, 1);
+    backdrop.fillRoundedRect(0, 0, width, height, 18);
+    backdrop.fillStyle(0x2d1f15, 1);
+    backdrop.fillRoundedRect(7, 7, width - 14, height - 14, 18);
+    backdrop.lineStyle(1, 0x5c4228, 0.75);
+    backdrop.strokeRoundedRect(10, 10, width - 20, height - 20, 16);
+
+    // Rich emerald expedition felt with warm center lantern glow
+    backdrop.fillStyle(0x0f2d23, 1);
+    backdrop.fillRoundedRect(16, 16, width - 32, height - 32, 14);
+    backdrop.fillStyle(0x174435, 0.72);
+    backdrop.fillEllipse(360, 218, 590, 340);
+    backdrop.fillStyle(0x1f5946, 0.36);
+    backdrop.fillEllipse(360, 210, 390, 220);
+
+    // Brass inner rail & corner expedition brackets
+    backdrop.lineStyle(1.5, 0xd8b66d, 0.72);
+    backdrop.strokeRoundedRect(16, 16, width - 32, height - 32, 14);
+    backdrop.lineStyle(1, 0xf3d996, 0.16);
+    backdrop.strokeRoundedRect(23, 23, width - 46, height - 46, 10);
+
+    const corners = [
+      [30, 30],
+      [width - 30, 30],
+      [30, height - 30],
+      [width - 30, height - 30],
+    ];
+    for (const [cx, cy] of corners) {
+      backdrop.fillStyle(0xd8b66d, 0.85);
+      backdrop.fillCircle(cx, cy, 3);
+      backdrop.lineStyle(1, 0xf3d996, 0.32);
+      backdrop.strokeCircle(cx, cy, 7);
+    }
+
+    // Subtle cartographer's compass rose watermark behind the playfield
+    const compassX = 360;
+    const compassY = 216;
+    backdrop.lineStyle(1, 0xf3d996, 0.08);
+    backdrop.strokeCircle(compassX, compassY, 128);
+    backdrop.strokeCircle(compassX, compassY, 96);
+    backdrop.lineStyle(1, 0xf3d996, 0.05);
+    backdrop.strokeEllipse(compassX, compassY, 540, 290);
+    backdrop.lineBetween(96, compassY, 624, compassY);
+    backdrop.lineBetween(compassX, 54, compassX, 368);
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * Math.PI) / 4;
+      const len = i % 2 === 0 ? 44 : 28;
+      backdrop.lineBetween(
+        compassX,
+        compassY,
+        compassX + Math.cos(a) * len,
+        compassY + Math.sin(a) * len,
+      );
+    }
+
+    // Left prop: Brass & Walnut Expedition Card Shoe
+    backdrop.fillStyle(0x091913, 0.65);
+    backdrop.fillRoundedRect(38, 134, 46, 78, 8);
+    backdrop.fillStyle(0x3a2819, 1);
+    backdrop.fillRoundedRect(35, 130, 44, 76, 8);
+    backdrop.lineStyle(1.5, 0xd8b66d, 0.72);
+    backdrop.strokeRoundedRect(35, 130, 44, 76, 8);
+    backdrop.fillStyle(0xf6efe0, 0.92);
+    backdrop.fillRoundedRect(41, 138, 32, 54, 4);
+    backdrop.fillStyle(0x143a2e, 1);
+    backdrop.fillRoundedRect(43, 140, 28, 50, 3);
+    backdrop.lineStyle(1, 0xd8b66d, 0.7);
+    backdrop.strokeRoundedRect(44, 142, 26, 46, 2);
+
+    // Right prop: Brass Navigator Compass Medallion
+    backdrop.fillStyle(0x091913, 0.65);
+    backdrop.fillCircle(663, 172, 26);
+    backdrop.fillStyle(0x241b12, 1);
+    backdrop.fillCircle(661, 168, 25);
+    backdrop.lineStyle(2, 0xd8b66d, 0.8);
+    backdrop.strokeCircle(661, 168, 24);
+    backdrop.lineStyle(1, 0xf3d996, 0.35);
+    backdrop.strokeCircle(661, 168, 17);
+    backdrop.fillStyle(0xd8b66d, 0.95);
+    backdrop.fillTriangle(661, 149, 657, 168, 665, 168);
+    backdrop.fillStyle(0xb9565d, 0.95);
+    backdrop.fillTriangle(661, 187, 657, 168, 665, 168);
+    backdrop.fillStyle(0xfaf5e8, 1);
+    backdrop.fillCircle(661, 168, 3);
+
+    if (kind === "blackjack") {
+      // Dealer & Player expedition felt zones + center voyage plaque
+      backdrop.fillStyle(0x0b221a, 0.55);
+      backdrop.fillRoundedRect(130, 56, 460, 126, 16);
+      backdrop.fillRoundedRect(110, 232, 500, 132, 16);
+      backdrop.lineStyle(1, 0xd8b66d, 0.25);
+      backdrop.strokeRoundedRect(130, 56, 460, 126, 16);
+      backdrop.strokeRoundedRect(110, 232, 500, 132, 16);
+
+      backdrop.fillStyle(0x091a14, 0.92);
+      backdrop.fillRoundedRect(175, 191, 370, 34, 10);
+      backdrop.lineStyle(1.2, 0xd8b66d, 0.68);
+      backdrop.strokeRoundedRect(175, 191, 370, 34, 10);
+      return;
+    }
+
+    // Video Poker play bay & expedition card slots
+    backdrop.fillStyle(0x0b221a, 0.62);
+    backdrop.fillRoundedRect(80, 146, 560, 214, 16);
+    backdrop.lineStyle(1, 0xd8b66d, 0.32);
+    backdrop.strokeRoundedRect(80, 146, 560, 214, 16);
+    for (let i = 0; i < 5; i += 1) {
+      const slotX = 136 + i * 112;
+      backdrop.lineStyle(1, 0xf3d996, 0.16);
+      backdrop.strokeRoundedRect(slotX - 46, 186, 92, 128, 9);
+    }
+  }
+
   drawTableBackdrop(kind) {
+    if (kind === "blackjack" || kind === "poker") {
+      this.drawExpeditionTableBackdrop(kind);
+      return;
+    }
     const backdrop = this.add.graphics();
     const theme = SLOT_THEME;
-    const width = 720;
+    const width = kind === "slots" ? 720 : 360;
     backdrop.fillStyle(kind === "slots" ? theme.backdrop : 0x101914, 1);
     backdrop.fillRoundedRect(0, 0, width, 440, 18);
 
@@ -1762,69 +1717,38 @@ class LoungeScene extends Phaser.Scene {
     backdrop.fillStyle(0x17130f, 1);
     backdrop.fillRoundedRect(0, 0, width, 440, 16);
     backdrop.fillStyle(0x29231b, 1);
-    backdrop.fillRoundedRect(9, 9, 702, 422, 20);
+    backdrop.fillRoundedRect(9, 9, 342, 422, 20);
     backdrop.fillStyle(kind === "roulette" ? 0x141917 : 0x17352c, 1);
-    backdrop.fillRoundedRect(13, 13, 694, 414, 16);
+    backdrop.fillRoundedRect(13, 13, 334, 414, 16);
     backdrop.lineStyle(1, 0xd8b66d, 0.6);
-    backdrop.strokeRoundedRect(13, 13, 694, 414, 16);
+    backdrop.strokeRoundedRect(13, 13, 334, 414, 16);
     backdrop.lineStyle(1, 0xf3d996, 0.12);
-    backdrop.strokeRoundedRect(19, 19, 682, 402, 12);
-
-    if (kind === "blackjack") {
-      backdrop.fillStyle(0x0c261e, 0.9);
-      backdrop.fillRoundedRect(25, 50, 670, 315, 20);
-      backdrop.fillStyle(0x1d493a, 0.48);
-      backdrop.fillEllipse(360, 197, 570, 290);
-      backdrop.lineStyle(1, 0xd8b66d, 0.38);
-      backdrop.strokeRoundedRect(25, 50, 670, 315, 20);
-      backdrop.lineStyle(1, 0xe6c77e, 0.22);
-      backdrop.strokeEllipse(360, 206, 530, 265);
-      backdrop.lineBetween(48, 239, 672, 239);
-      backdrop.fillStyle(0x0b1915, 0.78);
-      backdrop.fillRoundedRect(200, 202, 320, 32, 8);
-      backdrop.lineStyle(1, 0xd8b66d, 0.3);
-      backdrop.strokeRoundedRect(200, 202, 320, 32, 8);
-      return;
-    }
-
-    if (kind === "poker") {
-      backdrop.lineStyle(1, 0xd6c6ff, 0.1);
-      for (let index = 0; index < 9; index += 1) {
-        const offset = 32 + index * 38;
-        backdrop.lineBetween(35, offset, 685, offset + 12);
-      }
-      backdrop.fillStyle(0x101914, 0.18);
-      backdrop.fillEllipse(360, 228, 540, 330);
-    }
+    backdrop.strokeRoundedRect(19, 19, 322, 402, 12);
 
     if (kind === "dice" || kind === "coin") {
       backdrop.lineStyle(1, 0xf3d996, 0.12);
-      backdrop.strokeEllipse(360, 215, 500, 285);
+      backdrop.strokeEllipse(180, 215, 255, 285);
       backdrop.lineStyle(1, 0xf4f1e8, 0.08);
-      backdrop.strokeEllipse(360, 215, 460, 255);
+      backdrop.strokeEllipse(180, 215, 225, 255);
       backdrop.fillStyle(0x101914, 0.16);
-      backdrop.fillEllipse(360, 315, 420, 55);
+      backdrop.fillEllipse(180, 315, 230, 55);
     }
 
     if (kind === "roulette") {
       backdrop.fillStyle(0x000000, 0.45);
-      backdrop.fillEllipse(240, 249, 315, 310);
+      backdrop.fillEllipse(180, 249, 315, 310);
       backdrop.fillStyle(0x273128, 0.3);
-      backdrop.fillEllipse(240, 222, 310, 310);
-      backdrop.fillStyle(0x0b1915, 0.65);
-      backdrop.fillRoundedRect(425, 80, 255, 285, 20);
-      backdrop.lineStyle(1, 0xd8b66d, 0.28);
-      backdrop.strokeRoundedRect(425, 80, 255, 285, 20);
+      backdrop.fillEllipse(180, 222, 310, 310);
       return;
     }
 
     backdrop.lineStyle(2, 0xe6c77e, 0.2);
-    backdrop.strokeEllipse(360, 228, 560, 340);
+    backdrop.strokeEllipse(180, 228, 306, 340);
     backdrop.lineStyle(1, 0xf4f1e8, 0.12);
-    backdrop.strokeEllipse(360, 228, 530, 326);
-    backdrop.lineBetween(42, 226, 678, 226);
+    backdrop.strokeEllipse(180, 228, 292, 326);
+    backdrop.lineBetween(42, 226, 318, 226);
     backdrop.fillStyle(0x101914, 0.24);
-    backdrop.fillEllipse(360, 228, 520, 318);
+    backdrop.fillEllipse(180, 228, 280, 318);
   }
 
   setMode(mode) {
@@ -1860,7 +1784,10 @@ class LoungeScene extends Phaser.Scene {
     this.cardObjects = [];
     this.blackjackState = undefined;
     this.blackjackButtons = [];
+    this.dealerScoreBadge = undefined;
+    this.playerScoreBadge = undefined;
     this.pokerCards = [];
+    this.pokerPaytableRows = new Map();
     this.heldPokerCards.clear();
     this.pokerDrawButton = undefined;
     this.rouletteWheel = undefined;
@@ -1883,7 +1810,11 @@ class LoungeScene extends Phaser.Scene {
     else if (this.mode === "dice") this.drawDice();
     else this.drawCoin();
     const isSlots = isSlotMode(this.mode);
+    const isWide = isWideTableMode(this.mode);
+    const isCardTable = this.mode === "blackjack" || this.mode === "poker";
     gameContainer.classList.toggle("slot-mode", isSlots);
+    gameContainer.classList.toggle("wide-mode", isWide);
+    gameContainer.classList.toggle("adventure-table", isCardTable);
     gameContainer.classList.toggle("casino-cabinet", isSlots);
     document
       .querySelector(".game-card")
@@ -1893,7 +1824,16 @@ class LoungeScene extends Phaser.Scene {
       .querySelector(".controls")
       .classList.toggle("casino-deck", isSlots);
     slotSpinButton.classList.toggle("spin-button-giant", isSlots);
-    this.scale.resize(720, 440);
+    this.logicalWidth = isWide ? 720 : 360;
+    this.logicalHeight = 440;
+    this.scale.resize(
+      Math.round(this.logicalWidth * RENDER_SCALE),
+      Math.round(this.logicalHeight * RENDER_SCALE),
+    );
+    if (this.cameras?.main) {
+      this.cameras.main.setZoom(RENDER_SCALE);
+      this.cameras.main.centerOn(this.logicalWidth / 2, this.logicalHeight / 2);
+    }
   }
 
   drawSlots() {
@@ -2085,68 +2025,77 @@ class LoungeScene extends Phaser.Scene {
 
   drawBlackjack() {
     this.drawTableBackdrop("blackjack");
-    this.addText(360, 25, "BLACKJACK", {
-      color: "#e6c77e",
+    this.addText(360, 32, "21  ·  MERIDIAN EXPEDITION", {
+      color: "#f3d996",
       fontSize: "13px",
       fontStyle: "bold",
       letterSpacing: 3,
     }).setOrigin(0.5);
-    this.addText(360, 67, "DEALER", {
-      color: "#f4f1e8",
-      fontSize: "12px",
+    this.addText(360, 179, "DEALER STANDS ON 17  ·  BLACKJACK PAYS 3:2", {
+      color: "#b7c5bd",
+      fontSize: "9px",
       fontStyle: "bold",
+      letterSpacing: 1.8,
     }).setOrigin(0.5);
-    this.addText(360, 260, "PLAYER", {
+    this.dealerScoreBadge = this.addText(162, 72, "DEALER", {
       color: "#f4f1e8",
-      fontSize: "12px",
+      fontSize: "11px",
       fontStyle: "bold",
-    }).setOrigin(0.5);
-    this.statusText = this.addText(360, 218, "Place a bet, then deal.", {
+      letterSpacing: 1.2,
+    }).setOrigin(0, 0.5);
+    this.playerScoreBadge = this.addText(132, 248, "EXPEDITION HAND", {
+      color: "#f4f1e8",
+      fontSize: "11px",
+      fontStyle: "bold",
+      letterSpacing: 1.2,
+    }).setOrigin(0, 0.5);
+    this.statusText = this.addText(360, 208, "Place a bet, then deal.", {
       color: "#f3d996",
       fontSize: "13px",
+      fontStyle: "bold",
       align: "center",
-      wordWrap: { width: 300 },
+      wordWrap: { width: 350 },
     }).setOrigin(0.5);
     this.hitButton = this.createButton(
-      115,
-      393,
+      156,
+      398,
       "HIT",
       () => requestBlackjackAction("hit"),
-      72,
+      116,
     );
     this.standButton = this.createButton(
-      280,
-      393,
+      292,
+      398,
       "STAND",
       () => requestBlackjackAction("stand"),
-      78,
+      116,
     );
     this.splitButton = this.createButton(
-      445,
-      393,
+      428,
+      398,
       "SPLIT",
       () => requestBlackjackAction("split"),
-      74,
+      116,
     );
     this.doubleButton = this.createButton(
-      605,
-      393,
+      564,
+      398,
       "DOUBLE",
       () => requestBlackjackAction("double"),
-      78,
+      116,
     );
     this.setActionButtons([]);
   }
 
   drawRoulette() {
     this.drawTableBackdrop("roulette");
-    this.addText(360, 23, "EUROPEAN ROULETTE", {
+    this.addText(180, 23, "EUROPEAN ROULETTE", {
       color: "#e6c77e",
       fontSize: "12px",
       fontStyle: "bold",
       letterSpacing: 2,
     }).setOrigin(0.5);
-    this.rouletteWheel = this.add.container(240, 235);
+    this.rouletteWheel = this.add.container(180, 235);
     const graphics = this.add.graphics();
     const radius = 138;
     const slice = (Math.PI * 2) / ROULETTE_SEQUENCE.length;
@@ -2222,100 +2171,135 @@ class LoungeScene extends Phaser.Scene {
     graphics.fillCircle(0, 0, 6);
     this.rouletteWheel.addAt(graphics, 0);
     this.rouletteBall = this.add
-      .circle(240, 105, 6, 0xf4f1e8)
+      .circle(180, 105, 6, 0xf4f1e8)
       .setStrokeStyle(2, 0xe6c77e);
     this.rouletteBallMotion = { angle: -Math.PI / 2, radius: 130 };
 
     const pointer = this.add.graphics();
     pointer.fillStyle(0xe6c77e, 1);
-    pointer.fillTriangle(240, 74, 228, 54, 252, 54);
+    pointer.fillTriangle(180, 74, 168, 54, 192, 54);
     pointer.lineStyle(2, 0xffffff, 0.8);
-    pointer.strokeTriangle(240, 74, 228, 54, 252, 54);
+    pointer.strokeTriangle(180, 74, 168, 54, 192, 54);
 
     this.rouletteStatus = this.addText(
-      552,
-      220,
+      180,
+      408,
       "Choose a number, then spin.",
       {
-        color: "#f3d996",
-        fontSize: "15px",
-        fontStyle: "bold",
-        align: "center",
-        wordWrap: { width: 210 },
+        color: "#a7b3a9",
+        fontSize: "12px",
       },
     ).setOrigin(0.5);
   }
 
   drawVideoPoker() {
     this.drawTableBackdrop("poker");
-    this.addText(360, 30, "VIDEO POKER", {
-      color: "#e6c77e",
+    this.addText(360, 32, "CARTOGRAPHER'S DRAW  ·  FIVE-CARD QUEST", {
+      color: "#f3d996",
       fontSize: "13px",
       fontStyle: "bold",
       letterSpacing: 3,
     }).setOrigin(0.5);
+    this.pokerPaytableRows = new Map();
+    const ledger = this.add.graphics();
+    ledger.fillStyle(0x091a14, 0.9);
+    ledger.fillRoundedRect(46, 50, 628, 48, 10);
+    ledger.lineStyle(1, 0xd8b66d, 0.55);
+    ledger.strokeRoundedRect(46, 50, 628, 48, 10);
+    ledger.lineBetween(58, 74, 662, 74);
+
+    const shortLabels = {
+      "Royal Flush": "ROYAL",
+      "Straight Flush": "STR FLUSH",
+      "Four of a Kind": "4 OF KIND",
+      "Full House": "FULL HOUSE",
+      Flush: "FLUSH",
+      Straight: "STRAIGHT",
+      "Three of a Kind": "3 OF KIND",
+      "Two Pair": "2 PAIR",
+      "Jacks or Better": "JACKS+",
+    };
+    POKER_PAYTABLE.forEach(([tier, mult], index) => {
+      const row = index < 5 ? 0 : 1;
+      const cols = row === 0 ? 5 : 4;
+      const col = row === 0 ? index : index - 5;
+      const x =
+        row === 0
+          ? 108 + col * 126
+          : 152 + col * 138;
+      const y = row === 0 ? 62 : 86;
+      const text = this.addText(x, y, `${shortLabels[tier]} ${mult}`, {
+        color: "#d4dfd8",
+        fontSize: "10px",
+        fontStyle: "bold",
+        letterSpacing: 0.6,
+      }).setOrigin(0.5);
+      this.pokerPaytableRows.set(tier, text);
+    });
+
     this.pokerStatus = this.addText(
       360,
-      85,
-      "Deal five cards, then choose which to hold.",
+      121,
+      "Deal five cards, then mark any relics to hold.",
       {
-        color: "#a7b3a9",
-        fontSize: "12px",
+        color: "#f3d996",
+        fontSize: "13px",
+        fontStyle: "bold",
         align: "center",
         wordWrap: { width: 520 },
       },
     ).setOrigin(0.5);
     this.pokerDrawButton = this.createButton(
       360,
-      385,
-      "DRAW",
+      398,
+      "DRAW CARDS",
       requestVideoPokerDraw,
-      112,
+      172,
     );
     this.setPokerControls(false);
   }
 
   drawDice() {
     this.drawTableBackdrop("dice");
-    this.addText(360, 30, "DICE ROLL", {
+    this.addText(180, 30, "DICE ROLL", {
       color: "#e6c77e",
       fontSize: "13px",
       fontStyle: "bold",
       letterSpacing: 3,
     }).setOrigin(0.5);
-    this.diceContainer = this.add.container(360, 205);
+    this.diceContainer = this.add.container(180, 205);
     this.diceFaceGraphics = this.add.graphics();
     this.diceContainer.add(this.diceFaceGraphics);
     this.drawDieFace(1);
-    this.diceStatus = this.addText(360, 310, "Pick a face, then roll.", {
+    this.diceStatus = this.addText(180, 310, "Pick a face, then roll.", {
       color: "#a7b3a9",
       fontSize: "12px",
       align: "center",
-      wordWrap: { width: 520 },
+      wordWrap: { width: 310 },
     }).setOrigin(0.5);
     this.addText(
-      360,
+      180,
       350,
       "Exact hit returns 5× the bet, including the stake.",
       {
         color: "#a7b3a9",
         fontSize: "10px",
         align: "center",
-        wordWrap: { width: 520 },
+        wordWrap: { width: 300 },
       },
     ).setOrigin(0.5);
   }
 
   drawCoin() {
     this.drawTableBackdrop("coin");
-    this.addText(360, 30, "COIN TOSS", {
+    this.addText(180, 30, "COIN TOSS", {
       color: "#e6c77e",
       fontSize: "13px",
       fontStyle: "bold",
       letterSpacing: 3,
     }).setOrigin(0.5);
-    this.coinShadow = this.add.ellipse(360, 300, 112, 22, 0x101914, 0.35);
-    this.coinContainer = this.add.container(360, 205);
+    this.coinShadow = this.add.ellipse(180, 300, 112, 22, 0x101914, 0.35);
+    this.coinContainer = this.add.container(180, 205);
     const coin = this.add.graphics();
     coin.fillStyle(0xaa8c2c, 1);
     coin.fillCircle(0, 0, 78);
@@ -2332,25 +2316,25 @@ class LoungeScene extends Phaser.Scene {
     }).setOrigin(0.5);
     this.coinContainer.add(this.coinFace);
     this.coinStatus = this.addText(
-      360,
+      180,
       320,
       "Call heads or tails, then toss.",
       {
         color: "#a7b3a9",
         fontSize: "12px",
         align: "center",
-        wordWrap: { width: 520 },
+        wordWrap: { width: 310 },
       },
     ).setOrigin(0.5);
     this.addText(
-      360,
+      180,
       355,
       "A correct call returns 2× the demo bet, including the stake.",
       {
         color: "#a7b3a9",
         fontSize: "10px",
         align: "center",
-        wordWrap: { width: 520 },
+        wordWrap: { width: 300 },
       },
     ).setOrigin(0.5);
   }
@@ -2562,16 +2546,17 @@ class LoungeScene extends Phaser.Scene {
 
   createButton(x, y, label, callback, width = 112) {
     const background = this.add
-      .rectangle(x, y, width, 42, 0x17231d)
-      .setStrokeStyle(1, 0xe6c77e, 0.7)
+      .rectangle(x, y, width, 40, 0x132b23)
+      .setStrokeStyle(1.5, 0xe6c77e, 0.82)
       .setInteractive({ useHandCursor: true });
     const led = this.add
-      .circle(x + width / 2 - 9, y - 14, 2.5, 0x9bd1a9)
+      .circle(x + width / 2 - 10, y - 13, 2.5, 0x9bd1a9)
       .setAlpha(0.35);
     const text = this.addText(x, y, label, {
-      color: "#e6c77e",
+      color: "#f3d996",
       fontSize: "13px",
       fontStyle: "bold",
+      letterSpacing: 0.8,
     }).setOrigin(0.5);
 
     background.on("pointerdown", () => {
@@ -2587,12 +2572,13 @@ class LoungeScene extends Phaser.Scene {
       callback();
     });
     background.on("pointerover", () => {
+      if (!background.input?.enabled) return;
       background.setFillStyle(0xf3d996);
       text.setColor("#101914");
     });
     background.on("pointerout", () => {
-      background.setFillStyle(0x17231d);
-      text.setColor("#e6c77e");
+      background.setFillStyle(0x132b23);
+      text.setColor("#f3d996");
     });
     return { background, text, led };
   }
@@ -2631,6 +2617,156 @@ class LoungeScene extends Phaser.Scene {
     }
   }
 
+  drawAdventureCard(x, y, card, { width = 84, height = 116, interactive = false } = {}) {
+    const container = this.add.container(x, y);
+    if (interactive) {
+      container.setSize(width, height).setInteractive({ useHandCursor: true });
+    }
+    const hidden = card.hidden === true;
+    const isRed = RED_SUITS.has(card.suit);
+    const inkColor = isRed ? "#b23b46" : "#14221d";
+    const suitSymbol = SUIT_SYMBOLS[card.suit] ?? "?";
+    const halfW = width / 2;
+    const halfH = height / 2;
+
+    const gfx = this.add.graphics();
+    // Soft grounded shadow
+    gfx.fillStyle(0x040b08, 0.58);
+    gfx.fillRoundedRect(-halfW + 3, -halfH + 6, width, height, 9);
+
+    if (hidden) {
+      // Expedition Compass & Filigree Card Back
+      gfx.fillStyle(0x112d28, 1);
+      gfx.fillRoundedRect(-halfW, -halfH, width, height, 9);
+      gfx.lineStyle(2, 0xd8b66d, 0.92);
+      gfx.strokeRoundedRect(-halfW, -halfH, width, height, 9);
+      gfx.fillStyle(0x174137, 1);
+      gfx.fillRoundedRect(-halfW + 6, -halfH + 6, width - 12, height - 12, 6);
+      gfx.lineStyle(1, 0xf3d996, 0.45);
+      gfx.strokeRoundedRect(-halfW + 6, -halfH + 6, width - 12, height - 12, 6);
+      gfx.lineStyle(1, 0xd8b66d, 0.16);
+      for (let d = -24; d <= 24; d += 12) {
+        gfx.lineBetween(-halfW + 10, d, halfW - 10, d + 18);
+        gfx.lineBetween(-halfW + 10, d + 18, halfW - 10, d);
+      }
+      gfx.fillStyle(0x0d241f, 0.95);
+      gfx.fillCircle(0, 0, 17);
+      gfx.lineStyle(1.5, 0xf3d996, 0.85);
+      gfx.strokeCircle(0, 0, 17);
+      gfx.strokeCircle(0, 0, 12);
+      container.add(gfx);
+      container.add(
+        this.addText(0, 0, "✦", {
+          color: "#f3d996",
+          fontSize: "19px",
+          fontStyle: "bold",
+        }).setOrigin(0.5),
+      );
+      container.add(this.add.circle(-halfW + 13, -halfH + 13, 2, 0xf3d996, 0.72));
+      container.add(this.add.circle(halfW - 13, halfH - 13, 2, 0xf3d996, 0.72));
+      return container;
+    }
+
+    // Warm ivory parchment card face
+    gfx.fillStyle(0xfaf5e8, 1);
+    gfx.fillRoundedRect(-halfW, -halfH, width, height, 9);
+    gfx.lineStyle(2, 0xd8b66d, 0.96);
+    gfx.strokeRoundedRect(-halfW, -halfH, width, height, 9);
+    gfx.lineStyle(1, 0xd2c3a2, 0.72);
+    gfx.strokeRoundedRect(-halfW + 5, -halfH + 5, width - 10, height - 10, 6);
+
+    // Subtle central compass medallion behind suit
+    gfx.fillStyle(0xf1e8d3, 0.88);
+    gfx.fillCircle(0, 2, Math.round(width * 0.25));
+    gfx.lineStyle(1, 0xd8b66d, 0.45);
+    gfx.strokeCircle(0, 2, Math.round(width * 0.25));
+    container.add(gfx);
+
+    // Top-left corner index
+    const cornerX = -halfW + 15;
+    const cornerY = -halfH + 17;
+    container.add(
+      this.addText(cornerX, cornerY, card.rank, {
+        color: inkColor,
+        fontSize: "15px",
+        fontStyle: "bold",
+      }).setOrigin(0.5),
+    );
+    container.add(
+      this.addText(cornerX, cornerY + 14, suitSymbol, {
+        color: inkColor,
+        fontSize: "12px",
+      }).setOrigin(0.5),
+    );
+
+    // Inverted bottom-right corner index
+    container.add(
+      this.addText(-cornerX, -cornerY, card.rank, {
+        color: inkColor,
+        fontSize: "15px",
+        fontStyle: "bold",
+      })
+        .setOrigin(0.5)
+        .setAngle(180),
+    );
+    container.add(
+      this.addText(-cornerX, -cornerY - 14, suitSymbol, {
+        color: inkColor,
+        fontSize: "12px",
+      })
+        .setOrigin(0.5)
+        .setAngle(180),
+    );
+
+    // Royal crest flourish for A / K / Q / J
+    if (ROYAL_RANKS.has(card.rank)) {
+      container.add(
+        this.addText(0, -18, "✦", {
+          color: "#c5983e",
+          fontSize: "11px",
+        }).setOrigin(0.5),
+      );
+    }
+
+    container.add(
+      this.addText(0, 3, suitSymbol, {
+        color: inkColor,
+        fontSize: width >= 90 ? "34px" : "30px",
+      }).setOrigin(0.5),
+    );
+
+    const highlightFrame = this.add.graphics();
+    highlightFrame.lineStyle(3, 0x9bd1a9, 1);
+    highlightFrame.strokeRoundedRect(
+      -halfW - 1,
+      -halfH - 1,
+      width + 2,
+      height + 2,
+      10,
+    );
+    highlightFrame.setVisible(false);
+    container.add(highlightFrame);
+    container.highlightFrame = highlightFrame;
+
+    const holdRibbonBg = this.add
+      .rectangle(0, -halfH - 11, 64, 20, 0x163f32)
+      .setStrokeStyle(1.5, 0xf3d996, 1)
+      .setVisible(false);
+    const holdRibbonText = this.addText(0, -halfH - 11, "HELD", {
+      color: "#f3d996",
+      fontSize: "10px",
+      fontStyle: "bold",
+      letterSpacing: 1.5,
+    })
+      .setOrigin(0.5)
+      .setVisible(false);
+    container.add([holdRibbonBg, holdRibbonText]);
+    container.holdRibbonBg = holdRibbonBg;
+    container.holdRibbonText = holdRibbonText;
+
+    return container;
+  }
+
   showBlackjackState(state, finished) {
     const previousState = this.blackjackState;
     const previousHands =
@@ -2642,31 +2778,63 @@ class LoungeScene extends Phaser.Scene {
     this.cardObjects.forEach((card) => card.destroy(true));
     this.cardObjects = [];
     this.dealSequence = 0;
-    this.drawHand(state.dealer, 135, 360, {
+
+    const dealerScore = scoreVisibleCards(state.dealer);
+    const dealerLabel = dealerScore.hasHidden
+      ? `DEALER  ·  ${dealerScore.total}+?`
+      : `DEALER  ·  ${dealerScore.total}${dealerScore.total > 21 ? " BUST" : ""}`;
+    this.dealerScoreBadge?.setText(dealerLabel);
+
+    this.drawHand(state.dealer, 120, 360, {
       animateFromIndex: previousState ? previousState.dealer.length : 0,
       revealIndex: dealerRevealIndex,
+      maxSpan: 340,
+      maxSpacing: 76,
     });
     const hands = state.hands ?? [{ cards: state.player }];
     if (hands.length === 1) {
-      this.drawHand(hands[0].cards, 325, 360, {
+      const handTotal = hands[0].total ?? scoreVisibleCards(hands[0].cards).total;
+      this.playerScoreBadge?.setVisible(true);
+      this.playerScoreBadge?.setText(
+        `EXPEDITION HAND  ·  ${handTotal}${handTotal === 21 && hands[0].cards.length === 2 ? " BLACKJACK!" : handTotal > 21 ? " BUST" : ""}`,
+      );
+      this.drawHand(hands[0].cards, 298, 360, {
         animateFromIndex: previousHands[0]?.cards.length ?? 0,
+        maxSpan: 340,
+        maxSpacing: 76,
       });
     } else {
+      this.playerScoreBadge?.setVisible(false);
       hands.forEach((hand, index) => {
-        this.drawHand(hand.cards, 325, index === 0 ? 220 : 500, {
+        const bayX = index === 0 ? 235 : 485;
+        const activeBay = index === state.activeHandIndex && !finished;
+        const bay = this.add.graphics();
+        bay.lineStyle(activeBay ? 2 : 1, activeBay ? 0x9bd1a9 : 0xd8b66d, activeBay ? 0.9 : 0.3);
+        bay.strokeRoundedRect(bayX - 115, 236, 230, 124, 12);
+        this.cardObjects.push(bay);
+
+        this.drawHand(hand.cards, 304, bayX, {
           animateFromIndex: previousHands[index]?.cards.length ?? 0,
+          maxSpan: 145,
+          maxSpacing: 52,
+          cardWidth: 74,
+          cardHeight: 102,
         });
+        const total = hand.total ?? scoreVisibleCards(hand.cards).total;
+        const suffix = finished && hand.outcome
+          ? ` · ${hand.outcome.toUpperCase()}`
+          : activeBay
+            ? " · PLAYING"
+            : "";
         const label = this.addText(
-          index === 0 ? 220 : 500,
-          280,
-          `HAND ${index + 1}${index === state.activeHandIndex && !finished ? " · PLAYING" : ""}`,
+          bayX,
+          246,
+          `HAND ${index + 1} · ${total}${suffix}`,
           {
-            color:
-              index === state.activeHandIndex && !finished
-                ? "#9bd1a9"
-                : "#c5d0c4",
-            fontSize: "9px",
+            color: activeBay ? "#9bd1a9" : "#f3d996",
+            fontSize: "10px",
             fontStyle: "bold",
+            letterSpacing: 1,
           },
         ).setOrigin(0.5);
         this.cardObjects.push(label);
@@ -2681,6 +2849,7 @@ class LoungeScene extends Phaser.Scene {
         lose: "Dealer wins this hand.",
         bust: "Bust — dealer wins.",
         push: "Push — your bet is returned.",
+        multiple: "Split hands settled — check each bay.",
       };
       this.statusText.setText(outcomes[state.outcome] ?? "Hand complete.");
       this.setActionButtons(false);
@@ -2700,83 +2869,41 @@ class LoungeScene extends Phaser.Scene {
     cards,
     y,
     centerX = 360,
-    { animateFromIndex = 0, revealIndex = -1 } = {},
+    {
+      animateFromIndex = 0,
+      revealIndex = -1,
+      maxSpan = 340,
+      maxSpacing = 76,
+      cardWidth = 84,
+      cardHeight = 116,
+    } = {},
   ) {
     const spacing =
-      cards.length > 1 ? Math.min(58, 148 / (cards.length - 1)) : 0;
+      cards.length > 1 ? Math.min(maxSpacing, maxSpan / (cards.length - 1)) : 0;
     const startX = centerX - ((cards.length - 1) * spacing) / 2;
     cards.forEach((card, index) => {
       const x = startX + index * spacing;
-      const container = this.add.container(x, y);
-      const hidden = card.hidden === true;
-      const isRed = RED_SUITS.has(card.suit);
-      const color = isRed ? "#a83d48" : "#17231d";
-      container.add(this.add.rectangle(3, 6, 62, 82, 0x07100c, 0.7));
-      const background = this.add
-        .rectangle(0, 0, 62, 82, hidden ? 0x173b30 : 0xf8f5e9)
-        .setStrokeStyle(2, 0xe6c77e, hidden ? 0.88 : 1);
-      container.add(background);
-      container.add(
-        this.add
-          .rectangle(
-            0,
-            0,
-            54,
-            74,
-            hidden ? 0x173b30 : 0xffffff,
-            hidden ? 0 : 0.16,
-          )
-          .setStrokeStyle(1, hidden ? 0xe6c77e : 0xb5ad98, hidden ? 0.38 : 0.5),
-      );
-      if (!hidden) {
-        container.add(
-          this.addText(-23, -31, card.rank, {
-            color,
-            fontSize: "15px",
-            fontStyle: "bold",
-          }).setOrigin(0.5),
-        );
-        container.add(
-          this.addText(0, 2, SUIT_SYMBOLS[card.suit] ?? "?", {
-            color,
-            fontSize: "31px",
-          }).setOrigin(0.5),
-        );
-        container.add(
-          this.addText(22, 28, SUIT_SYMBOLS[card.suit] ?? "?", {
-            color,
-            fontSize: "13px",
-          })
-            .setOrigin(0.5)
-            .setAngle(180),
-        );
-      } else {
-        const monogram = this.addText(0, 0, "LU", {
-          color: "#e6c77e",
-          fontSize: "18px",
-          fontStyle: "bold",
-          letterSpacing: 2,
-        }).setOrigin(0.5);
-        container.add(monogram);
-        container.add(this.add.circle(-14, -20, 2, 0xe6c77e, 0.65));
-        container.add(this.add.circle(14, 20, 2, 0xe6c77e, 0.65));
-      }
+      const container = this.drawAdventureCard(x, y, card, {
+        width: cardWidth,
+        height: cardHeight,
+      });
       this.cardObjects.push(container);
       const animateCard = index >= animateFromIndex || index === revealIndex;
       if (!REDUCE_MOTION && animateCard) {
         const reveal = index === revealIndex;
         container.setAlpha(0);
-        container.setScale(reveal ? 0.04 : 0.72, 1.04);
+        container.setY(y - 10);
+        container.setScale(reveal ? 0.06 : 0.78, 1.04);
         this.tweens.add({
           targets: container,
           alpha: 1,
-          y: y + 5,
+          y,
           scaleX: 1,
           scaleY: 1,
-          duration: 350,
-          delay: this.dealSequence * 110,
+          duration: 320,
+          delay: this.dealSequence * 100,
           ease: "Back.Out",
-          easeParams: [1.2],
+          easeParams: [1.15],
           onStart: () => void playCue(reveal ? "card-reveal" : "card"),
         });
         this.dealSequence += 1;
@@ -2809,20 +2936,19 @@ class LoungeScene extends Phaser.Scene {
     else this.heldPokerCards.add(index);
     const held = this.heldPokerCards.has(index);
     const container = this.pokerCards[index];
-    container?.list[0]?.setStrokeStyle(
-      held ? 3 : 2,
-      held ? 0x4c8b62 : 0xe6c77e,
-    );
-    container?.list[3]?.setText(held ? "HELD" : "");
+    container?.highlightFrame?.setVisible(held);
+    container?.holdRibbonBg?.setVisible(held);
+    container?.holdRibbonText?.setVisible(held);
+    const targetY = held ? 236 : 252;
     if (!REDUCE_MOTION && container) {
       this.tweens.add({
         targets: container,
-        y: held ? 235 : 245,
-        duration: 130,
+        y: targetY,
+        duration: 140,
         ease: "Sine.easeOut",
       });
     } else if (container) {
-      container.y = held ? 235 : 245;
+      container.y = targetY;
     }
     const accessibleButton = pokerCardControls.querySelector(
       `[data-card-index="${index}"]`,
@@ -2830,52 +2956,69 @@ class LoungeScene extends Phaser.Scene {
     accessibleButton?.setAttribute("aria-pressed", String(held));
   }
 
-  showVideoPokerState(state) {
+  highlightPokerTier(outcome) {
+    for (const [tier, text] of this.pokerPaytableRows.entries()) {
+      const won = tier === outcome;
+      text.setColor(won ? "#ffe295" : "#d4dfd8");
+      text.setScale(won ? 1.08 : 1);
+    }
+  }
+
+  showVideoPokerState(state, outcome) {
     this.pokerCards.forEach((card) => card.destroy(true));
     this.pokerCards = [];
     this.heldPokerCards.clear();
+    this.highlightPokerTier(outcome);
     const cards = state.cards ?? [];
-    const startX = 360 - ((cards.length - 1) * 63) / 2;
+    const spacing = 112;
+    const startX = 360 - ((cards.length - 1) * spacing) / 2;
+    const canDraw = state.status === "draw";
     cards.forEach((card, index) => {
-      const x = startX + index * 63;
-      const container = this.add
-        .container(x, 245)
-        .setSize(54, 82)
-        .setInteractive({ useHandCursor: true });
-      const background = this.add
-        .rectangle(0, 0, 52, 76, 0xf4f1e8)
-        .setStrokeStyle(2, 0xe6c77e);
-      const rank = this.addText(-18, -30, card.rank, {
-        color: RED_SUITS.has(card.suit) ? "#b9565d" : "#202b25",
-        fontSize: "13px",
-        fontStyle: "bold",
+      const x = startX + index * spacing;
+      const container = this.drawAdventureCard(x, 252, card, {
+        width: 92,
+        height: 128,
+        interactive: canDraw,
       });
-      const suit = this.addText(0, 2, SUIT_SYMBOLS[card.suit] ?? "?", {
-        color: RED_SUITS.has(card.suit) ? "#b9565d" : "#202b25",
-        fontSize: "27px",
-      }).setOrigin(0.5);
-      const hold = this.addText(0, 54, "", {
-        color: "#4c8b62",
-        fontSize: "9px",
-        fontStyle: "bold",
-      }).setOrigin(0.5);
-      container.add([background, rank, suit, hold]);
-      container.on("pointerdown", () => {
-        this.togglePokerCard(index);
-      });
+      if (canDraw) {
+        container.on("pointerdown", () => {
+          this.togglePokerCard(index);
+        });
+        container.on("pointerover", () => {
+          if (!this.heldPokerCards.has(index) && !REDUCE_MOTION) {
+            this.tweens.add({
+              targets: container,
+              y: 246,
+              duration: 90,
+              ease: "Sine.easeOut",
+            });
+          }
+        });
+        container.on("pointerout", () => {
+          if (!this.heldPokerCards.has(index) && !REDUCE_MOTION) {
+            this.tweens.add({
+              targets: container,
+              y: 252,
+              duration: 90,
+              ease: "Sine.easeOut",
+            });
+          }
+        });
+      }
       this.pokerCards.push(container);
       if (!REDUCE_MOTION) {
         container.setAlpha(0);
+        container.setY(242);
         this.tweens.add({
           targets: container,
           alpha: 1,
-          duration: 200,
+          y: 252,
+          duration: 220,
           delay: index * 55,
           ease: "Back.Out",
         });
       }
     });
-    const canDraw = state.status === "draw";
     pokerCardControls.replaceChildren(
       ...cards.map((card, index) => {
         const button = document.createElement("button");
@@ -2892,7 +3035,11 @@ class LoungeScene extends Phaser.Scene {
       }),
     );
     this.pokerStatus.setText(
-      canDraw ? "Tap cards to hold, then draw replacements." : "Hand complete.",
+      canDraw
+        ? "Tap cards to hold, then draw replacements."
+        : outcome && outcome !== "No Win"
+          ? `${outcome}! Expedition reward claimed.`
+          : "Hand complete — deal again for a new quest.",
     );
     this.setPokerControls(canDraw);
     gameAccessibleStatus.textContent = cards.length
@@ -3271,7 +3418,10 @@ class LoungeScene extends Phaser.Scene {
       },
       { once: true },
     );
-    const center = { x: 360, y: 220 };
+    const center = {
+      x: (this.logicalWidth ?? 360) / 2,
+      y: (this.logicalHeight ?? 440) / 2,
+    };
     const particles = this.add.particles(center.x, center.y, "win-spark", {
       speed: { min: 60, max: 150 },
       angle: { min: 200, max: 340 },
@@ -3284,8 +3434,8 @@ class LoungeScene extends Phaser.Scene {
     });
     particles.explode(Math.max(6, Math.round(10 + 12 * renderEffects)));
     const coins = this.add.particles(
-      this.scale.width / 2,
-      this.scale.height - 14,
+      (this.logicalWidth ?? 360) / 2,
+      (this.logicalHeight ?? 440) - 14,
       "win-coin",
       {
         speed: { min: 110, max: 230 },
@@ -3326,7 +3476,7 @@ class LoungeScene extends Phaser.Scene {
     this.lastRouletteRotation = undefined;
     this.rouletteBallMotion.angle = -Math.PI / 2;
     this.rouletteBallMotion.radius = 130;
-    this.rouletteBall.setPosition(240, 105);
+    this.rouletteBall.setPosition(180, 105);
     if (!REDUCE_MOTION) {
       this.rouletteBallTween = this.tweens.add({
         targets: this.rouletteBallMotion,
@@ -3370,7 +3520,7 @@ class LoungeScene extends Phaser.Scene {
   updateRouletteBall() {
     const { angle, radius } = this.rouletteBallMotion;
     this.rouletteBall.setPosition(
-      240 + Math.cos(angle) * radius,
+      180 + Math.cos(angle) * radius,
       235 + Math.sin(angle) * radius,
     );
   }
@@ -3509,7 +3659,7 @@ function applyVideoPokerResult(response) {
   if (response.requestId !== pendingRequestId) return;
   pendingRequestId = undefined;
   pokerActive = false;
-  loungeScene.showVideoPokerState(response.state);
+  loungeScene.showVideoPokerState(response.state, response.outcome);
   resultDisplay.className = response.net > 0 ? "result win" : "result";
   const achievements = response.newAchievements?.length
     ? ` Achievement unlocked: ${response.newAchievements.join(", ")}.`
@@ -3543,12 +3693,13 @@ function applyBlackjackResponse(response, finished) {
       lose: "Dealer wins this hand.",
       bust: "Bust — dealer wins.",
       push: "Push — your bet is returned.",
+      multiple: "Split hands settled.",
     };
-    const isPositiveResult =
+    const anyWin =
       response.state.outcome === "win" ||
       response.state.outcome === "blackjack" ||
-      (response.state.outcome === "multiple" && splitNet > 0);
-    resultDisplay.className = isPositiveResult ? "result win" : "result";
+      response.net > 0;
+    resultDisplay.className = anyWin ? "result win" : "result";
     const achievements = response.newAchievements?.length
       ? ` Achievement unlocked: ${response.newAchievements.join(", ")}.`
       : "";
@@ -3557,13 +3708,9 @@ function applyBlackjackResponse(response, finished) {
     const outcomeCue =
       response.state.outcome === "push"
         ? "push"
-        : response.state.outcome === "win" ||
-            response.state.outcome === "blackjack" ||
-            (response.state.outcome === "multiple" && splitNet > 0)
+        : anyWin
           ? "win"
-          : response.state.outcome === "multiple" && splitNet === 0
-            ? "push"
-            : "lose";
+          : "lose";
     void playCue(outcomeCue);
     bonusAudio.announceOutcome({
       game: "blackjack",
@@ -3584,8 +3731,8 @@ function applyBlackjackResponse(response, finished) {
 }
 
 new Phaser.Game({
-  type: LOW_POWER_RENDERING ? Phaser.CANVAS : Phaser.AUTO,
-  width: 720,
+  type: LOW_POWER_RENDERING && navigator.connection?.saveData ? Phaser.CANVAS : Phaser.AUTO,
+  width: isSlotMode(currentMode) ? 720 : 360,
   height: 440,
   parent: "game-container",
   backgroundColor: 0x173b30,
@@ -3595,11 +3742,11 @@ new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_HORIZONTALLY,
   },
   render: {
-    antialias: !LOW_POWER_RENDERING,
+    antialias: true,
+    antialiasGL: true,
     pixelArt: false,
     powerPreference: LOW_POWER_RENDERING ? "low-power" : "high-performance",
-    resolution: RENDER_RESOLUTION,
-    roundPixels: true,
+    roundPixels: false,
   },
 });
 

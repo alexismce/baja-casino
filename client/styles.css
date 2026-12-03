@@ -1,5 +1,3 @@
-@import "./slots-layout.css";
-
 :root {
   color-scheme: dark;
   --color-page-bg: #100d0b;
@@ -16,6 +14,7 @@
   --color-divider: #514430;
   --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-heading: Georgia, "Times New Roman", serif;
+  --font-display: var(--font-heading);
   --radius-sm: 8px;
   --radius-md: 12px;
   --spacing-base: 8px;
@@ -254,8 +253,8 @@ body {
   width: 48vw;
   height: 48vw;
   border-radius: 50%;
-  opacity: .16;
-  filter: blur(85px);
+  opacity: .11;
+  filter: none;
 }
 .aurora-one { top: -24vw; left: -14vw; background: #52dfc5; }
 .aurora-two { right: -18vw; bottom: -28vw; background: #e14ba9; }
@@ -264,9 +263,8 @@ body {
   top: -20vh;
   width: 18vw;
   height: 130vh;
-  opacity: .06;
-  background: linear-gradient(90deg, transparent, #fff3bd, transparent);
-  filter: blur(12px);
+  opacity: .045;
+  background: linear-gradient(90deg, transparent, rgb(255 243 189 / 60%), transparent);
   transform: rotate(18deg);
 }
 .light-beam-one { left: 18%; }
@@ -295,7 +293,6 @@ body {
   box-shadow: 0 22px 70px #0007, inset 0 1px #ffffff0b;
 }
 .game-card {
-  transform-style: preserve-3d;
   z-index: 1;
 }
 .game-card::after {
@@ -692,34 +689,51 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     box-shadow: 0 24px 70px #0006, inset 0 1px #ffffff0b;
   }
 
-  .back-link { margin-bottom: 20px; }
+  .back-link,
+  .eyebrow,
+  h1,
+  .subtitle,
+  .balance-box,
+  .experience-toolbar,
+  .experience-panel,
+  .slot-options {
+    width: min(100%, 850px);
+    margin-right: auto;
+    margin-left: auto;
+  }
+  .back-link { margin-bottom: 18px; }
   .eyebrow { justify-content: flex-start; }
-  h1 { margin-top: 12px; font-size: clamp(38px, 5vw, 54px); }
-  .subtitle { margin-bottom: 20px; }
+  h1 { margin-top: 10px; font-size: clamp(36px, 4.6vw, 50px); }
+  .subtitle { margin-bottom: 18px; }
   .balance-box { max-width: 850px; }
   .game-tabs {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
-    margin: 20px auto 0;
+    margin: 18px auto 0;
     max-width: 850px;
   }
   .game-tab { min-height: 46px; border-radius: 9px; font-size: 14px; }
   .game-container {
-    width: min(100%, 850px);
-    margin: 20px auto 14px;
+    width: min(100%, 440px);
+    margin: 18px auto 14px;
     border-color: var(--color-brass);
     border-radius: 16px;
     background: var(--color-felt);
     box-shadow: 0 16px 38px #0004, inset 0 1px #ffffff0a;
   }
+  .game-container.wide-mode,
+  .game-container.slot-mode {
+    width: min(100%, 760px);
+  }
   .game-container canvas {
     width: 100% !important;
-    max-width: 760px;
+    max-width: 440px;
     margin: 0 auto;
     border-radius: 14px;
     height: auto !important;
-    aspect-ratio: 720 / 440;
+    aspect-ratio: 360 / 440;
   }
+  .game-container.wide-mode canvas,
   .game-container.slot-mode canvas {
     max-width: 760px;
     aspect-ratio: 720 / 440;
@@ -944,9 +958,8 @@ body {
     100% { opacity: 0; transform: translate3d(var(--particle-drift), 105vh, 0) rotate(620deg); }
   }
   @keyframes bonus-page-impact {
-    0%, 100% { transform: perspective(1200px) translateZ(0); filter: brightness(1); }
-    28% { transform: perspective(1200px) translateZ(18px) scale(1.006); filter: brightness(1.14); }
-    55% { transform: perspective(1200px) translateZ(4px) rotateX(.3deg); }
+    0%, 100% { transform: scale(1); }
+    28% { transform: scale(1.004); }
   }
 }
 
@@ -1419,16 +1432,31 @@ h1 { font-weight: 750; letter-spacing: -.045em; }
     border-radius: 0;
     box-shadow: none;
   }
-  .game-room .game-container {
+  .game-room .game-container.wide-mode,
+  .game-room .game-container.slot-mode {
     aspect-ratio: 720 / 440;
     border-radius: 0;
   }
-  .game-room .game-container canvas {
+  .game-room .game-container:not(.wide-mode):not(.slot-mode) {
+    display: grid;
+    place-items: center;
+    padding: 4px 0;
+  }
+  .game-room .game-container.wide-mode canvas,
+  .game-room .game-container.slot-mode canvas {
     position: absolute;
     inset: 0;
     width: 100% !important;
+    max-width: none !important;
     height: 100% !important;
-    max-width: none;
+    aspect-ratio: 720 / 440;
+  }
+  .game-room .game-container:not(.wide-mode):not(.slot-mode) canvas {
+    position: static;
+    width: min(100%, 390px) !important;
+    max-width: 390px;
+    height: auto !important;
+    aspect-ratio: 360 / 440;
   }
   .game-room .bonus-display { order: 21; margin: 8px 0 0; }
   .game-room .slot-3d-status { order: 21; margin: 6px 0 0; }
@@ -1448,9 +1476,8 @@ h1 { font-weight: 750; letter-spacing: -.045em; }
     margin: 0;
     padding: 8px;
     border-radius: 14px;
-    background: linear-gradient(135deg, #1c3540f2, #111929f5);
+    background: linear-gradient(135deg, #162a33, #0f1624);
     box-shadow: 0 12px 36px #000b, inset 0 1px #ffffff18;
-    backdrop-filter: blur(14px);
   }
   .game-room .slot-deck-button,
   .game-room .slot-spin-button { min-height: 64px; }
@@ -1547,6 +1574,7 @@ h1 { font-weight: 750; letter-spacing: -.045em; }
   }
   .game-room .game-tab { min-width: 0; min-height: 38px; padding: 2px; font-size: 10px; }
   .game-room .game-container,
+  .game-room .game-container.wide-mode,
   .game-room .game-container.slot-mode {
     grid-column: 1;
     grid-row: 1 / 5;
@@ -1557,10 +1585,10 @@ h1 { font-weight: 750; letter-spacing: -.045em; }
     border-radius: 14px;
     aspect-ratio: 720 / 440;
   }
-  .game-room .game-container:not(.slot-mode) {
+  .game-room .game-container:not(.wide-mode):not(.slot-mode) {
     justify-self: center;
-    width: 100%;
-    aspect-ratio: 720 / 440;
+    width: min(100%, 280px);
+    aspect-ratio: 360 / 440;
   }
   .game-room .game-container canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; }
   .game-room .result {
@@ -1630,14 +1658,13 @@ body.game-fullscreen .game-container { margin-top: 6px; }
   }
 }
 
-/* Final visual consolidation: glass depth, restrained glow, and clear status feedback. */
-@supports (backdrop-filter: blur(1px)) {
-  .game-room .balance-box,
-  .game-room .experience-panel,
-  .game-room .slot-options,
-  .game-room .session-insights {
-    backdrop-filter: blur(16px) saturate(118%);
-  }
+/* Final visual consolidation: crisp surfaces, restrained glow, and clear status feedback. */
+.game-container.adventure-table {
+  border-color: rgb(216 182 109 / 52%);
+  background: #0b2119;
+  box-shadow:
+    0 22px 48px rgb(0 0 0 / 50%),
+    inset 0 0 32px rgb(216 182 109 / 8%);
 }
 
 .game-room .game-card {
@@ -1712,1492 +1739,5 @@ body.game-fullscreen .game-container { margin-top: 6px; }
   .game-room .experience-panel,
   .game-room .session-insights {
     border-color: #fff0bd;
-  }
-}
-
-/* Poker-table wide counter & highlight */
-@media (min-width: 761px) {
-  .game-card {
-    width: min(96vw, 1480px);
-  }
-
-  .balance-box,
-  .game-container {
-    width: 100%;
-    max-width: 1380px;
-  }
-
-  .game-container {
-    min-height: 460px;
-    padding: 18px 24px;
-    border-radius: 22px;
-    box-shadow:
-      inset 0 0 0 1px rgba(246, 221, 160, 0.22),
-      0 18px 44px rgba(0, 0, 0, 0.45);
-  }
-
-  .game-container canvas,
-  .game-container.slot-mode canvas {
-    width: 100% !important;
-    max-width: 960px;
-    height: auto !important;
-    aspect-ratio: 720 / 440;
-  }
-}
-
-/* Poker-table counter highlight */
-@media (min-width: 761px) {
-  .game-container {
-    outline: 1px solid rgba(214, 173, 96, 0.34);
-    outline-offset: -8px;
-    background-image:
-      radial-gradient(ellipse at center, rgba(46, 125, 92, 0.22) 0%, rgba(12, 24, 20, 0.08) 72%),
-      linear-gradient(180deg, rgba(246, 221, 160, 0.07), rgba(0, 0, 0, 0.22));
-  }
-}
-
-/* Slots view visual hierarchy, spacing & poker-table alignment polish */
-.game-card .balance-box {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 18px;
-}
-
-.game-tab.active {
-  border-color: var(--color-brass);
-  box-shadow:
-    inset 0 -3px 0 var(--color-brass),
-    0 6px 18px rgba(230, 199, 126, 0.16);
-}
-
-.experience-actions,
-.experience-panel + .game-tabs {
-  margin-top: 10px;
-}
-
-.experience-button.fullscreen-button {
-  opacity: 0.88;
-}
-
-#slot-options .slot-options-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  align-items: center;
-}
-
-@media (min-width: 761px) {
-  #slot-options .slot-options-controls {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 18px;
-  }
-}
-
-.slot-controls select + small,
-.slot-controls select + p {
-  font-size: 12px;
-  color: var(--color-text-muted, #9fb0a7);
-  margin-top: 6px;
-}
-
-#slot-button-panel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px 16px;
-  margin-top: 14px;
-  padding: 14px 18px;
-  border-radius: 14px;
-  background: rgba(15, 23, 20, 0.72);
-  border: 1px solid rgba(230, 199, 126, 0.24);
-}
-
-.sound-controls,
-.audio-bar,
-.controls-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.sound-volume-control output,
-.balance-box strong,
-[class*="pulse"] strong,
-[class*="pulse"] [data-stat] {
-  font-variant-numeric: tabular-nums;
-}
-/* Consolidated poker-table width alignment, Your pulse cards & audio footer baseline */
-@media (min-width: 761px) {
-  .game-card {
-    width: min(96vw, 1480px);
-  }
-
-  .balance-box,
-  .game-tabs,
-  .game-container,
-  .result,
-  #play-form,
-  .accessible-actions,
-  .poker-actions,
-  .session-insights,
-  .bonus-display,
-  .achievement-toast,
-  .footer-controls {
-    width: 100%;
-    max-width: 1380px;
-  }
-
-  .game-container {
-    min-height: 460px;
-    padding: 18px 24px;
-    border-radius: 22px;
-    outline: 1px solid rgba(214, 173, 96, 0.34);
-    outline-offset: -8px;
-    background-image:
-      radial-gradient(ellipse at center, rgba(46, 125, 92, 0.22) 0%, rgba(12, 24, 20, 0.08) 72%),
-      linear-gradient(180deg, rgba(246, 221, 160, 0.07), rgba(0, 0, 0, 0.22));
-    box-shadow:
-      inset 0 0 0 1px rgba(246, 221, 160, 0.22),
-      0 18px 44px rgba(0, 0, 0, 0.45);
-  }
-
-  .game-container canvas,
-  .game-container.slot-mode canvas {
-    width: 100% !important;
-    max-width: 960px;
-    height: auto !important;
-    aspect-ratio: 720 / 440;
-  }
-}
-
-.session-insights dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
-  margin: 10px 0 0;
-}
-
-@media (min-width: 761px) {
-  .session-insights dl {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-  }
-}
-
-.session-insights dl > div {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 10px 12px;
-  border-left: 0;
-  border-radius: 10px;
-  background: rgba(16, 26, 22, 0.72);
-  border: 1px solid rgba(230, 199, 126, 0.22);
-}
-
-.session-insights dt {
-  margin: 0;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted, #9fb0a7);
-}
-
-.session-insights dd {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--color-brass, #e6c77e);
-  font-variant-numeric: tabular-nums;
-}
-
-.footer-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.footer-controls .disclaimer {
-  margin: 0 auto 0 0;
-}
-
-.footer-controls .sound-volume-control,
-.footer-controls .music-track-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-/* Modern casino table & art effects (motion-safe) */
-@media (min-width: 761px) {
-  .game-container {
-    position: relative;
-    border-color: rgba(243, 217, 150, 0.46);
-    outline: 1px solid rgba(243, 217, 150, 0.28);
-    outline-offset: -10px;
-    background-color: #091511;
-    background-image:
-      radial-gradient(ellipse at 50% 42%, rgba(44, 148, 108, 0.28) 0%, rgba(13, 34, 27, 0.62) 56%, rgba(6, 13, 10, 0.94) 100%),
-      repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.014) 0px, rgba(255, 255, 255, 0.014) 2px, transparent 2px, transparent 10px),
-      linear-gradient(180deg, rgba(243, 217, 150, 0.08), rgba(0, 0, 0, 0.36));
-    box-shadow:
-      inset 0 0 0 1px rgba(243, 217, 150, 0.24),
-      inset 0 0 56px rgba(0, 0, 0, 0.52),
-      0 22px 54px rgba(0, 0, 0, 0.55);
-  }
-}
-
-.session-insights dl > div {
-  position: relative;
-  overflow: hidden;
-  background:
-    linear-gradient(160deg, rgba(243, 217, 150, 0.07), rgba(10, 18, 15, 0.84));
-  border: 1px solid rgba(243, 217, 150, 0.24);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 8px 20px rgba(0, 0, 0, 0.26);
-}
-
-.session-insights dl > div::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(243, 217, 150, 0.55), transparent);
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .game-container:hover {
-    border-color: rgba(243, 217, 150, 0.65);
-    box-shadow:
-      inset 0 0 0 1px rgba(243, 217, 150, 0.32),
-      inset 0 0 64px rgba(26, 92, 68, 0.25),
-      0 26px 60px rgba(0, 0, 0, 0.62);
-  }
-}
-/* === Lucky Lounge Slots View: Hierarchy, Reel Bar, Stage & Footer Polish === */
-
-/* 1. Header, active tab & secondary utility pills */
-.game-card .balance-box {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 18px;
-  padding: 12px 16px;
-}
-
-.game-tab {
-  position: relative;
-}
-
-.game-tab.active {
-  border-color: var(--color-brass, #e6c77e);
-  box-shadow:
-    inset 0 -3px 0 var(--color-brass, #e6c77e),
-    0 8px 20px rgba(230, 199, 126, 0.22);
-}
-
-.experience-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  margin-top: 10px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(9, 16, 14, 0.58);
-  border: 1px solid rgba(230, 199, 126, 0.14);
-}
-
-.experience-toolbar .experience-button,
-.experience-toolbar .fullscreen-button {
-  flex: 0 0 auto;
-  min-height: 32px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  opacity: 0.88;
-}
-
-.experience-toolbar .experience-button:hover:not(:disabled),
-.experience-toolbar .fullscreen-button:hover:not(:disabled) {
-  opacity: 1;
-}
-
-/* 2. "Three Reel Styles" & "Fortune Wheel" 7fr / 5fr bar */
-#slot-options .slot-options-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  align-items: stretch;
-}
-
-@media (min-width: 761px) {
-  #slot-options .slot-options-controls {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 18px;
-    align-items: center;
-  }
-}
-
-#slot-options .slot-controls,
-#slot-options .slot-style-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-}
-
-#slot-options .slot-controls select + small,
-#slot-options .slot-controls select + p,
-#slot-options .slot-helper-note {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--color-text-muted, #9fb0a7);
-}
-
-#slot-options .slot-wheel-control,
-#slot-options .fortune-wheel-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 100%;
-  padding: 12px 16px;
-}
-
-/* 3. Cabinet micro-labels, crossword breathing room & separated action dock */
-.game-container.slot-mode,
-.slot-cabinet-stage {
-  padding: 16px 18px 20px;
-}
-
-.slot-cabinet-label,
-.cabinet-micro-label,
-.crossword-bonus-header {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #e8eef2;
-}
-
-.crossword-bonus-panel,
-.crossword-grid-wrap {
-  padding: 12px 14px;
-  margin-top: 10px;
-  border-radius: 12px;
-  background: rgba(11, 18, 28, 0.78);
-  border: 1px solid rgba(255, 110, 199, 0.28);
-}
-
-.crossword-grid,
-.crossword-board {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.crossword-cell.is-complete,
-.crossword-cell.completed,
-.crossword-line.is-complete {
-  border-color: #6ef7c8;
-  box-shadow: 0 0 14px rgba(110, 247, 200, 0.35);
-  background: rgba(34, 96, 78, 0.55);
-}
-
-#slot-button-panel,
-.slot-button-panel.casino-deck {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px 16px;
-  margin-top: 16px;
-  padding: 14px 18px;
-  border-radius: 14px;
-  background: rgba(13, 21, 18, 0.82);
-  border: 1px solid rgba(230, 199, 126, 0.28);
-}
-
-.slot-bet-banner,
-.slot-action-prompt {
-  flex: 1 1 100%;
-  text-align: center;
-  font-size: 12px;
-  color: var(--color-text-muted, #b5c4bc);
-  margin: 0 0 2px;
-}
-
-#slot-spin-button,
-.slot-spin-button {
-  border-color: #ffe08a;
-  background: linear-gradient(180deg, #ff6a5b, #d82348);
-  color: #ffffff;
-  font-weight: 800;
-  box-shadow: 0 6px 20px rgba(216, 35, 72, 0.38);
-}
-
-/* 4. "Your pulse" equal-width tabular cards & single-baseline audio footer */
-.session-insights dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
-  margin: 10px 0 0;
-}
-
-@media (min-width: 761px) {
-  .session-insights dl {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-  }
-}
-
-.session-insights dl > div {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 10px 12px;
-  border-left: 0;
-  border-radius: 10px;
-  background: rgba(16, 26, 22, 0.76);
-  border: 1px solid rgba(230, 199, 126, 0.24);
-}
-
-.session-insights dt {
-  margin: 0;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted, #9fb0a7);
-}
-
-.session-insights dd {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--color-brass, #e6c77e);
-  font-variant-numeric: tabular-nums;
-}
-
-.footer-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.footer-controls .disclaimer {
-  margin: 0 auto 0 0;
-}
-
-.footer-controls .sound-toggle,
-.footer-controls .sound-volume-control,
-.footer-controls .music-track-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-
-.sound-volume-control output,
-.balance-box strong,
-[class*="pulse"] strong,
-[class*="pulse"] [data-stat] {
-  font-variant-numeric: tabular-nums;
-}
-/* Complete Lucky Lounge Slots UI hierarchy, spacing & baseline alignment */
-@media (min-width: 761px) {
-  .game-card .balance-box {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px 18px;
-  }
-
-  .game-card .subtitle {
-    margin-bottom: 12px;
-  }
-}
-
-.game-tab.active {
-  border-color: var(--color-brass);
-  box-shadow:
-    inset 0 -3px 0 var(--color-brass),
-    0 6px 18px rgba(230, 199, 126, 0.22);
-}
-
-.experience-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 10px 0 12px;
-}
-
-.experience-toolbar .experience-button {
-  min-height: 34px;
-  padding: 6px 11px;
-  font-size: 11px;
-  font-weight: 700;
-  border-radius: 999px;
-  opacity: 0.9;
-}
-
-.experience-toolbar .experience-button.fullscreen-button {
-  opacity: 0.84;
-}
-
-#slot-options .slot-options-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  align-items: stretch;
-}
-
-@media (min-width: 761px) {
-  #slot-options .slot-options-controls {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 16px;
-  }
-}
-
-#slot-options .slot-wheel-control {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  align-content: center;
-  gap: 12px;
-  height: 100%;
-  padding: 12px 14px;
-}
-
-.slot-controls select + small,
-.slot-controls select + p,
-#slot-options .slot-options-controls > label small {
-  display: block;
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--color-text-muted, #9fb0a7);
-}
-
-.game-container.casino-cabinet {
-  padding: 14px;
-}
-
-.game-container.casino-cabinet [class*="micro"],
-.game-container.casino-cabinet [class*="badge"],
-.game-container.casino-cabinet [class*="label"] {
-  font-size: clamp(11px, 1.1vw, 13px);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #f4efe2;
-}
-
-.game-container.casino-cabinet [class*="crossword"] {
-  gap: 8px;
-}
-
-.game-container.casino-cabinet [class*="crossword"] [class*="active"],
-.game-container.casino-cabinet [class*="crossword"] [class*="complete"],
-.game-container.casino-cabinet [class*="crossword"] [class*="solved"] {
-  border-color: var(--color-brass-bright, #f3d996);
-  box-shadow: 0 0 14px rgba(243, 217, 150, 0.36);
-}
-
-#slot-button-panel,
-.slot-button-panel.casino-deck {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px 16px;
-  margin-top: 14px;
-  padding: 14px 18px;
-  border-radius: 14px;
-  background: rgba(15, 23, 20, 0.78);
-  border: 1px solid rgba(230, 199, 126, 0.28);
-}
-
-.slot-button-panel .slot-spin-button,
-#slot-spin-button {
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.22),
-    0 10px 24px rgba(0, 0, 0, 0.42);
-}
-
-.session-insights dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
-  margin: 10px 0 0;
-}
-
-@media (min-width: 761px) {
-  .session-insights dl {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-  }
-}
-
-.session-insights dl > div {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 10px 12px;
-  border-left: 0;
-  border-radius: 10px;
-  background: rgba(16, 26, 22, 0.76);
-  border: 1px solid rgba(230, 199, 126, 0.24);
-}
-
-.session-insights dt {
-  margin: 0;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted, #9fb0a7);
-}
-
-.session-insights dd {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--color-brass, #e6c77e);
-  font-variant-numeric: tabular-nums;
-}
-
-.footer-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.footer-controls .disclaimer {
-  margin: 0 auto 0 0;
-}
-
-.footer-controls .sound-volume-control,
-.footer-controls .music-track-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-
-.sound-volume-control output,
-.balance-box strong,
-[class*="pulse"] strong,
-[class*="pulse"] [data-stat] {
-  font-variant-numeric: tabular-nums;
-}
-/* === Lucky Lounge Slots View: Hierarchy, Reel Bar, Stage & Footer Polish === */
-
-/* 1. Header, active tab & secondary utility pills */
-.game-card .balance-box {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 18px;
-  padding: 12px 16px;
-}
-
-.game-tab {
-  position: relative;
-}
-
-.game-tab.active {
-  border-color: var(--color-brass, #e6c77e);
-  box-shadow:
-    inset 0 -3px 0 var(--color-brass, #e6c77e),
-    0 8px 20px rgba(230, 199, 126, 0.22);
-}
-
-.experience-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  margin-top: 10px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(9, 16, 14, 0.58);
-  border: 1px solid rgba(230, 199, 126, 0.14);
-}
-
-.experience-toolbar .experience-button,
-.experience-toolbar .fullscreen-button {
-  flex: 0 0 auto;
-  min-height: 32px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  opacity: 0.88;
-}
-
-.experience-toolbar .experience-button:hover:not(:disabled),
-.experience-toolbar .fullscreen-button:hover:not(:disabled) {
-  opacity: 1;
-}
-
-/* 2. "Three Reel Styles" & "Fortune Wheel" 7fr / 5fr bar */
-#slot-options .slot-options-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  align-items: stretch;
-}
-
-@media (min-width: 761px) {
-  #slot-options .slot-options-controls {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 18px;
-    align-items: center;
-  }
-}
-
-#slot-options .slot-controls,
-#slot-options .slot-style-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-}
-
-#slot-options .slot-controls select + small,
-#slot-options .slot-controls select + p,
-#slot-options .slot-helper-note {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--color-text-muted, #9fb0a7);
-}
-
-#slot-options .slot-wheel-control,
-#slot-options .fortune-wheel-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 100%;
-  padding: 12px 16px;
-}
-
-/* 3. Cabinet micro-labels, crossword breathing room & separated action dock */
-.game-container.slot-mode,
-.slot-cabinet-stage {
-  padding: 16px 18px 20px;
-}
-
-.slot-cabinet-label,
-.cabinet-micro-label,
-.crossword-bonus-header {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #e8eef2;
-}
-
-.crossword-bonus-panel,
-.crossword-grid-wrap {
-  padding: 12px 14px;
-  margin-top: 10px;
-  border-radius: 12px;
-  background: rgba(11, 18, 28, 0.78);
-  border: 1px solid rgba(255, 110, 199, 0.28);
-}
-
-.crossword-grid,
-.crossword-board {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.crossword-cell.is-complete,
-.crossword-cell.completed,
-.crossword-line.is-complete {
-  border-color: #6ef7c8;
-  box-shadow: 0 0 14px rgba(110, 247, 200, 0.35);
-  background: rgba(34, 96, 78, 0.55);
-}
-
-#slot-button-panel,
-.slot-button-panel.casino-deck {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px 16px;
-  margin-top: 16px;
-  padding: 14px 18px;
-  border-radius: 14px;
-  background: rgba(13, 21, 18, 0.82);
-  border: 1px solid rgba(230, 199, 126, 0.28);
-}
-
-.slot-bet-banner,
-.slot-action-prompt {
-  flex: 1 1 100%;
-  text-align: center;
-  font-size: 12px;
-  color: var(--color-text-muted, #b5c4bc);
-  margin: 0 0 2px;
-}
-
-#slot-spin-button,
-.slot-spin-button {
-  border-color: #ffe08a;
-  background: linear-gradient(180deg, #ff6a5b, #d82348);
-  color: #ffffff;
-  font-weight: 800;
-  box-shadow: 0 6px 20px rgba(216, 35, 72, 0.38);
-}
-
-/* 4. "Your pulse" equal-width tabular cards & single-baseline audio footer */
-.session-insights dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
-  margin: 10px 0 0;
-}
-
-@media (min-width: 761px) {
-  .session-insights dl {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-  }
-}
-
-.session-insights dl > div {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 10px 12px;
-  border-left: 0;
-  border-radius: 10px;
-  background: rgba(16, 26, 22, 0.76);
-  border: 1px solid rgba(230, 199, 126, 0.24);
-}
-
-.session-insights dt {
-  margin: 0;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted, #9fb0a7);
-}
-
-.session-insights dd {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--color-brass, #e6c77e);
-  font-variant-numeric: tabular-nums;
-}
-
-.footer-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.footer-controls .disclaimer {
-  margin: 0 auto 0 0;
-}
-
-.footer-controls .sound-toggle,
-.footer-controls .sound-volume-control,
-.footer-controls .music-track-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-
-.sound-volume-control output,
-.balance-box strong,
-[class*="pulse"] strong,
-[class*="pulse"] [data-stat] {
-  font-variant-numeric: tabular-nums;
-}
-/* === Lucky Lounge Slots View: Hierarchy, Reel Bar, Stage & Footer Polish === */
-.game-card .balance-box {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 18px;
-  padding: 12px 16px;
-}
-
-.game-tab {
-  position: relative;
-}
-
-.game-tab.active {
-  border-color: var(--color-brass, #e6c77e);
-  box-shadow:
-    inset 0 -3px 0 var(--color-brass, #e6c77e),
-    0 8px 20px rgba(230, 199, 126, 0.22);
-}
-
-.experience-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  margin-top: 10px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(9, 16, 14, 0.58);
-  border: 1px solid rgba(230, 199, 126, 0.14);
-}
-
-.experience-toolbar .experience-button,
-.experience-toolbar .fullscreen-button {
-  flex: 0 0 auto;
-  min-height: 32px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  opacity: 0.88;
-}
-
-.experience-toolbar .experience-button:hover:not(:disabled),
-.experience-toolbar .fullscreen-button:hover:not(:disabled) {
-  opacity: 1;
-}
-
-#slot-options .slot-options-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  align-items: stretch;
-}
-
-@media (min-width: 761px) {
-  #slot-options .slot-options-controls {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 18px;
-    align-items: center;
-  }
-}
-
-#slot-options .slot-controls,
-#slot-options .slot-style-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-}
-
-#slot-options .slot-controls select + small,
-#slot-options .slot-controls select + p,
-#slot-options .slot-helper-note {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--color-text-muted, #9fb0a7);
-}
-
-#slot-options .slot-wheel-control,
-#slot-options .fortune-wheel-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 100%;
-  padding: 12px 16px;
-}
-
-.game-container.slot-mode,
-.slot-cabinet-stage {
-  padding: 16px 18px 20px;
-}
-
-.slot-cabinet-label,
-.cabinet-micro-label,
-.crossword-bonus-header {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #e8eef2;
-}
-
-.crossword-bonus-panel,
-.crossword-grid-wrap {
-  padding: 12px 14px;
-  margin-top: 10px;
-  border-radius: 12px;
-  background: rgba(11, 18, 28, 0.78);
-  border: 1px solid rgba(255, 110, 199, 0.28);
-}
-
-.crossword-grid,
-.crossword-board {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.crossword-cell.is-complete,
-.crossword-cell.completed,
-.crossword-line.is-complete {
-  border-color: #6ef7c8;
-  box-shadow: 0 0 14px rgba(110, 247, 200, 0.35);
-  background: rgba(34, 96, 78, 0.55);
-}
-
-#slot-button-panel,
-.slot-button-panel.casino-deck {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px 16px;
-  margin-top: 16px;
-  padding: 14px 18px;
-  border-radius: 14px;
-  background: rgba(13, 21, 18, 0.82);
-  border: 1px solid rgba(230, 199, 126, 0.28);
-}
-
-.slot-bet-banner,
-.slot-action-prompt {
-  flex: 1 1 100%;
-  text-align: center;
-  font-size: 12px;
-  color: var(--color-text-muted, #b5c4bc);
-  margin: 0 0 2px;
-}
-
-#slot-spin-button,
-.slot-spin-button {
-  border-color: #ffe08a;
-  background: linear-gradient(180deg, #ff6a5b, #d82348);
-  color: #ffffff;
-  font-weight: 800;
-  box-shadow: 0 6px 20px rgba(216, 35, 72, 0.38);
-}
-
-.session-insights dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
-  margin: 10px 0 0;
-}
-
-@media (min-width: 761px) {
-  .session-insights dl {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-  }
-}
-
-.session-insights dl > div {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 10px 12px;
-  border-left: 0;
-  border-radius: 10px;
-  background: rgba(16, 26, 22, 0.76);
-  border: 1px solid rgba(230, 199, 126, 0.24);
-}
-
-.session-insights dt {
-  margin: 0;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted, #9fb0a7);
-}
-
-.session-insights dd {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--color-brass, #e6c77e);
-  font-variant-numeric: tabular-nums;
-}
-
-.footer-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.footer-controls .disclaimer {
-  margin: 0 auto 0 0;
-}
-
-.footer-controls .sound-toggle,
-.footer-controls .sound-volume-control,
-.footer-controls .music-track-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-
-.sound-volume-control output,
-.balance-box strong,
-[class*="pulse"] strong,
-[class*="pulse"] [data-stat] {
-  font-variant-numeric: tabular-nums;
-}
-
-/* === Multi-Game Visualizations & Layout Polish (Slots, Tables & Arcade) === */
-.game-container,
-.game-stage,
-.table-stage {
-  position: relative;
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(230, 199, 126, 0.12), transparent 62%),
-    linear-gradient(180deg, rgba(12, 22, 18, 0.94), rgba(8, 14, 12, 0.98));
-  border: 1px solid rgba(230, 199, 126, 0.24);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    inset 0 14px 28px rgba(0, 0, 0, 0.45),
-    0 18px 40px rgba(0, 0, 0, 0.42);
-}
-
-/* Reel & table surface separation so symbols/cards/numbers pop cleanly */
-.reels-grid,
-.slot-reels,
-.reel-window,
-.blackjack-table,
-.video-poker-hand,
-.roulette-board,
-.dice-tray {
-  border-radius: 14px;
-  padding: clamp(10px, 2vw, 18px);
-  background: rgba(6, 11, 10, 0.78);
-  border: 1px solid rgba(230, 199, 126, 0.18);
-  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.65);
-}
-
-.reel-cell,
-.slot-symbol,
-.card-slot,
-.dice-die {
-  border-radius: 10px;
-  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
-}
-
-.reel-cell.is-win,
-.slot-symbol.is-win,
-.card-slot.is-held,
-.dice-die.is-match {
-  border-color: #6ef7c8;
-  background: rgba(34, 96, 78, 0.42);
-  box-shadow: 0 0 16px rgba(110, 247, 200, 0.28);
-}
-
-/* Keep payline / multiplier / round badges compact and non-cluttered */
-.payline-strip,
-.round-status-bar,
-.multiplier-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  margin-bottom: 12px;
-}
-
-.payline-badge,
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  background: rgba(18, 30, 25, 0.85);
-  border: 1px solid rgba(230, 199, 126, 0.22);
-  color: #dce7e1;
-  font-variant-numeric: tabular-nums;
-}
-
-.payline-badge.is-active,
-.status-pill.is-highlight {
-  border-color: #6ef7c8;
-  color: #6ef7c8;
-  background: rgba(24, 72, 58, 0.65);
-}
-
-/* Action dock: thumb-friendly spacing, safe-area padding & clear spin lock state */
-.action-dock,
-.game-actions,
-.controls-dock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(8px, 1.6vw, 14px);
-  margin-top: 14px;
-  padding: clamp(10px, 2vw, 16px) clamp(12px, 2.4vw, 20px) calc(clamp(10px, 2vw, 16px) + env(safe-area-inset-bottom, 0px));
-  border-radius: 14px;
-  background: rgba(11, 18, 15, 0.88);
-  border: 1px solid rgba(230, 199, 126, 0.24);
-}
-
-.action-dock button:disabled,
-.game-actions button:disabled,
-.controls-dock button:disabled,
-.action-dock select:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* Calm pulse card updates & tabular counters across all games */
-.pulse-card,
-[class*="pulse-card"] {
-  transition: border-color 220ms ease, background-color 220ms ease;
-}
-
-.pulse-card.is-pulsing,
-[class*="pulse-card"].is-pulsing {
-  border-color: rgba(230, 199, 126, 0.65);
-  background: rgba(26, 40, 34, 0.88);
-}
-
-.balance-box strong,
-.session-insights dd,
-[class*="pulse"] strong,
-[class*="pulse"] [data-stat],
-.payout-readout,
-.bet-readout {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Accessible focus rings & reduced motion support */
-:is(button, select, input, a, [tabindex]):focus-visible {
-  outline: 2px solid #ffe08a;
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-@media (max-width: 640px) {
-  .game-container,
-  .game-stage,
-  .table-stage {
-    padding: 12px;
-    border-radius: 14px;
-  }
-
-  .action-dock .primary-action,
-  #slot-spin-button,
-  .slot-spin-button {
-    flex: 1 1 100%;
-    min-height: 46px;
-  }
-}
-
-/* === Multi-Game Visualizations & Layout Polish (Slots, Tables & Arcade) === */
-.game-container,
-.game-stage,
-.table-stage {
-  position: relative;
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(230, 199, 126, 0.12), transparent 62%),
-    linear-gradient(180deg, rgba(12, 22, 18, 0.94), rgba(8, 14, 12, 0.98));
-  border: 1px solid rgba(230, 199, 126, 0.24);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    inset 0 14px 28px rgba(0, 0, 0, 0.45),
-    0 18px 40px rgba(0, 0, 0, 0.42);
-}
-
-.reels-grid,
-.slot-reels,
-.reel-window,
-.blackjack-table,
-.video-poker-hand,
-.roulette-board,
-.dice-tray {
-  border-radius: 14px;
-  padding: clamp(10px, 2vw, 18px);
-  background: rgba(6, 11, 10, 0.78);
-  border: 1px solid rgba(230, 199, 126, 0.18);
-  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.65);
-}
-
-.reel-cell,
-.slot-symbol,
-.card-slot,
-.dice-die {
-  border-radius: 10px;
-  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
-}
-
-.reel-cell.is-win,
-.slot-symbol.is-win,
-.card-slot.is-held,
-.dice-die.is-match {
-  border-color: #6ef7c8;
-  background: rgba(34, 96, 78, 0.42);
-  box-shadow: 0 0 16px rgba(110, 247, 200, 0.28);
-}
-
-.payline-strip,
-.round-status-bar,
-.multiplier-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  margin-bottom: 12px;
-}
-
-.payline-badge,
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  background: rgba(18, 30, 25, 0.85);
-  border: 1px solid rgba(230, 199, 126, 0.22);
-  color: #dce7e1;
-  font-variant-numeric: tabular-nums;
-}
-
-.payline-badge.is-active,
-.status-pill.is-highlight {
-  border-color: #6ef7c8;
-  color: #6ef7c8;
-  background: rgba(24, 72, 58, 0.65);
-}
-
-.action-dock,
-.game-actions,
-.controls-dock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(8px, 1.6vw, 14px);
-  margin-top: 14px;
-  padding: clamp(10px, 2vw, 16px) clamp(12px, 2.4vw, 20px) calc(clamp(10px, 2vw, 16px) + env(safe-area-inset-bottom, 0px));
-  border-radius: 14px;
-  background: rgba(11, 18, 15, 0.88);
-  border: 1px solid rgba(230, 199, 126, 0.24);
-}
-
-.action-dock button:disabled,
-.game-actions button:disabled,
-.controls-dock button:disabled,
-.action-dock select:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.pulse-card,
-[class*="pulse-card"] {
-  transition: border-color 220ms ease, background-color 220ms ease;
-}
-
-.pulse-card.is-pulsing,
-[class*="pulse-card"].is-pulsing {
-  border-color: rgba(230, 199, 126, 0.65);
-  background: rgba(26, 40, 34, 0.88);
-}
-
-.balance-box strong,
-.session-insights dd,
-[class*="pulse"] strong,
-[class*="pulse"] [data-stat],
-.payout-readout,
-.bet-readout {
-  font-variant-numeric: tabular-nums;
-}
-
-:is(button, select, input, a, [tabindex]):focus-visible {
-  outline: 2px solid #ffe08a;
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-@media (max-width: 640px) {
-  .game-container,
-  .game-stage,
-  .table-stage {
-    padding: 12px;
-    border-radius: 14px;
-  }
-
-  .action-dock .primary-action,
-  #slot-spin-button,
-  .slot-spin-button {
-    flex: 1 1 100%;
-    min-height: 46px;
   }
 }

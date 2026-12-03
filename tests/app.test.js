@@ -171,7 +171,8 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(quickClientScript.headers.get("content-type"), /javascript/);
   const gameClientCode = await quickClientScript.text();
   assert.match(gameClientCode, /rouletteBallMotion/);
-  assert.match(gameClientCode, /width: 720/);
+  assert.match(gameClientCode, /RENDER_SCALE/);
+  assert.match(gameClientCode, /drawExpeditionTableBackdrop/);
   assert.match(gameClientCode, /card-reveal/);
   assert.match(gameClientCode, /diceBounceTween/);
   assert.match(gameClientCode, /coin-flip/);

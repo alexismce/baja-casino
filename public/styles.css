@@ -701,13 +701,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .fortune-art { background: radial-gradient(ellipse at 50% 38%, #8b6936, #271d12 65%, #110e0a); }
 .fortune-preview-wheel { position: absolute; top: 24px; left: calc(50% - 65px); width: 130px; height: 130px; border: 6px solid #e6c77e; border-radius: 50%; background: repeating-conic-gradient(#9d773e 0deg 30deg, #4a3219 30deg 60deg); box-shadow: 0 0 0 4px #47351d, 0 8px 26px #0009; }
 .classic-reels-link { display: inline-block; margin-top: 10px; color: var(--color-brass-bright); font-size: 11px; }
-.card-art { background: radial-gradient(ellipse at 50% 40%, #41875d 0, #1e553d 40%, #14251e 100%); }
-.card-art::before { background: radial-gradient(ellipse at 50% 48%, #b5d87730, transparent 48%), repeating-radial-gradient(ellipse at 50% 55%, transparent 0 17px, #d6c77e17 18px 19px, transparent 20px 34px); }
+.card-art { background: radial-gradient(ellipse at 50% 40%, #2c6d4f 0, #163e2e 42%, #0e211a 100%); }
+.card-art::before { background: radial-gradient(ellipse at 50% 48%, #f3d99634, transparent 46%), repeating-radial-gradient(ellipse at 50% 55%, transparent 0 17px, #d8b66d1c 18px 19px, transparent 20px 34px); }
 .roulette-art { background: radial-gradient(ellipse at 50% 38%, #d18c46 0, #793c37 36%, #271b24 100%); }
 .roulette-art::before { background: radial-gradient(ellipse at center, #eac57829 0 23%, transparent 24%), repeating-conic-gradient(from 6deg at 50% 45%, #e6c77e18 0 5deg, transparent 5deg 15deg); }
 .roulette-wheel { z-index: 0; transform: translateY(-22px) rotate(-18deg); }
-.poker-art { background: radial-gradient(ellipse at 50% 38%, #6351a1 0, #382a68 43%, #19182d 100%); }
-.poker-art::before { background: radial-gradient(ellipse at 50% 42%, #d4a9ff30, transparent 49%), repeating-linear-gradient(135deg, transparent 0 18px, #fff1 19px 20px, transparent 21px 38px); }
+.poker-art { background: radial-gradient(ellipse at 50% 38%, #2b6e68 0, #194545 43%, #102126 100%); }
+.poker-art::before { background: radial-gradient(ellipse at 50% 42%, #f3d9962e, transparent 48%), repeating-linear-gradient(135deg, transparent 0 18px, #d8b66d14 19px 20px, transparent 21px 38px); }
 .coin-art { background: radial-gradient(ellipse at 50% 40%, #c28938 0, #75512a 37%, #242019 100%); }
 .coin-art::before { background: radial-gradient(ellipse at center, #ffe49740, transparent 43%), repeating-radial-gradient(circle at 50% 48%, transparent 0 24px, #ffe49718 25px 26px, transparent 27px 43px); }
 .dice-art { background: radial-gradient(ellipse at 50% 38%, #308f83 0, #1d5d5a 40%, #14252d 100%); }
@@ -968,13 +968,11 @@ body.auth-loading #wallet-sign-in {
 .demo-credentials button { min-height: 34px; margin-top: 4px; font-size: 12px; }
 .demo-credentials small { font-size: 10px; line-height: 1.4; }
 
-/* Final visual polish: depth comes from lighting and spacing, not extra chrome. */
-@supports (backdrop-filter: blur(1px)) {
-  .topbar,
-  .balance-card,
-  .demo-note {
-    backdrop-filter: blur(14px) saturate(115%);
-  }
+/* Final visual polish: depth comes from crisp lighting and spacing, without surface blur. */
+.topbar,
+.balance-card,
+.demo-note {
+  background-color: rgb(16 26 22 / 92%);
 }
 
 .premium-theme .hero {
@@ -1063,224 +1061,4 @@ body.auth-loading #wallet-sign-in {
   .premium-theme .how-grid article {
     border-color: #fff0bd;
   }
-}
-
-/* Non-static lobby backdrop, light beams & reactive card glow */
-:root {
-  --lobby-px: 0px;
-  --lobby-py: 0px;
-  --lobby-glow-boost: 0.28;
-}
-
-#lobby-ambience-canvas {
-  opacity: calc(0.68 + var(--lobby-glow-boost) * 0.32);
-  transform: translate3d(calc(var(--lobby-px, 0px) * 0.45), calc(var(--lobby-py, 0px) * 0.45), 0);
-  will-change: transform, opacity;
-  transition: opacity 260ms ease;
-}
-
-body > *:not(#lobby-ambience-canvas) {
-  position: relative;
-  z-index: 1;
-}
-
-.hero {
-  transform: translate3d(calc(var(--lobby-px) * 0.25), calc(var(--lobby-py) * 0.25), 0);
-  box-shadow:
-    0 24px 60px #0006,
-    0 0 calc(24px + var(--lobby-glow-boost) * 28px) rgba(232, 201, 129, calc(0.08 + var(--lobby-glow-boost) * 0.14));
-}
-
-.game-card {
-  box-shadow:
-    0 12px 30px #0004,
-    0 0 calc(10px + var(--lobby-glow-boost) * 14px) rgba(232, 201, 129, calc(0.04 + var(--lobby-glow-boost) * 0.08));
-}
-
-.game-card:hover,
-.game-card:focus-within {
-  border-color: rgba(232, 201, 129, 0.55);
-  box-shadow:
-    0 18px 38px #0007,
-    0 0 calc(20px + var(--lobby-glow-boost) * 20px) rgba(232, 201, 129, calc(0.16 + var(--lobby-glow-boost) * 0.16));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #lobby-ambience-canvas {
-    display: none;
-  }
-  .hero,
-  .game-card {
-    transform: none !important;
-  }
-}
-
-/* Operator warning banner, deals bar, and disabled game cards */
-#lobby-warning-banner:not([hidden]),
-.lobby-banner:not([hidden]) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.65rem;
-  padding: 0.7rem 1.15rem;
-  margin: 0.5rem auto 0;
-  max-width: 1200px;
-  border-radius: 10px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  border: 1px solid rgba(255, 210, 105, 0.38);
-  background: rgba(56, 41, 12, 0.88);
-  color: #ffe8a3;
-}
-
-#lobby-warning-banner[data-severity="info"] {
-  border-color: rgba(125, 196, 255, 0.4);
-  background: rgba(16, 40, 66, 0.88);
-  color: #cfeaff;
-}
-
-#lobby-warning-banner[data-severity="critical"] {
-  border-color: rgba(255, 107, 107, 0.55);
-  background: rgba(68, 16, 22, 0.92);
-  color: #ffd1d1;
-}
-
-#lobby-deals-bar:not([hidden]),
-.deals-bar:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 0.85rem 1.15rem;
-  margin: 1.25rem auto 0.5rem;
-  max-width: 1200px;
-  border-radius: 12px;
-  border: 1px solid rgba(246, 200, 95, 0.3);
-  background: rgba(24, 34, 29, 0.85);
-}
-
-#lobby-deals-bar .deal-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #f7e3ab;
-  background: rgba(246, 200, 95, 0.14);
-  border: 1px solid rgba(246, 200, 95, 0.28);
-}
-
-.game-card.game-disabled,
-.game-card[data-disabled="true"] {
-  opacity: 0.56;
-  filter: grayscale(0.55);
-}
-
-.game-card.game-disabled .play-button,
-.game-card[data-disabled="true"] .play-button,
-.game-card.game-disabled a[aria-disabled="true"] {
-  pointer-events: none;
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-/* Player support ticket section and form */
-#lobby-support-section {
-  max-width: 1200px;
-  margin: 1.5rem auto 1rem;
-  padding: 1.25rem 1.35rem;
-  border-radius: 14px;
-  border: 1px solid rgba(246, 200, 95, 0.24);
-  background: rgba(18, 26, 22, 0.86);
-}
-
-#lobby-support-form {
-  display: grid;
-  gap: 0.85rem;
-  margin-top: 0.9rem;
-}
-
-#lobby-support-form label {
-  display: grid;
-  gap: 0.35rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-#lobby-support-form input,
-#lobby-support-form textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.65rem 0.8rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(10, 15, 13, 0.9);
-  color: inherit;
-  font: inherit;
-}
-
-#lobby-support-form input:focus,
-#lobby-support-form textarea:focus {
-  outline: 2px solid rgba(246, 200, 95, 0.65);
-  outline-offset: 1px;
-}
-
-#lobby-support-form textarea {
-  resize: vertical;
-  min-height: 4.5rem;
-}
-
-#ticket-submit {
-  justify-self: start;
-}
-
-#ticket-status {
-  margin: 0;
-  font-size: 0.9rem;
-}
-#lobby-event-feed {
-  margin: 0.75rem 0;
-  padding: 0.65rem 0.9rem;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(16, 20, 32, 0.78);
-  backdrop-filter: blur(8px);
-}
-
-#lobby-event-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.lobby-feed-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  line-height: 1.35;
-  color: #f3f6ff;
-}
-
-.lobby-feed-item[data-severity="critical"] .lobby-feed-type {
-  background: rgba(239, 68, 68, 0.25);
-  border-color: rgba(248, 113, 113, 0.6);
-  color: #fecaca;
-}
-
-.lobby-feed-type {
-  flex-shrink: 0;
-  padding: 0.12rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  background: rgba(250, 204, 21, 0.18);
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  color: #fde68a;
 }
