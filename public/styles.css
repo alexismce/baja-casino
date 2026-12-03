@@ -701,13 +701,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .fortune-art { background: radial-gradient(ellipse at 50% 38%, #8b6936, #271d12 65%, #110e0a); }
 .fortune-preview-wheel { position: absolute; top: 24px; left: calc(50% - 65px); width: 130px; height: 130px; border: 6px solid #e6c77e; border-radius: 50%; background: repeating-conic-gradient(#9d773e 0deg 30deg, #4a3219 30deg 60deg); box-shadow: 0 0 0 4px #47351d, 0 8px 26px #0009; }
 .classic-reels-link { display: inline-block; margin-top: 10px; color: var(--color-brass-bright); font-size: 11px; }
-.card-art { background: radial-gradient(ellipse at 50% 40%, #41875d 0, #1e553d 40%, #14251e 100%); }
-.card-art::before { background: radial-gradient(ellipse at 50% 48%, #b5d87730, transparent 48%), repeating-radial-gradient(ellipse at 50% 55%, transparent 0 17px, #d6c77e17 18px 19px, transparent 20px 34px); }
+.card-art { background: radial-gradient(ellipse at 50% 40%, #2c6d4f 0, #163e2e 42%, #0e211a 100%); }
+.card-art::before { background: radial-gradient(ellipse at 50% 48%, #f3d99634, transparent 46%), repeating-radial-gradient(ellipse at 50% 55%, transparent 0 17px, #d8b66d1c 18px 19px, transparent 20px 34px); }
 .roulette-art { background: radial-gradient(ellipse at 50% 38%, #d18c46 0, #793c37 36%, #271b24 100%); }
 .roulette-art::before { background: radial-gradient(ellipse at center, #eac57829 0 23%, transparent 24%), repeating-conic-gradient(from 6deg at 50% 45%, #e6c77e18 0 5deg, transparent 5deg 15deg); }
 .roulette-wheel { z-index: 0; transform: translateY(-22px) rotate(-18deg); }
-.poker-art { background: radial-gradient(ellipse at 50% 38%, #6351a1 0, #382a68 43%, #19182d 100%); }
-.poker-art::before { background: radial-gradient(ellipse at 50% 42%, #d4a9ff30, transparent 49%), repeating-linear-gradient(135deg, transparent 0 18px, #fff1 19px 20px, transparent 21px 38px); }
+.poker-art { background: radial-gradient(ellipse at 50% 38%, #2b6e68 0, #194545 43%, #102126 100%); }
+.poker-art::before { background: radial-gradient(ellipse at 50% 42%, #f3d9962e, transparent 48%), repeating-linear-gradient(135deg, transparent 0 18px, #d8b66d14 19px 20px, transparent 21px 38px); }
 .coin-art { background: radial-gradient(ellipse at 50% 40%, #c28938 0, #75512a 37%, #242019 100%); }
 .coin-art::before { background: radial-gradient(ellipse at center, #ffe49740, transparent 43%), repeating-radial-gradient(circle at 50% 48%, transparent 0 24px, #ffe49718 25px 26px, transparent 27px 43px); }
 .dice-art { background: radial-gradient(ellipse at 50% 38%, #308f83 0, #1d5d5a 40%, #14252d 100%); }
@@ -968,13 +968,11 @@ body.auth-loading #wallet-sign-in {
 .demo-credentials button { min-height: 34px; margin-top: 4px; font-size: 12px; }
 .demo-credentials small { font-size: 10px; line-height: 1.4; }
 
-/* Final visual polish: depth comes from lighting and spacing, not extra chrome. */
-@supports (backdrop-filter: blur(1px)) {
-  .topbar,
-  .balance-card,
-  .demo-note {
-    backdrop-filter: blur(14px) saturate(115%);
-  }
+/* Final visual polish: depth comes from crisp lighting and spacing, without surface blur. */
+.topbar,
+.balance-card,
+.demo-note {
+  background-color: rgb(16 26 22 / 92%);
 }
 
 .premium-theme .hero {

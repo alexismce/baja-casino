@@ -14,6 +14,7 @@
   --color-divider: #514430;
   --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-heading: Georgia, "Times New Roman", serif;
+  --font-display: var(--font-heading);
   --radius-sm: 8px;
   --radius-md: 12px;
   --spacing-base: 8px;
@@ -252,8 +253,8 @@ body {
   width: 48vw;
   height: 48vw;
   border-radius: 50%;
-  opacity: .16;
-  filter: blur(85px);
+  opacity: .11;
+  filter: blur(56px);
 }
 .aurora-one { top: -24vw; left: -14vw; background: #52dfc5; }
 .aurora-two { right: -18vw; bottom: -28vw; background: #e14ba9; }
@@ -262,9 +263,8 @@ body {
   top: -20vh;
   width: 18vw;
   height: 130vh;
-  opacity: .06;
-  background: linear-gradient(90deg, transparent, #fff3bd, transparent);
-  filter: blur(12px);
+  opacity: .045;
+  background: linear-gradient(90deg, transparent, rgb(255 243 189 / 60%), transparent);
   transform: rotate(18deg);
 }
 .light-beam-one { left: 18%; }
@@ -293,7 +293,6 @@ body {
   box-shadow: 0 22px 70px #0007, inset 0 1px #ffffff0b;
 }
 .game-card {
-  transform-style: preserve-3d;
   z-index: 1;
 }
 .game-card::after {
@@ -690,34 +689,51 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     box-shadow: 0 24px 70px #0006, inset 0 1px #ffffff0b;
   }
 
-  .back-link { margin-bottom: 20px; }
+  .back-link,
+  .eyebrow,
+  h1,
+  .subtitle,
+  .balance-box,
+  .experience-toolbar,
+  .experience-panel,
+  .slot-options {
+    width: min(100%, 850px);
+    margin-right: auto;
+    margin-left: auto;
+  }
+  .back-link { margin-bottom: 18px; }
   .eyebrow { justify-content: flex-start; }
-  h1 { margin-top: 12px; font-size: clamp(38px, 5vw, 54px); }
-  .subtitle { margin-bottom: 20px; }
+  h1 { margin-top: 10px; font-size: clamp(36px, 4.6vw, 50px); }
+  .subtitle { margin-bottom: 18px; }
   .balance-box { max-width: 850px; }
   .game-tabs {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
-    margin: 20px auto 0;
+    margin: 18px auto 0;
     max-width: 850px;
   }
   .game-tab { min-height: 46px; border-radius: 9px; font-size: 14px; }
   .game-container {
-    width: min(100%, 850px);
-    margin: 20px auto 14px;
+    width: min(100%, 440px);
+    margin: 18px auto 14px;
     border-color: var(--color-brass);
     border-radius: 16px;
     background: var(--color-felt);
     box-shadow: 0 16px 38px #0004, inset 0 1px #ffffff0a;
   }
+  .game-container.wide-mode,
+  .game-container.slot-mode {
+    width: min(100%, 760px);
+  }
   .game-container canvas {
     width: 100% !important;
-    max-width: 560px;
+    max-width: 440px;
     margin: 0 auto;
     border-radius: 14px;
     height: auto !important;
     aspect-ratio: 360 / 440;
   }
+  .game-container.wide-mode canvas,
   .game-container.slot-mode canvas {
     max-width: 760px;
     aspect-ratio: 720 / 440;
@@ -942,9 +958,8 @@ body {
     100% { opacity: 0; transform: translate3d(var(--particle-drift), 105vh, 0) rotate(620deg); }
   }
   @keyframes bonus-page-impact {
-    0%, 100% { transform: perspective(1200px) translateZ(0); filter: brightness(1); }
-    28% { transform: perspective(1200px) translateZ(18px) scale(1.006); filter: brightness(1.14); }
-    55% { transform: perspective(1200px) translateZ(4px) rotateX(.3deg); }
+    0%, 100% { transform: scale(1); }
+    28% { transform: scale(1.004); }
   }
 }
 
@@ -1417,26 +1432,31 @@ h1 { font-weight: 750; letter-spacing: -.045em; }
     border-radius: 0;
     box-shadow: none;
   }
+  .game-room .game-container.wide-mode,
   .game-room .game-container.slot-mode {
     aspect-ratio: 720 / 440;
     border-radius: 0;
   }
-  .game-room .game-container:not(.slot-mode) {
-    aspect-ratio: 360 / 440;
+  .game-room .game-container:not(.wide-mode):not(.slot-mode) {
+    display: grid;
+    place-items: center;
+    padding: 4px 0;
   }
-  .game-room .game-container canvas {
+  .game-room .game-container.wide-mode canvas,
+  .game-room .game-container.slot-mode canvas {
     position: absolute;
     inset: 0;
-    height: 100% !important;
-  }
-  .game-room .game-container.slot-mode canvas {
     width: 100% !important;
     max-width: none !important;
+    height: 100% !important;
     aspect-ratio: 720 / 440;
   }
-  .game-room .game-container:not(.slot-mode) canvas {
+  .game-room .game-container:not(.wide-mode):not(.slot-mode) canvas {
+    position: static;
     width: min(100%, 390px) !important;
     max-width: 390px;
+    height: auto !important;
+    aspect-ratio: 360 / 440;
   }
   .game-room .bonus-display { order: 21; margin: 8px 0 0; }
   .game-room .slot-3d-status { order: 21; margin: 6px 0 0; }
@@ -1456,9 +1476,8 @@ h1 { font-weight: 750; letter-spacing: -.045em; }
     margin: 0;
     padding: 8px;
     border-radius: 14px;
-    background: linear-gradient(135deg, #1c3540f2, #111929f5);
+    background: linear-gradient(135deg, #162a33, #0f1624);
     box-shadow: 0 12px 36px #000b, inset 0 1px #ffffff18;
-    backdrop-filter: blur(14px);
   }
   .game-room .slot-deck-button,
   .game-room .slot-spin-button { min-height: 64px; }
@@ -1555,6 +1574,7 @@ h1 { font-weight: 750; letter-spacing: -.045em; }
   }
   .game-room .game-tab { min-width: 0; min-height: 38px; padding: 2px; font-size: 10px; }
   .game-room .game-container,
+  .game-room .game-container.wide-mode,
   .game-room .game-container.slot-mode {
     grid-column: 1;
     grid-row: 1 / 5;
@@ -1565,7 +1585,7 @@ h1 { font-weight: 750; letter-spacing: -.045em; }
     border-radius: 14px;
     aspect-ratio: 720 / 440;
   }
-  .game-room .game-container:not(.slot-mode) {
+  .game-room .game-container:not(.wide-mode):not(.slot-mode) {
     justify-self: center;
     width: min(100%, 280px);
     aspect-ratio: 360 / 440;
@@ -1638,14 +1658,13 @@ body.game-fullscreen .game-container { margin-top: 6px; }
   }
 }
 
-/* Final visual consolidation: glass depth, restrained glow, and clear status feedback. */
-@supports (backdrop-filter: blur(1px)) {
-  .game-room .balance-box,
-  .game-room .experience-panel,
-  .game-room .slot-options,
-  .game-room .session-insights {
-    backdrop-filter: blur(16px) saturate(118%);
-  }
+/* Final visual consolidation: crisp surfaces, restrained glow, and clear status feedback. */
+.game-container.adventure-table {
+  border-color: rgb(216 182 109 / 52%);
+  background: #0b2119;
+  box-shadow:
+    0 22px 48px rgb(0 0 0 / 50%),
+    inset 0 0 32px rgb(216 182 109 / 8%);
 }
 
 .game-room .game-card {
