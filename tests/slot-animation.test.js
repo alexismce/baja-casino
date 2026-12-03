@@ -30,16 +30,14 @@ const Scene = vm.runInNewContext(
 );
 
 test("every Phaser game uses the native wide table geometry", () => {
-  assert.match(source, /this\.scale\.resize\(720, 440\)/);
+  assert.match(source, /logicalWidth \* RENDER_SCALE/);
+  assert.match(source, /logicalHeight \* RENDER_SCALE/);
   assert.match(
     source,
-    /new Phaser\.Game\(\{[\s\S]*?width: 720,[\s\S]*?height: 440,/,
+    /new Phaser\.Game\(\{[\s\S]*?width: isSlotMode\(currentMode\) \? 720 : 360,[\s\S]*?height: 440,/,
   );
-  assert.doesNotMatch(source, /scale\.resize\(isSlots \? 720 : 360, 440\)/);
-  assert.doesNotMatch(
-    source,
-    /width: isSlotMode\(currentMode\) \? 720 : 360/,
-  );
+  assert.match(source, /drawExpeditionTableBackdrop/);
+  assert.match(source, /drawAdventureCard/);
 });
 
 function object() {

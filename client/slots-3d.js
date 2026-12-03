@@ -50,7 +50,9 @@
           stencil: false,
           powerPreference: this.lowPower ? "low-power" : "high-performance",
         });
-        this.engine.setHardwareScalingLevel(this.lowPower ? 1.35 : 1);
+        this.engine.setHardwareScalingLevel(
+          this.lowPower ? 1 : 1 / Math.min(window.devicePixelRatio || 1, 2),
+        );
         this.scene = new B.Scene(this.engine);
         this.scene.clearColor = new B.Color4(0, 0, 0, 0);
         this.camera = new B.ArcRotateCamera(
@@ -93,9 +95,9 @@
         rim.intensity = 40;
         rim.range = 12;
         this.glow = B.GlowLayer
-          ? new B.GlowLayer("neon-glow", this.scene, { blurKernelSize: 20 })
+          ? new B.GlowLayer("neon-glow", this.scene, { blurKernelSize: 12 })
           : undefined;
-        if (this.glow) this.glow.intensity = 0.48;
+        if (this.glow) this.glow.intensity = 0.35;
         if (B.DefaultRenderingPipeline) {
           this.pipeline = new B.DefaultRenderingPipeline(
             "lucky-lounge-pipeline",
@@ -107,9 +109,9 @@
           this.pipeline.fxaaEnabled = !this.lowPower;
           this.pipeline.samples = this.lowPower ? 1 : 2;
           this.pipeline.bloomEnabled = !reducedMotion && effectScale > 0.15;
-          this.pipeline.bloomThreshold = 0.72;
-          this.pipeline.bloomKernel = this.lowPower ? 16 : 32;
-          this.pipeline.bloomWeight = this.lowPower ? 0.16 : 0.25;
+          this.pipeline.bloomThreshold = 0.78;
+          this.pipeline.bloomKernel = this.lowPower ? 12 : 20;
+          this.pipeline.bloomWeight = this.lowPower ? 0.1 : 0.16;
           this.pipeline.bloomScale = 0.45;
         }
 
