@@ -912,6 +912,158 @@ dialog { max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: 18px;
 .auth-field, .checkbox-field { font-size: 13px; }
 .auth-field input { min-height: 44px; font-size: 16px; }
 
+body[data-theme="neon"] {
+  --color-page-bg: #101914;
+  --color-surface: #17231d;
+  --color-surface-raised: #1c2b23;
+  --color-felt: #173b30;
+  --color-brass: #e6c77e;
+  --color-brass-bright: #f3d996;
+  --color-ruby: #b9565d;
+}
+body[data-theme="cyber"] {
+  --color-page-bg: #050817;
+  --color-surface: #11162d;
+  --color-surface-raised: #1c2141;
+  --color-felt: #0f3745;
+  --color-brass: #6fffe9;
+  --color-brass-bright: #d6fff9;
+  --color-ruby: #ff4fa7;
+}
+body[data-theme="classic"] {
+  --color-page-bg: #120d09;
+  --color-surface: #24170f;
+  --color-surface-raised: #392719;
+  --color-felt: #21462f;
+  --color-brass: #dfb557;
+  --color-brass-bright: #ffe09a;
+  --color-ruby: #8d2533;
+}
+
+.lobby-theme-control,
+.hero-volume-control,
+.music-track-control {
+  min-height: 40px;
+}
+.lobby-theme-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.lobby-theme-control select {
+  min-height: 40px;
+  max-width: 150px;
+  padding: 7px 32px 7px 10px;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+  color: var(--color-cream);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.rocket-showcase {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  perspective: 800px;
+}
+.rocket-showcase .orbit {
+  z-index: 0;
+}
+.rocket {
+  position: relative;
+  z-index: 2;
+  width: 82px;
+  height: 176px;
+  margin-bottom: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 2px solid #ffffffa8;
+  border-radius: 48% 48% 18px 18px;
+  box-shadow: 0 18px 32px #0007, inset 14px 0 18px #ffffff24, inset -12px 0 18px #0003;
+  transform-origin: 50% 90%;
+  animation: rocket-hover 3.4s ease-in-out infinite;
+}
+.rocket::before {
+  position: absolute;
+  top: -35px;
+  width: 58px;
+  height: 58px;
+  content: "";
+  background: inherit;
+  border: 2px solid #ffffffa8;
+  border-bottom: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.rocket::after {
+  position: absolute;
+  bottom: -26px;
+  width: 36px;
+  height: 42px;
+  content: "";
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 10%, #fff 0 10%, #ffd166 20%, #ef6c45 48%, transparent 72%);
+  filter: blur(.2px);
+  animation: rocket-flame .35s ease-in-out infinite alternate;
+}
+.rocket-green { background: linear-gradient(145deg, #73efba, #14966c 68%, #075943); transform: rotate(-7deg); }
+.rocket-rose { height: 205px; margin-bottom: 32px; background: linear-gradient(145deg, #ff9faf, #e34866 68%, #7d1837); animation-delay: -.8s; }
+.rocket-blue { background: linear-gradient(145deg, #9ae7ff, #289bd0 68%, #175180); transform: rotate(7deg); animation-delay: -1.6s; }
+.rocket-face {
+  position: absolute;
+  z-index: 3;
+  top: 32px;
+  color: #101914;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+.rocket-window {
+  position: absolute;
+  z-index: 3;
+  top: 64px;
+  width: 45px;
+  height: 45px;
+  border: 5px solid #dff8f3;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #fefefe 0 8%, #69d6dd 12%, #1b6074 58%, #09233a 100%);
+  box-shadow: 0 0 12px #dff8f366;
+}
+.rocket strong {
+  position: absolute;
+  bottom: 20px;
+  color: #fff;
+  font-size: 9px;
+  letter-spacing: 1.4px;
+  text-shadow: 0 1px 4px #000;
+}
+@keyframes rocket-hover {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -8px; }
+}
+@keyframes rocket-flame {
+  from { scale: .88 1; opacity: .75; }
+  to { scale: 1.08 1.28; opacity: 1; }
+}
+
+body[data-theme="cyber"] .hero {
+  background: linear-gradient(110deg, #111748 0%, #0d2c3d 58%, #09101f 100%);
+}
+body[data-theme="classic"] .hero {
+  background: linear-gradient(110deg, #51351d 0%, #2d2015 58%, #16100d 100%);
+}
+body[data-theme="cyber"] .rocket-showcase {
+  filter: saturate(1.2) hue-rotate(8deg);
+}
+body[data-theme="classic"] .rocket-showcase {
+  filter: sepia(.3) saturate(.85);
+}
+
 @media (max-width: 1000px) {
   .hero-copy { max-width: 100%; }
   .hero-art { display: none; }

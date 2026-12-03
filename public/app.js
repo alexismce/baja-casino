@@ -80,6 +80,26 @@ try {
 }
 soundVolume.value = String(Math.round(soundVolumeLevel * 100));
 soundVolumeValue.value = `${soundVolume.value}%`;
+const lobbyTheme = document.querySelector("#lobby-theme");
+let selectedLobbyTheme = "neon";
+try {
+  selectedLobbyTheme = window.localStorage.getItem("lucky-lounge-theme") ?? "neon";
+} catch (error) {
+  console.warn("Could not read the saved lobby theme:", error);
+}
+if ([...lobbyTheme.options].some((option) => option.value === selectedLobbyTheme)) {
+  lobbyTheme.value = selectedLobbyTheme;
+}
+document.body.dataset.theme = lobbyTheme.value;
+lobbyTheme.addEventListener("change", () => {
+  document.body.dataset.theme = lobbyTheme.value;
+  try {
+    window.localStorage.setItem("lucky-lounge-theme", lobbyTheme.value);
+  } catch (error) {
+    console.warn("Could not save the lobby theme:", error);
+  }
+  playInterfaceCue();
+});
 const connectionStatus = document.querySelector("#connection-status");
 const connectionDot = document.querySelector("#connection-dot");
 const socket = window.io({ autoConnect: false, transports: ["websocket", "polling"] });

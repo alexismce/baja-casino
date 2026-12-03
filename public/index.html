@@ -55,6 +55,13 @@
               <a class="hero-button arcade-style" href="#games">Explore games <span>↓</span></a>
               <button id="hero-signup" class="hero-link" type="button">Save your progress <span>→</span></button>
               <button id="sound-toggle" class="hero-link" type="button" aria-label="Disable interface sounds and lounge music" title="Disables synthesized interface sounds and lounge music" aria-pressed="true">Sound: on</button>
+              <label class="lobby-theme-control" for="lobby-theme">Lobby
+                <select id="lobby-theme" aria-label="Choose lobby theme">
+                  <option value="neon">Neon Lounge</option>
+                  <option value="cyber">Cyber Vault</option>
+                  <option value="classic">Classic Brass</option>
+                </select>
+              </label>
               <label class="hero-volume-control" for="sound-volume">Volume <output id="sound-volume-value" for="sound-volume">70%</output>
                 <input id="sound-volume" type="range" min="0" max="100" step="5" value="70" aria-label="Interface sound and music volume">
               </label>
@@ -63,10 +70,12 @@
               </label>
             </div>
           </div>
-          <div class="hero-art" aria-hidden="true">
+          <div class="hero-art rocket-showcase" aria-hidden="true">
             <div class="orbit orbit-one"></div>
             <div class="orbit orbit-two"></div>
-            <div class="hero-chip">♠</div>
+            <div class="rocket rocket-green"><span class="rocket-face">•ᴗ•</span><span class="rocket-window"></span><strong>PLUME</strong></div>
+            <div class="rocket rocket-rose"><span class="rocket-face">&gt;ᴗ&lt;</span><span class="rocket-window"></span><strong>BLAST</strong></div>
+            <div class="rocket rocket-blue"><span class="rocket-face">◕‿◕</span><span class="rocket-window"></span><strong>SPARK</strong></div>
             <span class="spark spark-one">✦</span><span class="spark spark-two">✧</span>
           </div>
         </section>
