@@ -1,7 +1,9 @@
 import { getSecureRandomNumber } from "./rng/fairness.js";
 import { spinFortuneReels, spinReels } from "./rng/slots.js";
 
-const ROULETTE_RED_NUMBERS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+const ROULETTE_RED_NUMBERS = new Set([
+  1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
+]);
 
 function cardValue(rank) {
   if (rank === "A") return 11;
@@ -33,9 +35,16 @@ function playRoulette(randomInt, bet, choice) {
     payout: won ? bet * 36 : 0,
     result: {
       number,
-      color: number === 0 ? "green" : ROULETTE_RED_NUMBERS.has(number) ? "red" : "black",
+      color:
+        number === 0
+          ? "green"
+          : ROULETTE_RED_NUMBERS.has(number)
+            ? "red"
+            : "black",
       choice,
-      message: won ? `Exact hit! Number ${number} pays 35:1.` : `The ball landed on ${number}.`,
+      message: won
+        ? `Exact hit! Number ${number} pays 35:1.`
+        : `The ball landed on ${number}.`,
     },
   };
 }
@@ -70,7 +79,76 @@ function playDiceRoll(randomInt, bet, choice) {
   };
 }
 
-export function playGame({ game, bet, choice }, randomInt = (max) => getSecureRandomNumber(0, max - 1)) {
+const PLINKO_PAYOUTS = Object.freeze({
+  low: Object.freeze([5, 2, 1.5, 1.2, 1, 0.5, 0.2, 0.5, 1, 1.2, 1.5, 2, 5]),
+  medium: Object.freeze([10, 4, 2, 1.5, 1, 0.5, 0.2, 0.5, 1, 1.5, 2, 4, 10]),
+  high: Object.freeze([50, 10, 5, 2, 1, 0.2, 0.1, 0.2, 1, 2, 5, 10, 50]),
+});
+
+function playPlinko(randomInt, bet, choice) {
+  const risk = typeof choice === "string" ? choice : choice?.risk;
+  if (!PLINKO_PAYOUTS[risk])
+    throw new RangeError("Choose low, medium, or high risk.");
+  if (!Number.isSafeInteger(bet) || bet < 1 || bet > 100) {
+    throw new RangeError("Bet must be a whole number from 1 to 100 credits.");
+  }
+
+  const path = Array.from({ length: 12 }, () =>
+    randomInt(2) === 0 ? "left" : "right",
+  );
+  const finalBin = path.reduce(
+    (position, direction) => position + (direction === "right" ? 1 : 0),
+    0,
+  );
+  const multiplier = PLINKO_PAYOUTS[risk][finalBin];
+  const payout = Math.round(bet * multiplier * 100) / 100;
+
+  return {
+    payout,
+    result: {
+      path,
+      finalBin,
+      risk,
+      multiplier,
+      payout,
+      net: Math.round((payout - bet) * 100) / 100,
+      message: `The ball landed in bin ${finalBin + 1} and paid ${multiplier}×.`,
+    },
+  };
+}
+
+function playCrash(randomInt, bet, choice) {
+  const targetBps = typeof choice === "number" ? choice : choice?.targetBps;
+  if (!Number.isSafeInteger(targetBps) || targetBps < 100 || targetBps > 1000) {
+    throw new RangeError("Crash target must be from 100 to 1000 basis points.");
+  }
+  if (!Number.isSafeInteger(bet) || bet < 1 || bet > 100) {
+    throw new RangeError("Bet must be a whole number from 1 to 100 credits.");
+  }
+
+  const crashPointBps = randomInt(991) + 100;
+  const won = targetBps <= crashPointBps;
+  const payout = won ? Math.round(bet * targetBps) / 100 : 0;
+
+  return {
+    payout,
+    result: {
+      targetBps,
+      crashPointBps,
+      won,
+      payout,
+      net: payout - bet,
+      message: won
+        ? `Cashed out at ${(targetBps / 100).toFixed(2)}× before the ${(crashPointBps / 100).toFixed(2)}× crash.`
+        : `The round crashed at ${(crashPointBps / 100).toFixed(2)}× before your ${(targetBps / 100).toFixed(2)}× target.`,
+    },
+  };
+}
+
+export function playGame(
+  { game, bet, choice },
+  randomInt = (max) => getSecureRandomNumber(0, max - 1),
+) {
   switch (game) {
     case "slots":
       return playSlots(randomInt, bet);
@@ -82,6 +160,10 @@ export function playGame({ game, bet, choice }, randomInt = (max) => getSecureRa
       return playCoinFlip(randomInt, bet, choice);
     case "dice":
       return playDiceRoll(randomInt, bet, choice);
+    case "plinko":
+      return playPlinko(randomInt, bet, choice);
+    case "crash":
+      return playCrash(randomInt, bet, choice);
     default:
       throw new Error("Unsupported game.");
   }

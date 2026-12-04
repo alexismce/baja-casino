@@ -6,3 +6,5 @@ node_modules/
 data/*.db*
 .vscode/
 installer/bin/
+
+code-audit-report.json

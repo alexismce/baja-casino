@@ -26,18 +26,23 @@ const connectionDot = document.querySelector("#connection-dot");
 const slotsTab = document.querySelector("#slots-tab");
 const slotOptions = document.querySelector("#slot-options");
 const slotStyle = document.querySelector("#slot-style");
-const slotWheel = document.querySelector("#slot-wheel");
 const blackjackTab = document.querySelector("#blackjack-tab");
 const rouletteTab = document.querySelector("#roulette-tab");
 const pokerTab = document.querySelector("#poker-tab");
 const diceTab = document.querySelector("#dice-tab");
 const coinTab = document.querySelector("#coin-tab");
+const crashTab = document.querySelector("#crash-tab");
+const plinkoTab = document.querySelector("#plinko-tab");
+const plinkoRisk = document.querySelector("#plinko-risk");
+const crashTarget = document.querySelector("#crash-target");
 const rouletteNumber = document.querySelector("#roulette-number");
 const rouletteNumberLabel = document.querySelector("#roulette-number-control");
 const diceNumber = document.querySelector("#dice-number");
 const diceNumberLabel = document.querySelector("#dice-number-control");
 const coinChoice = document.querySelector("#coin-choice");
 const coinChoiceLabel = document.querySelector("#coin-choice-control");
+const plinkoRiskLabel = document.querySelector("#plinko-risk-control");
+const crashTargetLabel = document.querySelector("#crash-target-control");
 const soundToggle = document.querySelector("#sound-toggle");
 const bonusVoiceToggle = document.querySelector("#bonus-voice-toggle");
 const bonusVoiceStatus = document.querySelector("#bonus-voice-status");
@@ -134,8 +139,8 @@ function maybeFinishAppLoading() {
   window.setTimeout(() => {
     appLoader.classList.add("is-ready");
     document.body.classList.add("app-ready");
-    window.setTimeout(() => appLoader.remove(), 650);
-  }, 260);
+    window.setTimeout(() => appLoader.remove(), 470);
+  }, 60);
 }
 
 function failAppLoading(error) {
@@ -159,6 +164,8 @@ const GAME_MODES = [
   "poker",
   "dice",
   "coin",
+  "crash",
+  "plinko",
 ];
 const isSlotMode = (mode) =>
   ["slots", "mechanical-slots", "slots-3d"].includes(mode);
@@ -166,9 +173,7 @@ const isWideTableMode = (mode) =>
   isSlotMode(mode) || mode === "blackjack" || mode === "poker";
 const requestedParams = new URLSearchParams(window.location.search);
 const requestedMode = requestedParams.get("game");
-let slotWheelEnabled =
-  requestedMode === "fortune-slots" ||
-  (isSlotMode(requestedMode) && requestedParams.get("wheel") === "1");
+// Fortune Wheel is server-authoritative; no client-side enablement.
 if (GAME_MODES.includes(requestedMode)) currentMode = requestedMode;
 let lastSlotMode = isSlotMode(currentMode) ? currentMode : "slots";
 const gameTabs = [
@@ -178,6 +183,8 @@ const gameTabs = [
   pokerTab,
   diceTab,
   coinTab,
+  crashTab,
+  plinkoTab,
 ];
 const gameCard = document.querySelector(".game-card");
 
@@ -188,6 +195,16 @@ const ROULETTE_SEQUENCE = [
 const ROULETTE_RED = new Set([
   1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
 ]);
+const PLINKO_MULTIPLIERS = Object.freeze({
+  low: Object.freeze([5, 2, 1.5, 1.2, 1, 0.5, 0.2, 0.5, 1, 1.2, 1.5, 2, 5]),
+  medium: Object.freeze([10, 4, 2, 1.5, 1, 0.5, 0.2, 0.5, 1, 1.5, 2, 4, 10]),
+  high: Object.freeze([50, 10, 5, 2, 1, 0.2, 0.1, 0.2, 1, 2, 5, 10, 50]),
+});
+const PLINKO_PEG_ROWS = 12;
+const PLINKO_PEG_SPACING = 20;
+const PLINKO_ROW_GAP = 15;
+const PLINKO_START_Y = 80;
+const PLINKO_BIN_Y = 282;
 const REDUCE_MOTION = window.matchMedia(
   "(prefers-reduced-motion: reduce)",
 ).matches;
@@ -1330,6 +1347,8 @@ function syncGameModeUI(mode) {
     poker: pokerTab,
     dice: diceTab,
     coin: coinTab,
+    crash: crashTab,
+    plinko: plinkoTab,
   };
   gameTabs.forEach((tab) => {
     const active = tab === tabsByMode[mode];
@@ -1347,6 +1366,8 @@ function syncGameModeUI(mode) {
       poker: "Video Poker draw table",
       dice: "Dice Roll table",
       coin: "Coin Toss table",
+      crash: "Crash curve table",
+      plinko: "Plinko peg table",
     }[mode],
   );
   rouletteNumber.hidden = mode !== "roulette";
@@ -1354,6 +1375,10 @@ function syncGameModeUI(mode) {
   diceNumber.hidden = mode !== "dice";
   diceNumberLabel.hidden = mode !== "dice";
   coinChoice.hidden = mode !== "coin";
+  plinkoRisk.hidden = mode !== "plinko";
+  plinkoRiskLabel.hidden = mode !== "plinko";
+  crashTarget.hidden = mode !== "crash";
+  crashTargetLabel.hidden = mode !== "crash";
   coinChoiceLabel.hidden = mode !== "coin";
   slotButtonPanel.hidden = !isSlotMode(mode);
   slotOptions.hidden = !isSlotMode(mode);
@@ -1363,38 +1388,22 @@ function syncGameModeUI(mode) {
   const slotGallery = document.querySelector("#slot-gallery");
   if (slotGallery) {
     slotGallery.hidden = !isSlotMode(mode);
-    slotGallery.querySelectorAll("[data-slot-mode]").forEach((card) => {
-      const active =
-        card.dataset.slotMode === mode &&
-        (card.dataset.slotWheel === "true") === slotWheelEnabled;
+    slotGallery.querySelectorAll("[data-game]").forEach((card) => {
+      const active = card.dataset.game === mode;
       card.classList.toggle("active", active);
       card.setAttribute("aria-pressed", String(active));
     });
   }
   gameMarquee.hidden = !isSlotMode(mode);
-  if (isSlotMode(mode)) {
-    slotStyle.value = mode;
-    slotStyle.setAttribute(
-      "aria-label",
-      `Automatic reel presentation: ${
-        {
-          slots: "modern reels for line bets from 1 to 3",
-          "mechanical-slots": "classic reels for line bets from 4 to 7",
-          "slots-3d": "3D WebGL reels for line bets from 8 to 10",
-        }[mode]
-      }`,
-    );
-  }
-  slotWheel.checked = slotWheelEnabled;
   spinButton.hidden = isSlotMode(mode);
   slotRulesNote.hidden = !isSlotMode(mode);
-  fortuneRulesNote.hidden = !isSlotMode(mode) || !slotWheelEnabled;
+  fortuneRulesNote.hidden = true;
   mechanicalRulesNote.hidden = mode !== "mechanical-slots";
   slots3dRulesNote.hidden = mode !== "slots-3d";
   slots3dStatus.hidden = mode !== "slots-3d";
   updateBetPresets();
   if (isSlotMode(mode)) {
-    gameAccessibleStatus.textContent = `Lucky Slots: five columns by three rows, ten fixed paylines, and a 3 by 3 row-or-column bonus puzzle. Bet ${betInput.value} credits per line, ${Number(betInput.value) * 10} credits total.`;
+    gameAccessibleStatus.textContent = `Lucky Slots: five columns by three rows, ten fixed paylines. Bet ${betInput.value} credits per line, ${Number(betInput.value) * 10} credits total.`;
   } else {
     gameAccessibleStatus.textContent = "";
   }
@@ -1405,7 +1414,11 @@ function syncGameModeUI(mode) {
         ? "Roll die"
         : mode === "coin"
           ? "Toss coin"
-          : "Spin";
+          : mode === "crash"
+            ? "Cash out"
+            : mode === "plinko"
+              ? "Drop ball"
+              : "Spin";
   resultDisplay.className = "result";
   resultDisplay.textContent = {
     slots: "Choose your line bet with CREDIT or MAX BET, then spin.",
@@ -1418,6 +1431,8 @@ function syncGameModeUI(mode) {
     poker: "Choose your bet, then deal five cards.",
     dice: "Pick a die face, then roll.",
     coin: "Call heads or tails, then toss.",
+    crash: "Choose a cash-out target from 1.00× to 10.00×, then cash out.",
+    plinko: "Choose a risk level, then drop the ball.",
   }[mode];
 }
 
@@ -1749,6 +1764,14 @@ class LoungeScene extends Phaser.Scene {
     backdrop.lineStyle(1, 0xf3d996, 0.12);
     backdrop.strokeRoundedRect(19, 19, 322, 402, 12);
 
+    if (kind === "crash" || kind === "plinko") {
+      backdrop.fillStyle(0x081019, 0.62);
+      backdrop.fillRoundedRect(40, 58, 280, 264, 12);
+      backdrop.lineStyle(1, 0xe6c77e, 0.18);
+      backdrop.strokeRoundedRect(40, 58, 280, 264, 12);
+      return;
+    }
+
     if (kind === "dice" || kind === "coin") {
       backdrop.lineStyle(1, 0xf3d996, 0.12);
       backdrop.strokeEllipse(180, 215, 255, 285);
@@ -1794,6 +1817,12 @@ class LoungeScene extends Phaser.Scene {
     this.diceBounceTween?.stop();
     this.coinTossTween?.stop();
     this.coinTossTimer?.remove();
+    this.crashAnimTween?.stop();
+    this.crashAnimTween = undefined;
+    this.plinkoTween?.stop();
+    this.plinkoTween = undefined;
+    this.plinkoDropTween?.stop();
+    this.plinkoDropTween = undefined;
     this.mode = mode;
     this.drawMode();
   }
@@ -1835,11 +1864,26 @@ class LoungeScene extends Phaser.Scene {
     this.coinShadow = undefined;
     this.lastRouletteTick = undefined;
     this.lastRouletteRotation = undefined;
+    this.crashChartGraphics = undefined;
+    this.crashStatus = undefined;
+    this.crashTargetText = undefined;
+    this.crashMultiplierText = undefined;
+    this.crashAnimTween = undefined;
+    this.crashAnimState = undefined;
+    this.plinkoBall = undefined;
+    this.plinkoStatus = undefined;
+    this.plinkoRiskText = undefined;
+    this.plinkoBinRects = [];
+    this.plinkoBinTexts = [];
+    this.plinkoTween = undefined;
+    this.plinkoDropTween = undefined;
     if (isSlotMode(this.mode)) this.drawSlots();
     else if (this.mode === "blackjack") this.drawBlackjack();
     else if (this.mode === "roulette") this.drawRoulette();
     else if (this.mode === "poker") this.drawVideoPoker();
     else if (this.mode === "dice") this.drawDice();
+    else if (this.mode === "crash") this.drawCrash();
+    else if (this.mode === "plinko") this.drawPlinko();
     else this.drawCoin();
     const isSlots = isSlotMode(this.mode);
     const isWide = isWideTableMode(this.mode);
@@ -2570,6 +2614,444 @@ class LoungeScene extends Phaser.Scene {
           },
         });
       },
+    });
+  }
+
+  drawCrash() {
+    this.drawTableBackdrop("crash");
+    this.addText(180, 28, "CRASH", {
+      color: "#e6c77e",
+      fontSize: "13px",
+      fontStyle: "bold",
+      letterSpacing: 3,
+    }).setOrigin(0.5);
+    this.crashTargetText = this.addText(180, 50, "CASH-OUT TARGET 2.00×", {
+      color: "#a7b3a9",
+      fontSize: "10px",
+      fontStyle: "bold",
+      letterSpacing: 1.2,
+    }).setOrigin(0.5);
+    const frame = this.add.graphics();
+    frame.fillStyle(0x081019, 0.94);
+    frame.fillRoundedRect(44, 66, 272, 224, 12);
+    frame.lineStyle(1, 0xe6c77e, 0.36);
+    frame.strokeRoundedRect(44, 66, 272, 224, 12);
+    for (let i = 0; i <= 4; i += 1) {
+      const y = 72 + i * 54;
+      frame.lineStyle(1, 0xf3d996, 0.08);
+      frame.lineBetween(50, y, 310, y);
+    }
+    for (let i = 0; i <= 4; i += 1) {
+      const x = 50 + i * 65;
+      frame.lineStyle(1, 0xf3d996, 0.06);
+      frame.lineBetween(x, 72, x, 284);
+    }
+    frame.lineStyle(1.5, 0xf3d996, 0.34);
+    frame.lineBetween(50, 284, 310, 284);
+    this.crashChartGraphics = this.add.graphics();
+    this.paintCrashCurve(1, 3, {});
+    this.crashMultiplierText = this.addText(180, 310, "1.00×", {
+      color: "#6fdad4",
+      fontSize: "24px",
+      fontStyle: "bold",
+      letterSpacing: 1,
+    }).setOrigin(0.5);
+    this.crashStatus = this.addText(180, 340, "Pick a target and cash out.", {
+      color: "#a7b3a9",
+      fontSize: "12px",
+      align: "center",
+      wordWrap: { width: 310 },
+    }).setOrigin(0.5);
+    this.addText(
+      180,
+      392,
+      "Cash out at or below the crash point to win target × bet. The crash point lands anywhere from 1.00× to 10.90×.",
+      {
+        color: "#a7b3a9",
+        fontSize: "9px",
+        align: "center",
+        wordWrap: { width: 300 },
+      },
+    ).setOrigin(0.5);
+    this.updateCrashTarget(Number(crashTarget?.value ?? 200));
+  }
+
+  paintCrashCurve(reached, maxMultiplier, { target, crash, won } = {}) {
+    const graphics = this.crashChartGraphics;
+    if (!graphics) return;
+    const left = 50;
+    const right = 310;
+    const top = 72;
+    const bottom = 284;
+    const ceiling = Math.max(1.5, maxMultiplier);
+    const span = ceiling - 1;
+    const yFor = (multiplier) => {
+      const clamped = Math.min(ceiling, Math.max(1, multiplier));
+      return bottom - ((clamped - 1) / span) * (bottom - top);
+    };
+    const limit = Math.min(ceiling, Math.max(1, reached));
+
+    graphics.clear();
+    if (Number.isFinite(target)) {
+      const targetY = yFor(target);
+      graphics.lineStyle(1.5, 0xe6c77e, 0.55);
+      for (let x = left; x < right; x += 14) {
+        graphics.lineBetween(x, targetY, Math.min(x + 7, right), targetY);
+      }
+    }
+
+    const points = [];
+    const steps = 46;
+    for (let index = 0; index <= steps; index += 1) {
+      const t = index / steps;
+      const multiplier = 1 + (limit - 1) * t ** 1.7;
+      points.push({ x: left + t * (right - left), y: yFor(multiplier) });
+    }
+    const tone =
+      won === false ? 0xd1656d : won === true ? 0x7fe0a8 : 0x6fdad4;
+    graphics.fillStyle(tone, 0.18);
+    graphics.beginPath();
+    graphics.moveTo(left, bottom);
+    points.forEach((point) => graphics.lineTo(point.x, point.y));
+    graphics.lineTo(points[points.length - 1].x, bottom);
+    graphics.closePath();
+    graphics.fillPath();
+    graphics.lineStyle(3, tone, 0.95);
+    graphics.beginPath();
+    graphics.moveTo(points[0].x, points[0].y);
+    points.slice(1).forEach((point) => graphics.lineTo(point.x, point.y));
+    graphics.strokePath();
+    const last = points[points.length - 1];
+    graphics.fillStyle(tone, 1);
+    graphics.fillCircle(last.x, last.y, 4);
+
+    if (Number.isFinite(crash)) {
+      const crashY = yFor(crash);
+      graphics.lineStyle(2, 0xd1656d, 0.85);
+      graphics.lineBetween(left, crashY, right, crashY);
+    }
+  }
+
+  updateCrashTarget(targetBps) {
+    if (this.mode !== "crash") return;
+    const multiplier = Math.max(1, Math.min(10, (Number(targetBps) || 200) / 100));
+    this.crashTargetText?.setText(
+      `CASH-OUT TARGET ${multiplier.toFixed(2)}×`,
+    );
+  }
+
+  startCrash() {
+    this.crashAnimTween?.stop();
+    this.crashAnimTween = undefined;
+    this.updateCrashTarget(Number(crashTarget?.value ?? 200));
+    this.crashStatus?.setText("The server is drawing the Crash curve…");
+    void playCue("spin");
+    if (REDUCE_MOTION || !this.crashChartGraphics) return;
+    this.crashAnimState = { value: 1 };
+    this.crashAnimTween = this.tweens.add({
+      targets: this.crashAnimState,
+      value: 3,
+      duration: 680,
+      ease: "Sine.easeIn",
+      yoyo: true,
+      repeat: -1,
+      onUpdate: () => {
+        const value = this.crashAnimState.value;
+        this.paintCrashCurve(value, 3, {});
+        this.crashMultiplierText
+          ?.setText(`${value.toFixed(2)}×`)
+          .setColor("#6fdad4");
+      },
+    });
+  }
+
+  showCrashResult(result, complete) {
+    this.crashAnimTween?.stop();
+    this.crashAnimTween = undefined;
+    const won = result?.won === true;
+    const targetMultiplier = (Number(result?.targetBps) || 100) / 100;
+    const crashMultiplier = (Number(result?.crashPointBps) || 100) / 100;
+    this.crashTargetText?.setText(
+      `CASH-OUT TARGET ${targetMultiplier.toFixed(2)}×`,
+    );
+    this.crashMultiplierText
+      ?.setText(`${crashMultiplier.toFixed(2)}×`)
+      .setColor(won ? "#7fe0a8" : "#f08a92");
+    const status = won
+      ? `Cashed out at ${targetMultiplier.toFixed(2)}× — the round crashed at ${crashMultiplier.toFixed(2)}×.`
+      : `The round crashed at ${crashMultiplier.toFixed(2)}× before your ${targetMultiplier.toFixed(2)}× target.`;
+    this.crashStatus?.setText(status);
+    gameAccessibleStatus.textContent = status;
+    if (!this.crashChartGraphics) {
+      complete();
+      return;
+    }
+    const ceiling = Math.max(2, targetMultiplier, crashMultiplier) * 1.08;
+    const paintAt = (value) =>
+      this.paintCrashCurve(value, ceiling, {
+        target: targetMultiplier,
+        crash: crashMultiplier,
+        won,
+      });
+    if (REDUCE_MOTION) {
+      paintAt(crashMultiplier);
+      complete();
+      return;
+    }
+    const state = { value: 1 };
+    this.tweens.add({
+      targets: state,
+      value: crashMultiplier,
+      duration: 780,
+      ease: "Quad.easeIn",
+      onUpdate: () => {
+        paintAt(state.value);
+        this.crashMultiplierText?.setText(`${state.value.toFixed(2)}×`);
+      },
+      onComplete: () => {
+        paintAt(crashMultiplier);
+        this.crashMultiplierText
+          ?.setText(`${crashMultiplier.toFixed(2)}×`)
+          .setColor(won ? "#7fe0a8" : "#f08a92");
+        void playCue("clack", { pitch: won ? 1.15 : 0.7 });
+        complete();
+      },
+    });
+  }
+
+  drawPlinko() {
+    this.drawTableBackdrop("plinko");
+    const risk = plinkoRisk?.value ?? "medium";
+    this.addText(180, 26, "PLINKO", {
+      color: "#e6c77e",
+      fontSize: "13px",
+      fontStyle: "bold",
+      letterSpacing: 3,
+    }).setOrigin(0.5);
+    this.plinkoRiskText = this.addText(
+      180,
+      46,
+      `${risk.toUpperCase()} RISK  ·  ${PLINKO_PEG_ROWS} PEG ROWS`,
+      {
+        color: "#a7b3a9",
+        fontSize: "9px",
+        fontStyle: "bold",
+        letterSpacing: 1,
+      },
+    ).setOrigin(0.5);
+    const board = this.add.graphics();
+    board.fillStyle(0x081019, 0.9);
+    board.fillRoundedRect(44, 60, 272, 262, 12);
+    board.lineStyle(1, 0xe6c77e, 0.32);
+    board.strokeRoundedRect(44, 60, 272, 262, 12);
+    for (let row = 0; row < PLINKO_PEG_ROWS; row += 1) {
+      const y = PLINKO_START_Y + row * PLINKO_ROW_GAP;
+      for (let peg = 0; peg <= row; peg += 1) {
+        const x = 180 + (peg - row / 2) * PLINKO_PEG_SPACING;
+        board.fillStyle(0x1d3a33, 1);
+        board.fillCircle(x, y, 3.2);
+        board.fillStyle(0xd8b66d, 0.9);
+        board.fillCircle(x - 0.6, y - 0.6, 1.4);
+      }
+    }
+    this.plinkoBinRects = [];
+    this.plinkoBinTexts = [];
+    this.drawPlinkoBins(risk);
+    this.plinkoBall = this.add
+      .circle(180, 64, 7, 0xf4f1e8)
+      .setStrokeStyle(2, 0xe6c77e, 0.95);
+    this.add.circle(180, 64, 11, 0x6fdad4, 0.18);
+    this.plinkoStatus = this.addText(
+      180,
+      342,
+      "Pick a risk level, then drop the ball.",
+      {
+        color: "#a7b3a9",
+        fontSize: "12px",
+        align: "center",
+        wordWrap: { width: 310 },
+      },
+    ).setOrigin(0.5);
+    this.addText(
+      180,
+      392,
+      "The ball falls through 12 peg rows into one of 13 bins. Edge bins pay the most; centre bins pay the least.",
+      {
+        color: "#a7b3a9",
+        fontSize: "9px",
+        align: "center",
+        wordWrap: { width: 300 },
+      },
+    ).setOrigin(0.5);
+  }
+
+  drawPlinkoBins(risk) {
+    const multipliers =
+      PLINKO_MULTIPLIERS[risk] ?? PLINKO_MULTIPLIERS.medium;
+    this.plinkoBinRects?.forEach((rect) => rect.destroy());
+    this.plinkoBinTexts?.forEach((text) => text.destroy());
+    this.plinkoBinRects = [];
+    this.plinkoBinTexts = [];
+    multipliers.forEach((multiplier, index) => {
+      const x = 180 + (index - 6) * PLINKO_PEG_SPACING;
+      const tone =
+        multiplier >= 5
+          ? 0xe6c77e
+          : multiplier >= 2
+            ? 0x7fe0a8
+            : multiplier >= 1
+              ? 0x6fdad4
+              : 0xd1656d;
+      const rect = this.add
+        .rectangle(x, PLINKO_BIN_Y, PLINKO_PEG_SPACING - 2, 36, 0x0f1c17)
+        .setStrokeStyle(1, tone, 0.65);
+      const text = this.addText(x, PLINKO_BIN_Y, `${multiplier}×`, {
+        color: Phaser.Display.Color.IntegerToColor(tone).rgba,
+        fontSize: "8px",
+        fontStyle: "bold",
+        align: "center",
+      }).setOrigin(0.5);
+      this.plinkoBinRects.push(rect);
+      this.plinkoBinTexts.push(text);
+    });
+  }
+
+  refreshPlinkoRisk(risk) {
+    if (this.mode !== "plinko") return;
+    this.drawPlinkoBins(risk);
+    this.plinkoRiskText?.setText(
+      `${String(risk).toUpperCase()} RISK  ·  ${PLINKO_PEG_ROWS} PEG ROWS`,
+    );
+    this.plinkoStatus?.setText(
+      `${String(risk).toUpperCase()} risk selected. Drop the ball when ready.`,
+    );
+  }
+
+  startPlinko() {
+    this.plinkoTween?.stop();
+    this.plinkoTween = undefined;
+    this.plinkoDropTween?.stop();
+    this.plinkoDropTween = undefined;
+    this.plinkoStatus?.setText("The server is selecting the ball path…");
+    void playCue("clack", { pitch: 0.8 });
+    if (!this.plinkoBall) return;
+    this.plinkoBall.setPosition(180, 64).setAlpha(1).setScale(1);
+    if (REDUCE_MOTION) return;
+    this.plinkoTween = this.tweens.add({
+      targets: this.plinkoBall,
+      y: 96,
+      duration: 460,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+      onUpdate: (tween) => {
+        this.plinkoBall.x =
+          180 + Math.sin(tween.totalProgress * Math.PI * 6) * 5;
+      },
+    });
+  }
+
+  showPlinkoResult(result, complete) {
+    this.plinkoTween?.stop();
+    this.plinkoTween = undefined;
+    this.plinkoDropTween?.stop();
+    this.plinkoDropTween = undefined;
+    const path = Array.isArray(result?.path) ? result.path : [];
+    const multipliers =
+      PLINKO_MULTIPLIERS[result?.risk] ?? PLINKO_MULTIPLIERS.medium;
+    const finalBin = Number.isInteger(result?.finalBin)
+      ? result.finalBin
+      : path.filter((direction) => direction === "right").length;
+    const multiplier = Number.isFinite(result?.multiplier)
+      ? result.multiplier
+      : multipliers[finalBin];
+    const status = `Landed in bin ${finalBin + 1} — ${multiplier}×.`;
+    this.plinkoStatus?.setText(status);
+    gameAccessibleStatus.textContent = status;
+    const landingX = 180 + (finalBin - 6) * PLINKO_PEG_SPACING;
+    if (!this.plinkoBall || path.length === 0) {
+      if (this.plinkoBall) this.plinkoBall.setPosition(landingX, PLINKO_BIN_Y);
+      this.highlightPlinkoBin(finalBin, multiplier);
+      complete();
+      return;
+    }
+
+    const rowCount = path.length;
+    const xAtRow = (row) => {
+      let rights = 0;
+      for (let index = 0; index < row; index += 1) {
+        if (path[index] === "right") rights += 1;
+      }
+      return 180 + (rights - row / 2) * PLINKO_PEG_SPACING;
+    };
+    const paint = (progress) => {
+      const travelled = Math.max(0, Math.min(1, progress)) * rowCount;
+      const row = Math.min(rowCount - 1, Math.floor(travelled));
+      const withinRow = travelled - row;
+      const x = xAtRow(row) + (xAtRow(row + 1) - xAtRow(row)) * withinRow;
+      const y = PLINKO_START_Y + travelled * PLINKO_ROW_GAP;
+      this.plinkoBall.setPosition(x, y);
+      return row;
+    };
+    this.plinkoBall.setPosition(180, PLINKO_START_Y).setAlpha(1).setScale(1);
+    if (REDUCE_MOTION) {
+      this.plinkoBall.setPosition(landingX, PLINKO_BIN_Y);
+      this.highlightPlinkoBin(finalBin, multiplier);
+      void playCue("clack", { pitch: 0.75 });
+      complete();
+      return;
+    }
+
+    const state = { progress: 0 };
+    let lastRow = -1;
+    this.plinkoDropTween = this.tweens.add({
+      targets: state,
+      progress: 1,
+      duration: 900 + rowCount * 35,
+      ease: "Quad.easeIn",
+      onUpdate: () => {
+        const row = paint(state.progress);
+        if (row !== lastRow) {
+          lastRow = row;
+          void playCue("clack", { pitch: 0.9 + row * 0.03 });
+        }
+      },
+      onComplete: () => {
+        this.tweens.add({
+          targets: this.plinkoBall,
+          x: landingX,
+          y: PLINKO_BIN_Y,
+          scale: 1.5,
+          alpha: 0,
+          duration: 280,
+          ease: "Quad.easeOut",
+          onComplete: () => {
+            this.plinkoBall?.setPosition(landingX, PLINKO_BIN_Y);
+            this.highlightPlinkoBin(finalBin, multiplier);
+            void playCue("clack", { pitch: 0.7 });
+            complete();
+          },
+        });
+      },
+    });
+  }
+
+  highlightPlinkoBin(index, multiplier) {
+    const rect = this.plinkoBinRects?.[index];
+    const label = this.plinkoBinTexts?.[index];
+    if (!rect) return;
+    const tone =
+      multiplier >= 2 ? 0x7fe0a8 : multiplier >= 1 ? 0x6fdad4 : 0xd1656d;
+    rect.setFillStyle(tone, 0.35).setStrokeStyle(2, 0xe6c77e, 1);
+    if (REDUCE_MOTION) return;
+    this.tweens.add({
+      targets: [rect, label].filter(Boolean),
+      scaleX: 1.18,
+      scaleY: 1.18,
+      yoyo: true,
+      repeat: 2,
+      duration: 150,
+      ease: "Sine.easeInOut",
     });
   }
 
@@ -3696,9 +4178,6 @@ function setMode(mode) {
 function updateGameUrl() {
   const url = new URL(window.location.href);
   url.searchParams.set("game", isSlotMode(currentMode) ? "slots" : currentMode);
-  if (isSlotMode(currentMode) && slotWheelEnabled)
-    url.searchParams.set("wheel", "1");
-  else url.searchParams.delete("wheel");
   window.history.replaceState(window.history.state, "", url);
 }
 
@@ -3871,7 +4350,7 @@ document.querySelector("#play-form").addEventListener("submit", (event) => {
     resultDisplay.textContent = `The server is spinning 5 reels across 10 paylines. Total wager: ${bet * 10} credits…`;
     loungeScene.startSpin();
     socket.emit("place_bet", {
-      game: slotWheelEnabled ? "fortune-slots" : "slots",
+      game: "slots",
       bet,
       requestId: pendingRequestId,
     });
@@ -3908,16 +4387,34 @@ document.querySelector("#play-form").addEventListener("submit", (event) => {
       choice: coinChoice.value,
       requestId: pendingRequestId,
     });
+  } else if (currentMode === "crash") {
+    resultDisplay.textContent =
+      "The server is generating the Crash multiplier…";
+    loungeScene.startCrash();
+    socket.emit("place_bet", {
+      game: "crash",
+      bet,
+      choice: { targetBps: Number(crashTarget.value) },
+      requestId: pendingRequestId,
+    });
+  } else if (currentMode === "plinko") {
+    resultDisplay.textContent = "The server is selecting the Plinko ball path…";
+    loungeScene.startPlinko();
+    socket.emit("place_bet", {
+      game: "plinko",
+      bet,
+      choice: { risk: plinkoRisk.value },
+      requestId: pendingRequestId,
+    });
   }
 });
 
-document.querySelectorAll("[data-slot-mode]").forEach((card) => {
+document.querySelectorAll("[data-game]").forEach((card) => {
   card.addEventListener("click", () => {
     if (pendingRequestId) return;
-    slotWheelEnabled = card.dataset.slotWheel === "true";
-    slotWheel.checked = slotWheelEnabled;
-    setMode(card.dataset.slotMode);
-    fortuneRulesNote.hidden = !slotWheelEnabled;
+    const gameId = card.dataset.game;
+    if (!GAME_MODES.includes(gameId)) return;
+    setMode(gameId);
   });
 });
 slotsTab.addEventListener("click", () =>
@@ -3928,30 +4425,14 @@ slotsTab.addEventListener("click", () =>
 slotStyle.addEventListener("change", () => {
   slotStyle.value = isSlotMode(currentMode) ? currentMode : lastSlotMode;
 });
-slotWheel.addEventListener("change", () => {
-  if (
-    !isSlotMode(currentMode) ||
-    pendingRequestId ||
-    blackjackActive ||
-    pokerActive
-  ) {
-    slotWheel.checked = slotWheelEnabled;
-    return;
-  }
-  slotWheelEnabled = slotWheel.checked;
-  fortuneRulesNote.hidden = !slotWheelEnabled;
-  resultDisplay.className = "result";
-  resultDisplay.textContent = slotWheelEnabled
-    ? "Fortune Wheel enabled for the next spin. The server selects any wheel award."
-    : "Fortune Wheel disabled. The next spin uses standard Lucky Slots rules.";
-  updateGameUrl();
-  void playCue("ui");
-});
+
 blackjackTab.addEventListener("click", () => setMode("blackjack"));
 rouletteTab.addEventListener("click", () => setMode("roulette"));
 pokerTab.addEventListener("click", () => setMode("poker"));
 diceTab.addEventListener("click", () => setMode("dice"));
 coinTab.addEventListener("click", () => setMode("coin"));
+crashTab.addEventListener("click", () => setMode("crash"));
+plinkoTab.addEventListener("click", () => setMode("plinko"));
 blackjackActionButtons.forEach((button) => {
   button.addEventListener("click", () => {
     void playCue("ui");
@@ -3970,6 +4451,16 @@ pokerCardControls.addEventListener("click", (event) => {
 });
 [rouletteNumber, diceNumber, coinChoice].forEach((control) => {
   control.addEventListener("change", () => void playCue("ui"));
+});
+plinkoRisk.addEventListener("change", () => {
+  void playCue("ui");
+  if (pendingRequestId) return;
+  loungeScene?.refreshPlinkoRisk(plinkoRisk.value);
+});
+crashTarget.addEventListener("change", () => {
+  void playCue("ui");
+  if (pendingRequestId) return;
+  loungeScene?.updateCrashTarget(Number(crashTarget.value));
 });
 soundToggle.addEventListener("click", async () => {
   const sequence = ++soundToggleSequence;
@@ -4091,7 +4582,12 @@ socket.on("spin_result", (response) => {
       resultDisplay.textContent = `${response.result.message} Total wager ${response.bet.toLocaleString()} credits; payout ${response.payout.toLocaleString()} credits.`;
       gameAccessibleStatus.textContent = resultDisplay.textContent;
       if (currentMode === "roulette") loungeScene.celebrateRouletteWin();
-      else if (currentMode === "dice") loungeScene.emitWinEffects();
+      else if (
+        currentMode === "dice" ||
+        currentMode === "crash" ||
+        currentMode === "plinko"
+      )
+        loungeScene.emitWinEffects();
       else if (!isSlotMode(currentMode)) void playCue("win");
     } else if (response.net === 0) {
       resultDisplay.className = "result";
@@ -4125,6 +4621,10 @@ socket.on("spin_result", (response) => {
     loungeScene.showDiceResult(response.result.number, finish);
   } else if (response.game === "coin") {
     loungeScene.showCoinResult(response.result.result, finish);
+  } else if (response.game === "crash") {
+    loungeScene.showCrashResult(response.result, finish);
+  } else if (response.game === "plinko") {
+    loungeScene.showPlinkoResult(response.result, finish);
   } else {
     loungeScene.showResult(response.result, finish, response.net > 0);
   }
@@ -4180,6 +4680,13 @@ socket.on("game_error", ({ requestId, error }) => {
     loungeScene.coinShadow?.setScale(1);
     loungeScene.coinShadow?.setAlpha(0.35);
   }
+  loungeScene?.crashAnimTween?.stop();
+  if (loungeScene) loungeScene.crashAnimTween = undefined;
+  loungeScene?.plinkoTween?.stop();
+  if (loungeScene) loungeScene.plinkoTween = undefined;
+  loungeScene?.plinkoDropTween?.stop();
+  if (loungeScene) loungeScene.plinkoDropTween = undefined;
+  loungeScene?.plinkoBall?.setAlpha(1).setScale(1);
   loungeScene?.slotFrames?.forEach((frame) => {
     loungeScene.tweens.killTweensOf(frame);
     frame.setAlpha(1);

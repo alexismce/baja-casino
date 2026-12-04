@@ -75,7 +75,7 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(landingHtml, /5 × 3 · 10 LINES/);
   assert.match(landingHtml, /id="sound-volume"/);
   assert.match(landingHtml, /id="app-loader"/);
-  assert.match(landingHtml, /casino-entrance\.jpg/);
+  assert.match(landingHtml, /class="hero-art table-preview"/);
   assert.match(landingHtml, /SPLIT &amp; DOUBLE/);
   assert.match(landingHtml, /including the stake/);
   assert.doesNotMatch(
@@ -92,17 +92,21 @@ test("serves the game room and creates a virtual-credit session", async () => {
   ]) {
     assert.match(landingHtml, new RegExp(`href="/client\\?game=${game}"`));
   }
-  assert.match(landingHtml, /06 GAMES OPEN/);
+  assert.match(landingHtml, /09 GAMES OPEN/);
+  assert.match(landingHtml, /href="\/client\?game=crash"/);
+  assert.match(landingHtml, /href="\/client\?game=plinko"/);
+  assert.match(landingHtml, /href="\/lucky-lounge-suite"/);
+  assert.match(landingHtml, /Lucky Lounge Suite/);
   assert.equal(
     (landingHtml.match(/data-game-category="slots"/g) ?? []).length,
-    1,
+    2,
   );
   assert.match(landingHtml, /FIVE-CARD DRAW/);
   assert.match(landingHtml, /id="game-search"/);
   assert.match(landingHtml, /data-game-filter="slots"/);
   assert.match(landingHtml, /data-game-filter="tables"/);
   assert.match(landingHtml, /id="game-empty-state"/);
-  assert.match(landingHtml, /class="art-title">Lucky<br>Slots/);
+  assert.match(landingHtml, /Lucky[\s\S]*Slots/);
   assert.doesNotMatch(landingHtml, /id="game-dialog"/);
   const favicon = await fetch(`${baseUrl}/favicon.svg`);
   assert.equal(favicon.status, 200);
@@ -125,17 +129,16 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(quickClientHtml, /Blackjack/);
   assert.match(quickClientHtml, /Dice Roll/);
   assert.match(quickClientHtml, /id="coin-tab"/);
-  assert.match(quickClientHtml, /id="slot-style"/);
-  assert.match(quickClientHtml, /id="slot-wheel"/);
-  assert.doesNotMatch(quickClientHtml, /id="fortune-slots-tab"/);
-  assert.doesNotMatch(quickClientHtml, /id="slot-theme"/);
   assert.match(quickClientHtml, /id="slot-rules-note"/);
   assert.match(quickClientHtml, /id="bet-summary"/);
   assert.match(quickClientHtml, /id="slot-button-panel"/);
   assert.match(quickClientHtml, /id="slot-boost-status"/);
   assert.match(quickClientHtml, /id="slot-gallery"/);
+  assert.match(quickClientHtml, /data-game="roaring"/);
+  assert.match(quickClientHtml, /data-game="aztec"/);
+  assert.match(quickClientHtml, /data-game="cyber"/);
   assert.equal(
-    (quickClientHtml.match(/data-slot-mode=/g) ?? []).length >= 5,
+    (quickClientHtml.match(/data-game=/g) ?? []).length >= 3,
     true,
   );
   assert.match(quickClientHtml, /id="slot-credit-button"/);
@@ -147,8 +150,8 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(quickClientHtml, /id="sound-volume"/);
   assert.match(quickClientHtml, /id="bonus-voice-toggle"/);
   assert.match(quickClientHtml, /id="bonus-display"/);
-  assert.match(quickClientHtml, /Automatic presentation/);
-  assert.match(quickClientHtml, /3D WebGL reels · 8–10 per line/);
+  assert.match(quickClientHtml, /Three reel styles/);
+  assert.match(quickClientHtml, /8–10 for 3D/);
   assert.match(quickClientHtml, /id="page-celebration"/);
   assert.match(quickClientHtml, /id="experience-panel"/);
   assert.match(quickClientHtml, /id="session-insights-title"/);
@@ -193,7 +196,7 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.doesNotMatch(gameClientCode, /lucky-lounge-slot-theme/);
   assert.match(gameClientCode, /getMasterGainNode/);
   assert.match(gameClientCode, /520 \+ column \* 220/);
-  assert.match(gameClientCode, /data-slot-mode/);
+  assert.match(gameClientCode, /data-game/);
   assert.match(gameClientCode, /reel-tick/);
   assert.match(
     gameClientCode,
@@ -317,6 +320,8 @@ test("serves every registered static route and rejects unknown pages and methods
     ["/admin/", /text\/html/],
     ["/admin.css", /text\/css/],
     ["/admin.js", /javascript/],
+    ["/lucky-lounge-suite", /text\/html/],
+    ["/lucky-lounge-suite.html", /text\/html/],
     ["/client", /text\/html/],
     ["/client/", /text\/html/],
     ["/client/styles.css", /text\/css/],

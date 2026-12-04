@@ -50,8 +50,8 @@ function finishAppLoading() {
   window.setTimeout(() => {
     appLoader.classList.add("is-ready");
     document.body.classList.add("app-ready");
-    window.setTimeout(() => appLoader.remove(), 650);
-  }, 280);
+    window.setTimeout(() => appLoader.remove(), 470);
+  }, 60);
 }
 
 function failAppLoading(error) {

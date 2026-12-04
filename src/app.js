@@ -69,6 +69,14 @@ const staticFiles = new Map([
   ["/admin/", ["../public/admin.html", "text/html; charset=utf-8"]],
   ["/admin.css", ["../public/admin.css", "text/css; charset=utf-8"]],
   ["/admin.js", ["../public/admin.js", "text/javascript; charset=utf-8"]],
+  [
+    "/lucky-lounge-suite",
+    ["../public/lucky-lounge-suite.html", "text/html; charset=utf-8"],
+  ],
+  [
+    "/lucky-lounge-suite.html",
+    ["../public/lucky-lounge-suite.html", "text/html; charset=utf-8"],
+  ],
   ["/client", ["../client/index.html", "text/html; charset=utf-8"]],
   ["/client/", ["../client/index.html", "text/html; charset=utf-8"]],
   ["/client/styles.css", ["../client/styles.css", "text/css; charset=utf-8"]],
@@ -254,7 +262,15 @@ function validatePlayRequest(input, balance) {
   }
 
   if (
-    !["slots", "fortune-slots", "roulette", "coin", "dice"].includes(input.game)
+    ![
+      "slots",
+      "fortune-slots",
+      "roulette",
+      "coin",
+      "dice",
+      "crash",
+      "plinko",
+    ].includes(input.game)
   ) {
     return "Choose a supported game.";
   }
@@ -293,6 +309,25 @@ function validatePlayRequest(input, balance) {
     (!Number.isInteger(input.choice) || input.choice < 1 || input.choice > 6)
   ) {
     return "Choose a die face from 1 to 6.";
+  }
+  if (
+    input.game === "plinko" &&
+    !["low", "medium", "high"].includes(
+      typeof input.choice === "object" ? input.choice?.risk : input.choice,
+    )
+  ) {
+    return "Choose low, medium, or high Plinko risk.";
+  }
+  if (input.game === "crash") {
+    const targetBps =
+      typeof input.choice === "object" ? input.choice?.targetBps : input.choice;
+    if (
+      !Number.isSafeInteger(targetBps) ||
+      targetBps < 100 ||
+      targetBps > 1000
+    ) {
+      return "Crash target must be from 100 to 1000 basis points.";
+    }
   }
   if (!requestIdFrom(input))
     return "Provide a valid requestId for this game command.";
@@ -836,10 +871,15 @@ async function serveStatic(pathname, response) {
 
   const [filename, contentType] = file;
   const content = await readFile(new URL(filename, import.meta.url));
-  response.writeHead(200, {
+  const headers = {
     "Content-Type": contentType,
     "Cache-Control": "no-cache",
-  });
+  };
+  if (pathname === "/lucky-lounge-suite" || pathname === "/lucky-lounge-suite.html") {
+    headers["Content-Security-Policy"] =
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  }
+  response.writeHead(200, headers);
   response.end(content);
   return true;
 }

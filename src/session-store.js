@@ -3,10 +3,14 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const defaultDatabasePath = fileURLToPath(new URL("../data/casino.db", import.meta.url));
+const defaultDatabasePath = fileURLToPath(
+  new URL("../data/casino.db", import.meta.url),
+);
 
 function openDatabase() {
-  const databasePath = path.resolve(process.env.DATABASE_PATH ?? defaultDatabasePath);
+  const databasePath = path.resolve(
+    process.env.DATABASE_PATH ?? defaultDatabasePath,
+  );
   mkdirSync(path.dirname(databasePath), { recursive: true });
   return new Database(databasePath);
 }
@@ -23,11 +27,16 @@ export function createSessionStore(database = openDatabase()) {
       blackjack_state TEXT
     )
   `);
-  const sessionColumns = new Set(database.pragma("table_info(sessions)").map((column) => column.name));
+  const sessionColumns = new Set(
+    database.pragma("table_info(sessions)").map((column) => column.name),
+  );
   if (!sessionColumns.has("user_id")) {
-    database.exec("ALTER TABLE sessions ADD COLUMN user_id TEXT REFERENCES users(id)");
+    database.exec(
+      "ALTER TABLE sessions ADD COLUMN user_id TEXT REFERENCES users(id)",
+    );
   }
-  if (!sessionColumns.has("poker_state")) database.exec("ALTER TABLE sessions ADD COLUMN poker_state TEXT");
+  if (!sessionColumns.has("poker_state"))
+    database.exec("ALTER TABLE sessions ADD COLUMN poker_state TEXT");
   database.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
@@ -44,6 +53,8 @@ export function createSessionStore(database = openDatabase()) {
       roulette_played INTEGER NOT NULL DEFAULT 0,
       coin_played INTEGER NOT NULL DEFAULT 0,
       dice_played INTEGER NOT NULL DEFAULT 0,
+      crash_played INTEGER NOT NULL DEFAULT 0,
+      plinko_played INTEGER NOT NULL DEFAULT 0,
       blackjack_state TEXT,
       poker_played INTEGER NOT NULL DEFAULT 0,
       poker_state TEXT,
@@ -52,11 +63,30 @@ export function createSessionStore(database = openDatabase()) {
       created_at INTEGER NOT NULL
     )
   `);
-  const userColumns = new Set(database.pragma("table_info(users)").map((column) => column.name));
-  if (!userColumns.has("poker_played")) database.exec("ALTER TABLE users ADD COLUMN poker_played INTEGER NOT NULL DEFAULT 0");
-  if (!userColumns.has("dice_played")) database.exec("ALTER TABLE users ADD COLUMN dice_played INTEGER NOT NULL DEFAULT 0");
-  if (!userColumns.has("poker_state")) database.exec("ALTER TABLE users ADD COLUMN poker_state TEXT");
-  database.exec("CREATE INDEX IF NOT EXISTS users_leaderboard_idx ON users (leaderboard_opt_in, best_balance DESC)");
+  const userColumns = new Set(
+    database.pragma("table_info(users)").map((column) => column.name),
+  );
+  if (!userColumns.has("poker_played"))
+    database.exec(
+      "ALTER TABLE users ADD COLUMN poker_played INTEGER NOT NULL DEFAULT 0",
+    );
+  if (!userColumns.has("dice_played"))
+    database.exec(
+      "ALTER TABLE users ADD COLUMN dice_played INTEGER NOT NULL DEFAULT 0",
+    );
+  if (!userColumns.has("crash_played"))
+    database.exec(
+      "ALTER TABLE users ADD COLUMN crash_played INTEGER NOT NULL DEFAULT 0",
+    );
+  if (!userColumns.has("plinko_played"))
+    database.exec(
+      "ALTER TABLE users ADD COLUMN plinko_played INTEGER NOT NULL DEFAULT 0",
+    );
+  if (!userColumns.has("poker_state"))
+    database.exec("ALTER TABLE users ADD COLUMN poker_state TEXT");
+  database.exec(
+    "CREATE INDEX IF NOT EXISTS users_leaderboard_idx ON users (leaderboard_opt_in, best_balance DESC)",
+  );
   database.exec(`
     CREATE TABLE IF NOT EXISTS user_achievements (
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -91,7 +121,9 @@ export function createSessionStore(database = openDatabase()) {
       UNIQUE (scope_id, request_id)
     )
   `);
-  database.exec("CREATE INDEX IF NOT EXISTS game_receipts_created_idx ON game_receipts (created_at)");
+  database.exec(
+    "CREATE INDEX IF NOT EXISTS game_receipts_created_idx ON game_receipts (created_at)",
+  );
   database.exec(`
     CREATE TABLE IF NOT EXISTS admin_credit_adjustments (
       id INTEGER PRIMARY KEY,
@@ -123,6 +155,8 @@ export function createSessionStore(database = openDatabase()) {
       u.roulette_played,
       u.coin_played,
       u.dice_played,
+      u.crash_played,
+      u.plinko_played,
       u.blackjack_state AS user_blackjack_state,
       u.poker_played,
       u.poker_state AS user_poker_state,
@@ -185,7 +219,9 @@ export function createSessionStore(database = openDatabase()) {
       roulette_played = roulette_played + ?,
       coin_played = coin_played + ?,
       dice_played = dice_played + ?,
-      poker_played = poker_played + ?
+      poker_played = poker_played + ?,
+      crash_played = crash_played + ?,
+      plinko_played = plinko_played + ?
     WHERE id = ?
   `);
   const addAchievement = database.prepare(`
@@ -306,24 +342,30 @@ export function createSessionStore(database = openDatabase()) {
         row.user_id ? `user ${row.user_id}` : `session ${row.id}`,
         "video poker state",
       ),
-      account: row.user_id ? {
-        email: row.email,
-        displayName: row.display_name,
-        bestBalance: row.best_balance,
-        gamesPlayed: row.games_played,
-        wins: row.wins,
-        games: {
-          slots: row.slots_played,
-          blackjack: row.blackjack_played,
-          roulette: row.roulette_played,
-          coin: row.coin_played,
-          dice: row.dice_played,
-          poker: row.poker_played,
-        },
-        leaderboardOptIn: Boolean(row.leaderboard_opt_in),
-        lastDailyRewardDay: row.last_daily_reward_day,
-        achievements: selectAchievements.all(row.user_id).map((achievement) => achievement.achievement_id),
-      } : null,
+      account: row.user_id
+        ? {
+            email: row.email,
+            displayName: row.display_name,
+            bestBalance: row.best_balance,
+            gamesPlayed: row.games_played,
+            wins: row.wins,
+            games: {
+              slots: row.slots_played,
+              blackjack: row.blackjack_played,
+              roulette: row.roulette_played,
+              coin: row.coin_played,
+              dice: row.dice_played,
+              poker: row.poker_played,
+              crash: row.crash_played,
+              plinko: row.plinko_played,
+            },
+            leaderboardOptIn: Boolean(row.leaderboard_opt_in),
+            lastDailyRewardDay: row.last_daily_reward_day,
+            achievements: selectAchievements
+              .all(row.user_id)
+              .map((achievement) => achievement.achievement_id),
+          }
+        : null,
     };
   }
 
@@ -333,13 +375,23 @@ export function createSessionStore(database = openDatabase()) {
 
   function persist(session, changes) {
     const { balance, gameResult } = changes;
-    const blackjack = Object.hasOwn(changes, "blackjack") ? changes.blackjack : session.blackjack;
-    const poker = Object.hasOwn(changes, "poker") ? changes.poker : session.poker;
+    const blackjack = Object.hasOwn(changes, "blackjack")
+      ? changes.blackjack
+      : session.blackjack;
+    const poker = Object.hasOwn(changes, "poker")
+      ? changes.poker
+      : session.poker;
     const serializedHand = blackjack ? JSON.stringify(blackjack) : null;
     const serializedPokerHand = poker ? JSON.stringify(poker) : null;
     if (!session.userId) {
-      const result = updateGuest.run(balance, serializedHand, serializedPokerHand, session.id);
-      if (result.changes !== 1) throw new Error("Cannot update a missing guest session.");
+      const result = updateGuest.run(
+        balance,
+        serializedHand,
+        serializedPokerHand,
+        session.id,
+      );
+      if (result.changes !== 1)
+        throw new Error("Cannot update a missing guest session.");
       return { session: get(session.id), newAchievements: [] };
     }
 
@@ -357,15 +409,26 @@ export function createSessionStore(database = openDatabase()) {
       gameResult?.game === "coin" ? 1 : 0,
       gameResult?.game === "dice" ? 1 : 0,
       gameResult?.game === "poker" ? 1 : 0,
+      gameResult?.game === "crash" ? 1 : 0,
+      gameResult?.game === "plinko" ? 1 : 0,
       session.userId,
     );
-    if (result.changes !== 1) throw new Error("Cannot update a missing player account.");
+    if (result.changes !== 1)
+      throw new Error("Cannot update a missing player account.");
 
     const user = selectSession.get(session.id);
     const unlocked = [];
     if (gameResult) {
-      const gameTypesPlayed = ["slots_played", "blackjack_played", "roulette_played", "coin_played", "dice_played", "poker_played"]
-        .filter((column) => user[column] > 0).length;
+      const gameTypesPlayed = [
+        "slots_played",
+        "blackjack_played",
+        "roulette_played",
+        "coin_played",
+        "dice_played",
+        "poker_played",
+        "crash_played",
+        "plinko_played",
+      ].filter((column) => user[column] > 0).length;
       const candidates = [
         [user.games_played >= 1, "first-game"],
         [user.games_played >= 10, "ten-games"],
@@ -374,7 +437,11 @@ export function createSessionStore(database = openDatabase()) {
         [gameResult.patternBonus === true, "pattern-finder"],
       ];
       for (const [eligible, achievementId] of candidates) {
-        if (eligible && addAchievement.run(session.userId, achievementId, Date.now()).changes === 1) {
+        if (
+          eligible &&
+          addAchievement.run(session.userId, achievementId, Date.now())
+            .changes === 1
+        ) {
           unlocked.push(achievementId);
         }
       }
@@ -390,11 +457,32 @@ export function createSessionStore(database = openDatabase()) {
       insertSession.run(id, balance, createdAt);
       return get(id);
     },
-    register({ anonymousSessionId, sessionId, userId, email, passwordSalt, passwordHash, displayName, leaderboardOptIn, createdAt }) {
+    register({
+      anonymousSessionId,
+      sessionId,
+      userId,
+      email,
+      passwordSalt,
+      passwordHash,
+      displayName,
+      leaderboardOptIn,
+      createdAt,
+    }) {
       return database.transaction(() => {
         const anonymous = get(anonymousSessionId);
-        if (!anonymous || anonymous.userId) throw new Error("A guest session is required to create an account.");
-        insertUser.run(userId, email, passwordSalt, passwordHash, displayName, anonymous.balance, anonymous.balance, leaderboardOptIn ? 1 : 0, createdAt);
+        if (!anonymous || anonymous.userId)
+          throw new Error("A guest session is required to create an account.");
+        insertUser.run(
+          userId,
+          email,
+          passwordSalt,
+          passwordHash,
+          displayName,
+          anonymous.balance,
+          anonymous.balance,
+          leaderboardOptIn ? 1 : 0,
+          createdAt,
+        );
         insertAccountSession.run(sessionId, createdAt, userId);
         deleteSession.run(anonymousSessionId);
         return get(sessionId);
@@ -408,7 +496,12 @@ export function createSessionStore(database = openDatabase()) {
         return get(sessionId);
       })();
     },
-    createGuestAfterLogout({ currentSessionId, sessionId, balance, createdAt }) {
+    createGuestAfterLogout({
+      currentSessionId,
+      sessionId,
+      balance,
+      createdAt,
+    }) {
       return database.transaction(() => {
         deleteSession.run(currentSessionId);
         insertSession.run(sessionId, balance, createdAt);
@@ -427,12 +520,24 @@ export function createSessionStore(database = openDatabase()) {
     },
     getGameReceipt(scopeId, requestId) {
       const receipt = selectGameReceipt.get(scopeId, requestId);
-      return receipt ? {
+      if (!receipt) return null;
+      return {
         ...receipt,
-        response: JSON.parse(receipt.responseJson),
-      } : null;
+        response: parseStoredState(
+          receipt.responseJson,
+          `receipt ${scopeId}/${requestId}`,
+          "game receipt response",
+        ),
+      };
     },
-    saveGameReceipt({ scopeId, requestId, commandType, payloadHash, response, createdAt }) {
+    saveGameReceipt({
+      scopeId,
+      requestId,
+      commandType,
+      payloadHash,
+      response,
+      createdAt,
+    }) {
       insertGameReceipt.run(
         scopeId,
         requestId,
@@ -445,17 +550,33 @@ export function createSessionStore(database = openDatabase()) {
     },
     updateProfile(id, { displayName, leaderboardOptIn }) {
       const session = get(id);
-      if (!session?.userId) throw new Error("An account is required to update a profile.");
-      const result = updateProfileStatement.run(displayName, leaderboardOptIn ? 1 : 0, session.userId);
-      if (result.changes !== 1) throw new Error("Cannot update this account profile.");
+      if (!session?.userId)
+        throw new Error("An account is required to update a profile.");
+      const result = updateProfileStatement.run(
+        displayName,
+        leaderboardOptIn ? 1 : 0,
+        session.userId,
+      );
+      if (result.changes !== 1)
+        throw new Error("Cannot update this account profile.");
       return get(id);
     },
     claimDailyReward(id, { amount, day }) {
       const session = get(id);
-      if (!session?.userId) return { error: "Sign in to claim the daily demo-credit grant." };
+      if (!session?.userId)
+        return { error: "Sign in to claim the daily demo-credit grant." };
       return database.transaction(() => {
-        const result = claimDailyRewardStatement.run(amount, amount, day, session.userId, day);
-        if (result.changes !== 1) return { error: "Today's demo-credit grant has already been claimed." };
+        const result = claimDailyRewardStatement.run(
+          amount,
+          amount,
+          day,
+          session.userId,
+          day,
+        );
+        if (result.changes !== 1)
+          return {
+            error: "Today's demo-credit grant has already been claimed.",
+          };
         return { session: get(id), amount };
       })();
     },
@@ -467,29 +588,61 @@ export function createSessionStore(database = openDatabase()) {
     demoWalletTransfer(id, { requestId, kind, method, amount }) {
       return database.transaction(() => {
         const session = get(id);
-        if (!session?.userId) return { error: "Sign in to use the demo wallet." };
+        if (!session?.userId)
+          return { error: "Sign in to use the demo wallet." };
         const previous = selectWalletTransaction.get(session.userId, requestId);
         if (previous) {
-          if (previous.kind !== kind || previous.method !== method || previous.amount !== amount) {
-            return { error: "This request ID was already used for a different simulation." };
+          if (
+            previous.kind !== kind ||
+            previous.method !== method ||
+            previous.amount !== amount
+          ) {
+            return {
+              error:
+                "This request ID was already used for a different simulation.",
+            };
           }
-          return { balance: session.balance, transaction: previous, duplicate: true };
+          return {
+            balance: session.balance,
+            transaction: previous,
+            duplicate: true,
+          };
         }
         if (kind === "withdrawal" && amount > session.balance) {
-          return { error: "The simulated withdrawal exceeds your available demo credits." };
+          return {
+            error:
+              "The simulated withdrawal exceeds your available demo credits.",
+          };
         }
-        const balance = session.balance + (kind === "deposit" ? amount : -amount);
-        if (!Number.isSafeInteger(balance)) return { error: "The demo balance is too large." };
+        const balance =
+          session.balance + (kind === "deposit" ? amount : -amount);
+        if (!Number.isSafeInteger(balance))
+          return { error: "The demo balance is too large." };
         persist(session, { balance });
-        insertWalletTransaction.run(session.userId, requestId, kind, method, amount, balance, Date.now());
-        return { balance, transaction: selectWalletTransaction.get(session.userId, requestId), duplicate: false };
+        insertWalletTransaction.run(
+          session.userId,
+          requestId,
+          kind,
+          method,
+          amount,
+          balance,
+          Date.now(),
+        );
+        return {
+          balance,
+          transaction: selectWalletTransaction.get(session.userId, requestId),
+          duplicate: false,
+        };
       })();
     },
     leaderboard(limit = 10) {
       return selectLeaderboard.all(limit);
     },
     adminUsers(search = "") {
-      const normalized = String(search).trim().replaceAll("%", "\\%").replaceAll("_", "\\_");
+      const normalized = String(search)
+        .trim()
+        .replaceAll("%", "\\%")
+        .replaceAll("_", "\\_");
       const pattern = `%${normalized}%`;
       return adminListUsers.all(pattern, pattern);
     },
@@ -498,12 +651,27 @@ export function createSessionStore(database = openDatabase()) {
         const user = adminFindUser.get(email);
         if (!user) return { error: "No user account matches that email." };
         const balanceAfter = user.balance + amount;
-        if (!Number.isSafeInteger(balanceAfter) || balanceAfter > 9_000_000_000_000_000) {
+        if (
+          !Number.isSafeInteger(balanceAfter) ||
+          balanceAfter > 9_000_000_000_000_000
+        ) {
           return { error: "The resulting balance is too large." };
         }
-        const updated = adminAddCredits.run(balanceAfter, balanceAfter, user.id);
-        if (updated.changes !== 1) throw new Error("Cannot update the selected user.");
-        insertAdminCreditAdjustment.run(user.id, amount, user.balance, balanceAfter, note, Date.now());
+        const updated = adminAddCredits.run(
+          balanceAfter,
+          balanceAfter,
+          user.id,
+        );
+        if (updated.changes !== 1)
+          throw new Error("Cannot update the selected user.");
+        insertAdminCreditAdjustment.run(
+          user.id,
+          amount,
+          user.balance,
+          balanceAfter,
+          note,
+          Date.now(),
+        );
         return {
           email: user.email,
           displayName: user.displayName,
@@ -519,7 +687,9 @@ export function createSessionStore(database = openDatabase()) {
     databaseHealth() {
       const integrity = database.pragma("quick_check", { simple: true });
       const foreignKeyViolations = database.pragma("foreign_key_check");
-      const malformedState = database.prepare(`
+      const malformedState = database
+        .prepare(
+          `
         SELECT
           (SELECT COUNT(*) FROM sessions
             WHERE (blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
@@ -527,12 +697,18 @@ export function createSessionStore(database = openDatabase()) {
           + (SELECT COUNT(*) FROM users
             WHERE (blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
               OR (poker_state IS NOT NULL AND NOT json_valid(poker_state))) AS count
-      `).get().count;
+      `,
+        )
+        .get().count;
       return {
-        ok: integrity === "ok" && foreignKeyViolations.length === 0 && malformedState === 0,
+        ok:
+          integrity === "ok" &&
+          foreignKeyViolations.length === 0 &&
+          malformedState === 0,
         integrity,
         journalMode: database.pragma("journal_mode", { simple: true }),
-        foreignKeysEnabled: database.pragma("foreign_keys", { simple: true }) === 1,
+        foreignKeysEnabled:
+          database.pragma("foreign_keys", { simple: true }) === 1,
         foreignKeyViolations: foreignKeyViolations.length,
         malformedState,
       };
@@ -545,23 +721,43 @@ export function createSessionStore(database = openDatabase()) {
       let videoPokerPayoutExposure = 0;
       for (const row of exposures) {
         if (row.blackjack_state) {
-          const hand = parseStoredState(row.blackjack_state, "aggregate exposure", "blackjack state");
+          const hand = parseStoredState(
+            row.blackjack_state,
+            "aggregate exposure",
+            "blackjack state",
+          );
           if (!hand) continue;
           const stakes = Array.isArray(hand.hands)
-            ? hand.hands.reduce((total, playerHand) => total + (playerHand.status === "playing" || playerHand.status === "stood" ? playerHand.bet : 0), 0)
-            : hand.status === "playing" ? hand.bet : 0;
+            ? hand.hands.reduce(
+                (total, playerHand) =>
+                  total +
+                  (playerHand.status === "playing" ||
+                  playerHand.status === "stood"
+                    ? playerHand.bet
+                    : 0),
+                0,
+              )
+            : hand.status === "playing"
+              ? hand.bet
+              : 0;
           blackjackPayoutExposure += stakes * 2;
         }
         if (row.poker_state) {
-          const poker = parseStoredState(row.poker_state, "aggregate exposure", "video poker state");
-          if (poker?.status === "draw") videoPokerPayoutExposure += poker.bet * 250;
+          const poker = parseStoredState(
+            row.poker_state,
+            "aggregate exposure",
+            "video poker state",
+          );
+          if (poker?.status === "draw")
+            videoPokerPayoutExposure += poker.bet * 250;
         }
       }
       return {
         walletCredits: aggregateWalletCredits.get().total,
         blackjackPayoutExposure,
         videoPokerPayoutExposure,
-        maximumUnsettledPayout: blackjackPayoutExposure + videoPokerPayoutExposure,
+        maximumUnsettledPayout:
+          blackjackPayoutExposure + videoPokerPayoutExposure,
       };
     },
     transaction(callback) {

@@ -10,7 +10,6 @@
     />
     <title>Lucky Lounge — Game Room</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" as="image" href="/assets/casino-entrance.jpg" />
     <link rel="preload" as="script" href="/client/phaser.min.js" />
     <link rel="stylesheet" href="/loading.css" />
     <link rel="stylesheet" href="/client/styles.css" />
@@ -118,6 +117,22 @@
           Dice Roll
         </button>
         <button
+          id="crash-tab"
+          class="game-tab"
+          type="button"
+          aria-pressed="false"
+        >
+          Crash
+        </button>
+        <button
+          id="plinko-tab"
+          class="game-tab"
+          type="button"
+          aria-pressed="false"
+        >
+          Plinko
+        </button>
+        <button
           id="coin-tab"
           class="game-tab"
           type="button"
@@ -201,8 +216,7 @@
         <button
           class="slot-gallery-card active"
           type="button"
-          data-slot-mode="slots"
-          data-slot-wheel="false"
+          data-game="roaring"
           aria-pressed="true"
         >
           <span
@@ -211,87 +225,52 @@
             >7 CHERRY 7</span
           >
           <span
-            ><strong>Lucky Reels</strong
-            ><small>Modern · 1–3 credits</small></span
+            ><strong>Roaring Forties</strong
+            ><small>40 líneas · Stacked WILD</small></span
           >
-          <b>FREE</b>
+          <b>CLÁSICO</b>
         </button>
+
         <button
-          class="slot-gallery-card"
           type="button"
-          data-slot-mode="slots"
-          data-slot-wheel="true"
-          aria-pressed="false"
-        >
-          <span
-            class="slot-gallery-art slot-gallery-art-fortune"
-            aria-hidden="true"
-            >GOLD WHEEL GOLD</span
-          >
-          <span
-            ><strong>Fortune Gold</strong
-            ><small>Wheel bonus · 1–3 credits</small></span
-          >
-          <b>BOOST</b>
-        </button>
-        <button
           class="slot-gallery-card"
-          type="button"
-          data-slot-mode="mechanical-slots"
-          data-slot-wheel="false"
+          data-game="aztec"
           aria-pressed="false"
         >
           <span
             class="slot-gallery-art slot-gallery-art-classic"
             aria-hidden="true"
-            >BAR GOLD BAR</span
+            >◆ PYRAMID ◆</span
           >
           <span
-            ><strong>Golden Classic</strong
-            ><small>Mechanical · 4–7 credits</small></span
+            ><strong>Aztec Sun Temple</strong
+            ><small>Bono Solar · Hasta ×10</small></span
           >
-          <b>HOT</b>
+          <b>AVENTURA</b>
         </button>
+
         <button
-          class="slot-gallery-card"
           type="button"
-          data-slot-mode="slots-3d"
-          data-slot-wheel="false"
-          aria-pressed="false"
-        >
-          <span class="slot-gallery-art slot-gallery-art-3d" aria-hidden="true"
-            >◆ 777 ◆</span
-          >
-          <span
-            ><strong>Neon Vault</strong
-            ><small>3D WebGL · 8–10 credits</small></span
-          >
-          <b>VIP</b>
-        </button>
-        <button
           class="slot-gallery-card"
-          type="button"
-          data-slot-mode="slots-3d"
-          data-slot-wheel="true"
+          data-game="cyber"
           aria-pressed="false"
         >
           <span
-            class="slot-gallery-art slot-gallery-art-platinum"
+            class="slot-gallery-art slot-gallery-art-3d"
             aria-hidden="true"
-            >◆ JACKPOT ◆</span
+            >◆ ◆ ◆</span
           >
           <span
-            ><strong>Platinum Vault</strong
-            ><small>VIP Wheel · 8–10 credits</small></span
+            ><strong>Cyber Neon Vault</strong
+            ><small>Vault Hack · Hasta ×12</small></span
           >
-          <b>MAX</b>
+          <b>NEÓN</b>
         </button>
       </section>
       <section
         id="slot-options"
         class="slot-options"
         aria-labelledby="slot-options-title"
-        hidden
       >
         <div class="slot-options-heading">
           <div>
@@ -301,32 +280,12 @@
           <span>5 REELS <span aria-hidden="true">/</span> 10 LINES</span>
         </div>
         <div class="slot-options-controls">
-          <label for="slot-style"
-            >Automatic presentation
-            <select
-              id="slot-style"
-              disabled
-              aria-describedby="slot-presentation-ranges"
-            >
-              <option value="slots">Modern reels · 1–3 per line</option>
-              <option value="mechanical-slots">
-                Classic reels · 4–7 per line
-              </option>
-              <option value="slots-3d">3D WebGL reels · 8–10 per line</option>
-            </select>
-            <small id="slot-presentation-ranges"
-              >The line bet changes the presentation, not the rules or
-              payouts.</small
-            >
-          </label>
-          <label class="slot-wheel-control">
-            <input id="slot-wheel" type="checkbox" />
-            <span
-              ><strong>Fortune Wheel</strong
-              ><small>Optional bonus · 1 in 20 spins</small></span
-            >
-          </label>
+          <small id="slot-presentation-ranges"
+            >The line bet changes the presentation, not the rules or
+            payouts. Bet 1–3 for modern reels, 4–7 for classic, 8–10 for 3D.</small
+          >
         </div>
+        <!-- Fortune Wheel removed: server-authoritative, selected per spin -->
       </section>
       <div id="game-marquee" class="game-marquee" aria-hidden="true" hidden>
         <img src="/client/assets/slots/cherry.svg" alt="" />
@@ -459,6 +418,12 @@
           <label id="coin-choice-control" for="coin-choice" hidden
             >Call the toss</label
           >
+          <label id="plinko-risk-control" for="plinko-risk" hidden
+            >Plinko risk</label
+          >
+          <label id="crash-target-control" for="crash-target" hidden
+            >Cash-out target (200 = 2.00×)</label
+          >
         </div>
         <div class="controls">
           <input
@@ -481,6 +446,22 @@
             <option value="heads">Heads</option>
             <option value="tails">Tails</option>
           </select>
+          <select id="plinko-risk" aria-label="Plinko risk mode" hidden>
+            <option value="low">Low risk</option>
+            <option value="medium">Medium risk</option>
+            <option value="high">High risk</option>
+          </select>
+          <input
+            id="crash-target"
+            name="crashTarget"
+            type="number"
+            value="200"
+            min="100"
+            max="1000"
+            step="10"
+            aria-label="Crash target in basis points"
+            hidden
+          />
           <button id="spin" type="submit" disabled>
             <span id="spin-label">Spin</span>
           </button>
