@@ -60,11 +60,16 @@ const staticFiles = new Map([
     "/soundtracks.js",
     ["../public/soundtracks.js", "text/javascript; charset=utf-8"],
   ],
+  [
+    "/dynamic-bg.js",
+    ["../public/dynamic-bg.js", "text/javascript; charset=utf-8"],
+  ],
   ["/loading.css", ["../public/loading.css", "text/css; charset=utf-8"]],
   [
     "/assets/casino-entrance.jpg",
     ["../public/assets/casino-entrance.jpg", "image/jpeg"],
   ],
+  ["/assets/baja-casino-bg.jpg", ["../public/assets/baja-casino-bg.jpg", "image/jpeg"]],
   ["/admin", ["../public/admin.html", "text/html; charset=utf-8"]],
   ["/admin/", ["../public/admin.html", "text/html; charset=utf-8"]],
   ["/admin.css", ["../public/admin.css", "text/css; charset=utf-8"]],
@@ -96,6 +101,18 @@ const staticFiles = new Map([
   [
     "/client/slot-presentation.js",
     ["../client/slot-presentation.js", "text/javascript; charset=utf-8"],
+  ],
+  [
+    "/client/console-shell.css",
+    ["../client/console-shell.css", "text/css; charset=utf-8"],
+  ],
+  [
+    "/client/graphics-pipeline.js",
+    ["../client/graphics-pipeline.js", "text/javascript; charset=utf-8"],
+  ],
+  [
+    "/client/console-orchestrator.js",
+    ["../client/console-orchestrator.js", "text/javascript; charset=utf-8"],
   ],
   [
     "/client/babylon.js",
@@ -131,6 +148,42 @@ const staticFiles = new Map([
   [
     "/client/assets/slots/grapes.svg",
     ["../client/assets/slots/grapes.svg", "image/svg+xml"],
+  ],
+  [
+    "/client/assets/slots/wild.svg",
+    ["../client/assets/slots/wild.svg", "image/svg+xml"],
+  ],
+  [
+    "/client/assets/slots/skull.svg",
+    ["../client/assets/slots/skull.svg", "image/svg+xml"],
+  ],
+  [
+    "/client/assets/slots/serpent.svg",
+    ["../client/assets/slots/serpent.svg", "image/svg+xml"],
+  ],
+  [
+    "/client/assets/slots/sun.svg",
+    ["../client/assets/slots/sun.svg", "image/svg+xml"],
+  ],
+  [
+    "/client/assets/slots/jaguar.svg",
+    ["../client/assets/slots/jaguar.svg", "image/svg+xml"],
+  ],
+  [
+    "/client/assets/slots/byte.svg",
+    ["../client/assets/slots/byte.svg", "image/svg+xml"],
+  ],
+  [
+    "/client/assets/slots/chip.svg",
+    ["../client/assets/slots/chip.svg", "image/svg+xml"],
+  ],
+  [
+    "/client/assets/slots/crate.svg",
+    ["../client/assets/slots/crate.svg", "image/svg+xml"],
+  ],
+  [
+    "/client/assets/slots/gate.svg",
+    ["../client/assets/slots/gate.svg", "image/svg+xml"],
   ],
 ]);
 
@@ -287,8 +340,19 @@ function validatePlayRequest(input, balance) {
       : `Bet must be a whole number from 1 to ${MAX_BET}.`;
   }
 
+  const slotTheme =
+    input.theme ?? (typeof input.choice === "object" ? input.choice?.theme : undefined);
+  if (
+    isSlots &&
+    slotTheme !== undefined &&
+    slotTheme !== null &&
+    (typeof slotTheme !== "string" || slotTheme.length > 32 || !/^[a-z0-9-]+$/i.test(slotTheme))
+  ) {
+    return "Choose a valid slot theme.";
+  }
+
   const totalBet = isSlots
-    ? input.bet * getSlotConfiguration().paylineCount
+    ? input.bet * getSlotConfiguration(slotTheme).paylineCount
     : input.bet;
   if (totalBet > balance) {
     return isSlots

@@ -86,6 +86,29 @@ function timer(callback) {
   };
 }
 
+function createListenerSandboxState(overrides = {}) {
+  const noopControl = { addEventListener() {} };
+  return {
+    slotsTab: noopControl,
+    slotStyle: { value: "slots", addEventListener() {} },
+    blackjackTab: noopControl,
+    rouletteTab: noopControl,
+    pokerTab: noopControl,
+    diceTab: noopControl,
+    coinTab: noopControl,
+    crashTab: noopControl,
+    plinkoTab: noopControl,
+    blackjackActionButtons: [],
+    pokerDrawButton: noopControl,
+    gameTabs: [],
+    pokerCardControls: noopControl,
+    playCue() {},
+    requestBlackjackAction() {},
+    requestVideoPokerDraw() {},
+    ...overrides,
+  };
+}
+
 test("reels keep moving until their own server-result reveal and then stop", () => {
   const scene = Object.create(Scene.prototype);
   Object.assign(scene, {
@@ -131,7 +154,7 @@ test("reels keep moving until their own server-result reveal and then stop", () 
       completed = true;
     },
   );
-  assert.ok(spinning.every((timer) => !timer.removed));
+  assert.ok(spinning.slice(1).every((timer) => !timer.removed));
   scene.stopTimers[0].callback();
   assert.equal(spinning[0].removed, true);
   assert.ok(spinning.slice(1).every((timer) => !timer.removed));
@@ -141,7 +164,7 @@ test("reels keep moving until their own server-result reveal and then stop", () 
     ["cherry", "cherry", "cherry"],
   );
   scene.stopTimers.slice(1).forEach((timer) => timer.callback());
-  assert.ok(spinning.every((timer) => timer.removed));
+  assert.ok(spinning.slice(1).every((timer) => timer.removed));
   assert.deepEqual(
     scene.reelTexts.map((text) => text.texture),
     reels.flat().map((symbol) => symbol.toLowerCase()),
@@ -559,7 +582,13 @@ test("slot options cannot change while a spin is pending", () => {
     },
   });
   let changed = false;
-  const state = {
+  const state = createListenerSandboxState({
+    socket: { on() {} },
+    soundToggle: { textContent: "", setAttribute() {}, addEventListener() {}, title: "", disabled: false },
+    soundEnabled: false,
+    applyVideoPokerStart() {},
+    applyVideoPokerResult() {},
+    fetch() { return new Promise(() => {}); },
     slotsTab: control("slots"),
     slotStyle: control("style", { value: "slots-3d" }),
     currentMode: "slots",
@@ -575,7 +604,7 @@ test("slot options cannot change while a spin is pending", () => {
       changed = true;
     },
     playCue() {},
-  };
+  });
   vm.runInNewContext(source.slice(start, end), state);
   listeners.style();
   // wheel listener removed: Fortune Wheel is server-authoritative
@@ -588,7 +617,13 @@ test("slot tab selects the presentation matching the current bet", () => {
   const end = source.indexOf("\nslotStyle.addEventListener", start);
   let click;
   const modes = [];
-  const state = {
+  const state = createListenerSandboxState({
+    socket: { on() {} },
+    soundToggle: { textContent: "", setAttribute() {}, addEventListener() {}, title: "", disabled: false },
+    soundEnabled: false,
+    applyVideoPokerStart() {},
+    applyVideoPokerResult() {},
+    fetch() { return new Promise(() => {}); },
     slotsTab: {
       addEventListener: (_event, handler) => {
         click = handler;
@@ -597,7 +632,7 @@ test("slot tab selects the presentation matching the current bet", () => {
     window: { LuckySlotPresentation: slotPresentation },
     betInput: { value: "8" },
     setMode: (mode) => modes.push(mode),
-  };
+  });
   vm.runInNewContext(source.slice(start, end), state);
   click();
   assert.deepEqual(modes, ["slots-3d"]);

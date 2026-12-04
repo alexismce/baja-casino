@@ -123,6 +123,15 @@
           "orange",
           "watermelon",
           "grapes",
+          "wild",
+          "skull",
+          "serpent",
+          "sun",
+          "jaguar",
+          "byte",
+          "chip",
+          "crate",
+          "gate",
         ]) {
           const material = new B.PBRMaterial(`symbol-${name}`, this.scene);
           const texture = new B.Texture(
@@ -202,6 +211,7 @@
         this.contextLost = () =>
           this.onFailure(new Error("The WebGL context was lost."));
         this.canvas.addEventListener("webglcontextlost", this.contextLost);
+        window.LuckyGraphicsPipeline?.enhanceBabylonScene(this);
         this.scene.executeWhenReady(() => this.render());
         this.render();
       } catch (error) {

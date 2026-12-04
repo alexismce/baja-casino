@@ -13,6 +13,7 @@
     <link rel="preload" as="script" href="/client/phaser.min.js" />
     <link rel="stylesheet" href="/loading.css" />
     <link rel="stylesheet" href="/client/styles.css" />
+    <link rel="stylesheet" href="/client/console-shell.css" />
     <script src="/client/phaser.min.js" defer></script>
     <script src="/socket.io/socket.io.js" defer></script>
     <script src="/soundtracks.js" defer></script>
@@ -20,9 +21,12 @@
     <script src="/client/fx-controller.js" defer></script>
     <script src="/client/slots-3d.js" defer></script>
     <script src="/client/slot-presentation.js" defer></script>
+    <script src="/client/graphics-pipeline.js" defer></script>
+    <script src="/client/console-orchestrator.js" defer></script>
     <script src="/client/app.js" defer></script>
   </head>
-  <body class="game-room">
+  <body class="game-room console-mode">
+    <div class="rotate-overlay" role="alert"><strong>Rotate to landscape</strong><span>Lucky Lounge runs in horizontal arcade console mode.</span></div>
     <div
       id="app-loader"
       class="app-loader"
@@ -61,7 +65,7 @@
       <span class="light-beam light-beam-two"></span>
       <div id="page-celebration" class="page-celebration"></div>
     </div>
-    <main class="game-card">
+    <main class="game-card console-chassis" data-busy="false">
       <a class="back-link" href="/">← All games</a>
       <p class="eyebrow">
         <span id="connection-dot" class="connection-dot offline"></span
@@ -172,6 +176,8 @@
           >Theme
           <select id="lounge-theme">
             <option value="neon">Neon Lounge</option>
+            <option value="roaring">Roaring 20s</option>
+            <option value="aztec">Aztec Gold</option>
             <option value="cyber">Cyber Vault</option>
             <option value="classic">Classic Brass</option>
           </select>

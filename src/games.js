@@ -23,8 +23,8 @@ export function scoreHand(cards) {
   return total;
 }
 
-function playSlots(randomInt, bet) {
-  return spinReels(bet, randomInt);
+function playSlots(randomInt, bet, theme) {
+  return spinReels(bet, randomInt, theme);
 }
 
 function playRoulette(randomInt, bet, choice) {
@@ -146,14 +146,15 @@ function playCrash(randomInt, bet, choice) {
 }
 
 export function playGame(
-  { game, bet, choice },
+  { game, bet, choice, theme },
   randomInt = (max) => getSecureRandomNumber(0, max - 1),
 ) {
+  const slotTheme = theme ?? (typeof choice === "object" ? choice?.theme : undefined);
   switch (game) {
     case "slots":
-      return playSlots(randomInt, bet);
+      return playSlots(randomInt, bet, slotTheme);
     case "fortune-slots":
-      return spinFortuneReels(bet, randomInt);
+      return spinFortuneReels(bet, randomInt, slotTheme);
     case "roulette":
       return playRoulette(randomInt, bet, choice);
     case "coin":

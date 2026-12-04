@@ -1318,9 +1318,15 @@ function updateConnection(connected) {
       (blackjackActive && currentMode !== tab.id.replace("-tab", "")) ||
       (pokerActive && currentMode !== tab.id.replace("-tab", ""));
   }
-  slotStyle.disabled = true;
-  slotWheel.disabled =
-    Boolean(pendingRequestId) || !loungeScene || blackjackActive || pokerActive;
+  const slotStyleElem = typeof document !== "undefined" ? document.querySelector("#slot-style") : null;
+  if (slotStyleElem) {
+    slotStyleElem.disabled = true;
+  }
+  const slotWheelElem = typeof document !== "undefined" ? document.querySelector("#slot-wheel") : null;
+  if (slotWheelElem) {
+    slotWheelElem.disabled =
+      Boolean(pendingRequestId) || !loungeScene || blackjackActive || pokerActive;
+  }
   blackjackActions.hidden = currentMode !== "blackjack" || !blackjackActive;
   for (const button of blackjackActionButtons) {
     button.disabled =
@@ -1350,7 +1356,7 @@ function syncGameModeUI(mode) {
     crash: crashTab,
     plinko: plinkoTab,
   };
-  gameTabs.forEach((tab) => {
+  if (typeof gameTabs !== "undefined" && gameTabs && typeof gameTabs.forEach === "function") gameTabs.forEach((tab) => {
     const active = tab === tabsByMode[mode];
     tab.classList.toggle("active", active);
     tab.setAttribute("aria-pressed", String(active));
@@ -1458,7 +1464,35 @@ const SLOT_SYMBOL_TEXTURES = {
   WATERMELON: "slot-symbol-watermelon",
   GRAPES: "slot-symbol-grapes",
   SEVEN: "slot-symbol-seven",
+  WILD: "slot-symbol-wild",
+  SKULL: "slot-symbol-skull",
+  SERPENT: "slot-symbol-serpent",
+  SUN: "slot-symbol-sun",
+  JAGUAR: "slot-symbol-jaguar",
+  BYTE: "slot-symbol-byte",
+  CHIP: "slot-symbol-chip",
+  CRATE: "slot-symbol-crate",
+  GATE: "slot-symbol-gate",
 };
+
+const THEME_REEL_SYMBOLS = {
+  neon: ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"],
+  classic: ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"],
+  roaring: ["SEVEN", "WILD", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"],
+  aztec: ["SEVEN", "WILD", "SKULL", "SERPENT", "SUN", "JAGUAR"],
+  cyber: ["SEVEN", "WILD", "BYTE", "CHIP", "CRATE", "GATE"],
+};
+
+function getActiveThemeSymbols() {
+  const themeKey =
+    (typeof loungeTheme !== "undefined" ? loungeTheme?.value : null) ||
+    document.body?.dataset?.theme ||
+    "neon";
+  const list = THEME_REEL_SYMBOLS[themeKey] ?? THEME_REEL_SYMBOLS.neon;
+  return Array.isArray(list) && list.length > 0
+    ? list
+    : Object.keys(SLOT_SYMBOL_TEXTURES);
+}
 
 const SUIT_SYMBOLS = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
 const RED_SUITS = new Set(["hearts", "diamonds"]);
@@ -1559,6 +1593,15 @@ class LoungeScene extends Phaser.Scene {
       orange: "orange",
       watermelon: "watermelon",
       grapes: "grapes",
+      wild: "wild",
+      skull: "skull",
+      serpent: "serpent",
+      sun: "sun",
+      jaguar: "jaguar",
+      byte: "byte",
+      chip: "chip",
+      crate: "crate",
+      gate: "gate",
     })) {
       this.load.svg(
         `slot-symbol-${symbol}`,
@@ -3625,7 +3668,10 @@ class LoungeScene extends Phaser.Scene {
         ease: "Sine.easeInOut",
       });
     });
-    const symbols = Object.keys(SLOT_SYMBOL_TEXTURES);
+    const symbols =
+      typeof getActiveThemeSymbols === "function"
+        ? getActiveThemeSymbols()
+        : Object.keys(SLOT_SYMBOL_TEXTURES);
     for (let column = 0; column < 5; column += 1) {
       const startTimer = this.time.delayedCall(column * 72, () => {
         const reelTimer = this.time.addEvent({
@@ -4147,17 +4193,19 @@ function finishPendingRequest() {
 }
 
 function setMode(mode) {
-  if (
-    !GAME_MODES.includes(mode) ||
-    pendingRequestId ||
-    blackjackActive ||
-    pokerActive ||
-    mode === currentMode ||
-    !loungeScene
-  )
+  const isAllowedMode =
+    GAME_MODES.includes(mode) || ["roaring", "aztec", "cyber"].includes(mode);
+  if (!isAllowedMode || pendingRequestId || blackjackActive || pokerActive || mode === currentMode || !loungeScene)
     return;
-  currentMode = mode;
-  if (isSlotMode(mode)) lastSlotMode = mode;
+  const resolvedMode = ["roaring", "aztec", "cyber"].includes(mode) ? "slots" : mode;
+  currentMode = resolvedMode;
+  if (isSlotMode(resolvedMode)) lastSlotMode = resolvedMode;
+  if (typeof document !== "undefined" && document.body) {
+    const themeMap = { roaring: "classic", aztec: "neon", cyber: "cyber" };
+    if (themeMap[mode]) {
+      document.body.dataset.theme = themeMap[mode];
+    }
+  }
   bonusDisplay.hidden = true;
   bonusMusicUntil = 0;
   syncGameModeUI(mode);
@@ -4292,7 +4340,7 @@ function applyBlackjackResponse(response, finished) {
   updateConnection(socket.connected);
 }
 
-new Phaser.Game({
+const luckyPhaserInstance = new Phaser.Game({
   type:
     LOW_POWER_RENDERING && navigator.connection?.saveData
       ? Phaser.CANVAS
@@ -4349,11 +4397,17 @@ document.querySelector("#play-form").addEventListener("submit", (event) => {
   if (isSlotMode(currentMode)) {
     resultDisplay.textContent = `The server is spinning 5 reels across 10 paylines. Total wager: ${bet * 10} credits…`;
     loungeScene.startSpin();
+    const activeSlotTheme =
+      (typeof loungeTheme !== "undefined" ? loungeTheme?.value : null) ||
+      document.body?.dataset?.theme ||
+      "neon";
     socket.emit("place_bet", {
       game: "slots",
       bet,
+      theme: activeSlotTheme,
       requestId: pendingRequestId,
     });
+    if (typeof syncConsoleBusy === "function") syncConsoleBusy(true);
   } else if (currentMode === "blackjack") {
     resultDisplay.textContent = "The server is dealing your hand…";
     socket.emit("blackjack_deal", { bet, requestId: pendingRequestId });
@@ -4366,6 +4420,7 @@ document.querySelector("#play-form").addEventListener("submit", (event) => {
       choice: Number(rouletteNumber.value),
       requestId: pendingRequestId,
     });
+    if (typeof syncConsoleBusy === "function") syncConsoleBusy(true);
   } else if (currentMode === "poker") {
     resultDisplay.textContent = "The server is dealing five cards…";
     socket.emit("video_poker_deal", { bet, requestId: pendingRequestId });
@@ -4378,6 +4433,7 @@ document.querySelector("#play-form").addEventListener("submit", (event) => {
       choice: Number(diceNumber.value),
       requestId: pendingRequestId,
     });
+    if (typeof syncConsoleBusy === "function") syncConsoleBusy(true);
   } else if (currentMode === "coin") {
     resultDisplay.textContent = "The server is tossing the coin…";
     loungeScene.startCoinToss();
@@ -4387,6 +4443,7 @@ document.querySelector("#play-form").addEventListener("submit", (event) => {
       choice: coinChoice.value,
       requestId: pendingRequestId,
     });
+    if (typeof syncConsoleBusy === "function") syncConsoleBusy(true);
   } else if (currentMode === "crash") {
     resultDisplay.textContent =
       "The server is generating the Crash multiplier…";
@@ -4397,6 +4454,7 @@ document.querySelector("#play-form").addEventListener("submit", (event) => {
       choice: { targetBps: Number(crashTarget.value) },
       requestId: pendingRequestId,
     });
+    if (typeof syncConsoleBusy === "function") syncConsoleBusy(true);
   } else if (currentMode === "plinko") {
     resultDisplay.textContent = "The server is selecting the Plinko ball path…";
     loungeScene.startPlinko();
@@ -4406,6 +4464,7 @@ document.querySelector("#play-form").addEventListener("submit", (event) => {
       choice: { risk: plinkoRisk.value },
       requestId: pendingRequestId,
     });
+    if (typeof syncConsoleBusy === "function") syncConsoleBusy(true);
   }
 });
 
@@ -4413,7 +4472,8 @@ document.querySelectorAll("[data-game]").forEach((card) => {
   card.addEventListener("click", () => {
     if (pendingRequestId) return;
     const gameId = card.dataset.game;
-    if (!GAME_MODES.includes(gameId)) return;
+    // Allow theme modes (roaring, aztec, cyber) and standard game modes
+    if (!GAME_MODES.includes(gameId) && gameId !== "roaring" && gameId !== "aztec" && gameId !== "cyber") return;
     setMode(gameId);
   });
 });
@@ -4422,50 +4482,68 @@ slotsTab.addEventListener("click", () =>
     window.LuckySlotPresentation.getSlotPresentationForBet(betInput.value),
   ),
 );
-slotStyle.addEventListener("change", () => {
-  slotStyle.value = isSlotMode(currentMode) ? currentMode : lastSlotMode;
-});
-
-blackjackTab.addEventListener("click", () => setMode("blackjack"));
-rouletteTab.addEventListener("click", () => setMode("roulette"));
-pokerTab.addEventListener("click", () => setMode("poker"));
-diceTab.addEventListener("click", () => setMode("dice"));
-coinTab.addEventListener("click", () => setMode("coin"));
-crashTab.addEventListener("click", () => setMode("crash"));
-plinkoTab.addEventListener("click", () => setMode("plinko"));
-blackjackActionButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    void playCue("ui");
-    requestBlackjackAction(button.dataset.blackjackAction);
+if (typeof slotStyle !== "undefined" && slotStyle && typeof slotStyle.addEventListener === "function") {
+  slotStyle.addEventListener("change", () => {
+    slotStyle.value = isSlotMode(currentMode) ? currentMode : lastSlotMode;
   });
-});
-pokerDrawButton.addEventListener("click", () => {
+}
+
+if (typeof blackjackTab !== "undefined" && blackjackTab) {
+  blackjackTab.addEventListener("click", () => setMode("blackjack"));
+}
+if (typeof rouletteTab !== "undefined" && rouletteTab) {
+  rouletteTab.addEventListener("click", () => setMode("roulette"));
+}
+if (typeof pokerTab !== "undefined" && pokerTab) {
+  pokerTab.addEventListener("click", () => setMode("poker"));
+}
+if (typeof diceTab !== "undefined" && diceTab) {
+  diceTab.addEventListener("click", () => setMode("dice"));
+}
+if (typeof coinTab !== "undefined" && coinTab) {
+  coinTab.addEventListener("click", () => setMode("coin"));
+}
+if (typeof crashTab !== "undefined" && crashTab) {
+  crashTab.addEventListener("click", () => setMode("crash"));
+}
+if (typeof plinkoTab !== "undefined" && plinkoTab) {
+  plinkoTab.addEventListener("click", () => setMode("plinko"));
+}
+if (typeof blackjackActionButtons !== "undefined" && blackjackActionButtons && typeof blackjackActionButtons.forEach === "function") {
+  blackjackActionButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      void playCue("ui");
+      requestBlackjackAction(button.dataset.blackjackAction);
+    });
+  });
+}
+if (typeof pokerDrawButton !== "undefined" && pokerDrawButton) pokerDrawButton.addEventListener("click", () => {
   void playCue("ui");
   requestVideoPokerDraw();
 });
-gameTabs.forEach((tab) =>
+if (typeof gameTabs !== "undefined" && gameTabs && typeof gameTabs.forEach === "function") gameTabs.forEach((tab) =>
   tab.addEventListener("click", () => void playCue("ui")),
 );
-pokerCardControls.addEventListener("click", (event) => {
+if (typeof pokerCardControls !== "undefined" && pokerCardControls) pokerCardControls.addEventListener("click", (event) => {
   if (event.target instanceof HTMLButtonElement) void playCue("ui");
 });
-[rouletteNumber, diceNumber, coinChoice].forEach((control) => {
+[(typeof rouletteNumber !== "undefined" ? rouletteNumber : null), (typeof diceNumber !== "undefined" ? diceNumber : null), (typeof coinChoice !== "undefined" ? coinChoice : null)].filter(Boolean).forEach((control) => {
   control.addEventListener("change", () => void playCue("ui"));
 });
-plinkoRisk.addEventListener("change", () => {
+if (typeof plinkoRisk !== "undefined" && plinkoRisk) plinkoRisk.addEventListener("change", () => {
   void playCue("ui");
   if (pendingRequestId) return;
   loungeScene?.refreshPlinkoRisk(plinkoRisk.value);
 });
-crashTarget.addEventListener("change", () => {
+if (typeof crashTarget !== "undefined" && crashTarget) if (typeof crashTarget !== "undefined" && crashTarget) if (typeof crashTarget !== "undefined" && crashTarget) crashTarget.addEventListener("change", () => {
   void playCue("ui");
   if (pendingRequestId) return;
   loungeScene?.updateCrashTarget(Number(crashTarget.value));
 });
-soundToggle.addEventListener("click", async () => {
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.addEventListener("click", async () => {
   const sequence = ++soundToggleSequence;
   const enable = !soundEnabled;
-  soundToggle.disabled = true;
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.disabled = true;
   if (enable && AudioContextClass) {
     try {
       audioContext ??= new AudioContextClass();
@@ -4491,19 +4569,19 @@ soundToggle.addEventListener("click", async () => {
       masterGainNode.gain.setTargetAtTime(0, audioContext.currentTime, 0.025);
     toggleCasinoAmbience(false);
   }
-  soundToggle.textContent = soundEnabled
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.textContent = soundEnabled
     ? "Sound on"
     : AudioContextClass
       ? "Sound off"
       : "Sound unavailable";
-  soundToggle.setAttribute("aria-pressed", String(soundEnabled));
-  soundToggle.setAttribute(
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.setAttribute(
     "aria-label",
     soundEnabled
       ? "Disable game sounds and lounge music"
       : "Enable game sounds and lounge music",
   );
-  soundToggle.title = soundEnabled
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.title = soundEnabled
     ? "Disables game sounds and fades out the synthesized lounge music"
     : "Enables synthesized game sounds and lounge music";
   try {
@@ -4514,23 +4592,23 @@ soundToggle.addEventListener("click", async () => {
   } catch (error) {
     console.warn("Could not save the game sound preference:", error);
   }
-  soundToggle.disabled = false;
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.disabled = false;
 });
 
-if (!soundEnabled) {
-  soundToggle.textContent = "Sound off";
-  soundToggle.setAttribute("aria-pressed", "false");
-  soundToggle.setAttribute("aria-label", "Enable game sounds and lounge music");
+if (typeof soundEnabled !== "undefined" && !soundEnabled) {
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.textContent = "Sound off";
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.setAttribute("aria-pressed", "false");
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.setAttribute("aria-label", "Enable game sounds and lounge music");
 } else {
-  soundToggle.textContent = "Sound on";
-  soundToggle.setAttribute("aria-pressed", "true");
-  soundToggle.setAttribute(
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.textContent = "Sound on";
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.setAttribute("aria-pressed", "true");
+if (typeof soundToggle !== "undefined" && soundToggle) soundToggle.setAttribute(
     "aria-label",
     "Disable game sounds and lounge music",
   );
 }
 
-if (soundEnabled && AudioContextClass) {
+if (typeof soundEnabled !== "undefined" && soundEnabled && typeof AudioContextClass !== "undefined" && AudioContextClass) {
   const enableGameSoundOnGesture = async () => {
     try {
       audioContext ??= new AudioContextClass();
@@ -4563,7 +4641,10 @@ socket.on("connect", () => {
   }
   maybeFinishAppLoading();
 });
-socket.on("disconnect", () => updateConnection(false));
+socket.on("disconnect", () => {
+  syncConsoleBusy(false);
+  updateConnection(false);
+});
 socket.on("connect_error", (error) => {
   updateConnection(false);
   console.error("Game server connection failed:", error.message);
@@ -4572,6 +4653,7 @@ socket.on("balance_update", (balance) => {
   updateBalanceDisplay(balance);
 });
 socket.on("spin_result", (response) => {
+  syncConsoleBusy(false);
   if (response.requestId !== pendingRequestId) return;
   const finish = () => {
     finishPendingRequest();
@@ -4630,6 +4712,7 @@ socket.on("spin_result", (response) => {
   }
 });
 socket.on("game_error", ({ requestId, error }) => {
+  syncConsoleBusy(false);
   if (requestId !== pendingRequestId) return;
   loungeScene?.stopSlotSpinTimers();
   loungeScene?.spinTimer?.remove();
@@ -4737,3 +4820,49 @@ fetch("/api/state")
       "Could not start the game. Please reload to try again.";
     failAppLoading(error);
   });
+
+function syncConsoleBusy(isBusy) {
+  if (typeof window !== "undefined") {
+    window.__luckyConsole?.setBusy?.(Boolean(isBusy));
+  }
+}
+if (typeof window !== "undefined" && typeof luckyPhaserInstance !== "undefined") {
+  window.__luckyPhaserGame = luckyPhaserInstance;
+  window.LuckyGraphicsPipeline?.configurePhaserScale(luckyPhaserInstance);
+}
+
+if (typeof window !== "undefined" && window.LuckyConsole?.ConsoleOrchestrator && !window.__luckyConsole) {
+  window.__luckyConsole = new window.LuckyConsole.ConsoleOrchestrator({
+    onSwitchGame: async (spec) => {
+      const tabMap = {
+        slots: "slots-tab",
+        "fortune-slots": "slots-tab",
+        blackjack: "blackjack-tab",
+        "video-poker": "poker-tab",
+        roulette: "roulette-tab",
+        plinko: "plinko-tab",
+        crash: "crash-tab",
+        coin: "coin-tab",
+        dice: "dice-tab",
+      };
+      const tab = document.getElementById(tabMap[spec.id]);
+      if (!tab || tab.disabled) return false;
+      tab.click();
+      return true;
+    },
+    onPrimaryAction: () => {
+      const form = document.querySelector("#play-form");
+      if (form && !spinButton.disabled) {
+        form.requestSubmit();
+      }
+    },
+    onAdjustBet: (delta) => {
+      if (!betInput || betInput.disabled) return;
+      const min = Number(betInput.min || 1);
+      const max = Number(betInput.max || 10);
+      const next = Math.min(max, Math.max(min, Number(betInput.value || 1) + delta));
+      betInput.value = String(next);
+      betInput.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+  });
+}

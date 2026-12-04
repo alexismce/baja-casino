@@ -59,6 +59,30 @@ body[data-theme="cyber"] {
   --color-cream: #effffb;
   --color-divider: #31526b;
 }
+body[data-theme="roaring"] {
+  --color-page-bg: #0f0c08;
+  --color-surface: #1e1710;
+  --color-surface-raised: #2d2318;
+  --color-felt: #2b2116;
+  --color-brass: #f2c96d;
+  --color-brass-bright: #fff0bd;
+  --color-ruby: #d9534f;
+  --color-success-bright: #9be5aa;
+  --color-cream: #fcf6e8;
+  --color-divider: #4a3a26;
+}
+body[data-theme="aztec"] {
+  --color-page-bg: #08120e;
+  --color-surface: #10221b;
+  --color-surface-raised: #183228;
+  --color-felt: #143d2e;
+  --color-brass: #e8b948;
+  --color-brass-bright: #ffe699;
+  --color-ruby: #e05a47;
+  --color-success-bright: #5ce69a;
+  --color-cream: #f2f8f3;
+  --color-divider: #285241;
+}
 body[data-theme="classic"] {
   --color-page-bg: #120d09;
   --color-surface: #24170f;
@@ -3441,6 +3465,36 @@ body.game-room[data-theme="cyber"] {
   --v2-gold-soft: #d7fff7;
 }
 
+body.game-room[data-theme="roaring"] {
+  --color-page-bg: #0c0906;
+  --color-surface: #17120c;
+  --color-surface-raised: #221b12;
+  --color-felt: #261d13;
+  --color-brass: #f2c96d;
+  --color-brass-bright: #fff0bd;
+  --color-ruby: #e26d68;
+  --color-cream: #fcf6e8;
+  --color-text-muted: #bfb29d;
+  --color-divider: #3d3020;
+  --v2-gold: #f2c96d;
+  --v2-gold-soft: #fff0bd;
+}
+
+body.game-room[data-theme="aztec"] {
+  --color-page-bg: #060f0c;
+  --color-surface: #0d1c16;
+  --color-surface-raised: #132920;
+  --color-felt: #113628;
+  --color-brass: #e8b948;
+  --color-brass-bright: #ffe699;
+  --color-ruby: #eb6f5d;
+  --color-cream: #f0f7f2;
+  --color-text-muted: #9eb8ab;
+  --color-divider: #204435;
+  --v2-gold: #e8b948;
+  --v2-gold-soft: #ffe699;
+}
+
 body.game-room[data-theme="classic"] {
   --color-page-bg: #0d0906;
   --color-surface: #161009;
@@ -3470,6 +3524,20 @@ body.game-room[data-theme="cyber"] {
   background:
     radial-gradient(1000px 620px at 50% -12%, rgb(80 110 255 / 20%), transparent 62%),
     radial-gradient(760px 520px at 8% 72%, rgb(111 240 216 / 8%), transparent 60%),
+    var(--color-page-bg);
+}
+
+body.game-room[data-theme="roaring"] {
+  background:
+    radial-gradient(1000px 620px at 50% -12%, rgb(242 201 109 / 18%), transparent 62%),
+    radial-gradient(760px 520px at 8% 72%, rgb(217 83 79 / 8%), transparent 60%),
+    var(--color-page-bg);
+}
+
+body.game-room[data-theme="aztec"] {
+  background:
+    radial-gradient(1000px 620px at 50% -12%, rgb(46 196 138 / 17%), transparent 62%),
+    radial-gradient(760px 520px at 8% 72%, rgb(232 185 72 / 9%), transparent 60%),
     var(--color-page-bg);
 }
 
