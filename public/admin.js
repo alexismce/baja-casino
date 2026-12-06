@@ -1,27 +1,67 @@
-﻿const accessForm = document.querySelector("#access-form");
+const adminAuthGate = document.querySelector("#admin-auth-gate");
+const accessForm = document.querySelector("#access-form");
+const adminTokenInput = document.querySelector("#admin-token");
 const weightsForm = document.querySelector("#weights-form");
 const message = document.querySelector("#message");
 const dashboard = document.querySelector("#dashboard");
+const workspaceTitle = document.querySelector("#workspace-section-title");
 const metrics = document.querySelector("#metrics");
+const gameStatsBody = document.querySelector("#game-stats-body");
+
 const metricLabels = {
   activeSockets: "Connected sockets",
   walletCredits: "Credits in wallets",
-  blackjackPayoutExposure: "Max Blackjack payouts",
-  videoPokerPayoutExposure: "Max Video Poker payout",
+  totalGamesPlayed: "Total rounds played",
+  winRate: "Player win rate",
   maximumUnsettledPayout: "Max unsettled payouts",
-  estimatedRtp: "Estimated Lucky Slots RTP",
-  fortuneRtp: "Estimated Fortune Slots RTP",
+  estimatedRtp: "Lucky Slots Est. RTP",
+  fortuneRtp: "Fortune Slots Est. RTP",
+  totalAccounts: "Player accounts",
 };
+
+const STAT_GAMES = [
+  ["slots", "Slots (All Cabinets)"],
+  ["blackjack", "Blackjack"],
+  ["baccarat", "Baccarat"],
+  ["poker", "Video Poker"],
+  ["threecard", "Three Card Poker"],
+  ["roulette", "Roulette"],
+  ["craps", "Craps"],
+  ["coin", "Coin Toss"],
+  ["dice", "Dice Roll"],
+];
+
+const KNOWN_GAMES = [
+  ["blackjack", "Blackjack"],
+  ["baccarat", "Baccarat"],
+  ["poker", "Video Poker"],
+  ["threecard", "Three Card Poker"],
+  ["roulette", "Roulette"],
+  ["craps", "Craps"],
+  ["slots", "Lucky Slots"],
+  ["fortune-slots", "Fortune Slots"],
+  ["cosmic-slots", "Cosmic Fortune"],
+  ["pharaoh-slots", "Pharaoh's Golden Tomb"],
+  ["dragon-slots", "Imperial Dragon Dynasty"],
+  ["cyber-slots", "Cyber Vault 2099"],
+  ["pirate-slots", "Corsair Kraken Plunder"],
+  ["western-slots", "Outlaw Gold Rush"],
+  ["coin", "Coin Toss"],
+  ["dice", "Dice Roll"],
+];
+
 const adminTabs = [...document.querySelectorAll("[data-admin-tab]")];
 const adminPanels = [...document.querySelectorAll(".admin-panel")];
 const healthSummary = document.querySelector("#health-summary");
 const healthDetails = document.querySelector("#health-details");
 const creditsForm = document.querySelector("#credits-form");
+const creditAmountInput = document.querySelector("#credit-amount");
+const creditMoneyPreview = document.querySelector("#credit-money-preview");
 const userSearch = document.querySelector("#user-search");
 const userList = document.querySelector("#user-list");
+const creditHistoryList = document.querySelector("#credit-history-list");
 const creditResult = document.querySelector("#credit-result");
 
-const modeForm = document.querySelector("#mode-form");
 const maintenanceForm = document.querySelector("#maintenance-form");
 const gameTogglesContainer = document.querySelector("#game-toggles");
 const bannerForm = document.querySelector("#banner-form");
@@ -29,27 +69,23 @@ const dealForm = document.querySelector("#deal-form");
 const dealsList = document.querySelector("#deals-list");
 const ticketsList = document.querySelector("#tickets-list");
 
-const KNOWN_GAMES = [
-  ["blackjack", "Blackjack"],
-  ["video-poker", "Video Poker"],
-  ["roulette", "Roulette"],
-  ["slots", "Lucky Slots"],
-  ["fortune-slots", "Fortune Slots"],
-  ["coin-toss", "Coin Toss"],
-  ["dice-roll", "Dice Roll"],
-];
-
 let adminToken = "";
 let dashboardLoaded = false;
 let selectedTab = "overview";
 
 async function adminRequest(path, options = {}) {
+  const headers = {
+    ...(options.body ? { "Content-Type": "application/json" } : {}),
+  };
+  if (adminToken) {
+    headers["X-Admin-Token"] = adminToken;
+  }
+
   const response = await fetch(path, {
+    credentials: "same-origin",
+    cache: "no-store",
     ...options,
-    headers: {
-      "X-Admin-Token": adminToken,
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-    },
+    headers: { ...headers, ...(options.headers ?? {}) },
   });
   let data;
   try {
@@ -58,7 +94,9 @@ async function adminRequest(path, options = {}) {
     throw new Error(`The server returned an unreadable response (HTTP ${response.status}).`);
   }
   if (!response.ok) {
-    throw new Error(typeof data.error === "string" ? data.error : `Admin request failed (HTTP ${response.status}).`);
+    const err = new Error(typeof data.error === "string" ? data.error : `Admin request failed (HTTP ${response.status}).`);
+    err.status = response.status;
+    throw err;
   }
   return data;
 }
@@ -75,7 +113,90 @@ function setFormBusy(form, busy) {
   });
 }
 
+function broadcastLoungeSync() {
+  try {
+    window.localStorage.setItem("lucky_lounge_sync_ts", String(Date.now()));
+  } catch {
+    // Ignore storage unavailability.
+  }
+  window.LuckyLoungeShell?.refreshBalance();
+}
+
+function updateCreditMoneyPreview() {
+  if (!creditMoneyPreview || !creditAmountInput) return;
+  const credits = Math.max(0, Number(creditAmountInput.value) || 0);
+  const usd = (credits * 0.25).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const mxn = (credits * 5).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  creditMoneyPreview.textContent = `Equals $${usd} USD · $${mxn} MXN`;
+}
+
+function renderGameStatsTable(stats = {}, controls = {}) {
+  if (!gameStatsBody) return;
+  const byGame = stats.byGame ?? {};
+  const disabledSet = new Set(Array.isArray(controls.disabledGames) ? controls.disabledGames : []);
+  const maintenanceOn = Boolean(controls.maintenance?.enabled);
+
+  gameStatsBody.replaceChildren(...STAT_GAMES.map(([slug, label]) => {
+    const isPaused = maintenanceOn || disabledSet.has(slug);
+    const tr = document.createElement("tr");
+
+    const nameTd = document.createElement("td");
+    const strong = document.createElement("strong");
+    strong.textContent = label;
+    nameTd.append(strong);
+
+    const roundsTd = document.createElement("td");
+    roundsTd.className = "num";
+    roundsTd.textContent = Number(byGame[slug] ?? 0).toLocaleString();
+
+    const statusTd = document.createElement("td");
+    const badge = document.createElement("span");
+    badge.className = "status-badge";
+    badge.dataset.disabled = String(isPaused);
+    badge.textContent = maintenanceOn ? "MAINTENANCE" : isPaused ? "SHUT DOWN" : "ACTIVE";
+    statusTd.append(badge);
+
+    const ctrlTd = document.createElement("td");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "secondary small-btn";
+    btn.textContent = disabledSet.has(slug) ? "Re-open game" : "Shut down";
+    btn.disabled = maintenanceOn;
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      const nextDisabled = !disabledSet.has(slug);
+      try {
+        await adminRequest("/api/admin/game-toggle", {
+          method: "PUT",
+          body: JSON.stringify({ game: slug, disabled: nextDisabled }),
+        });
+        setMessage(`${label} ${nextDisabled ? "shut down" : "re-opened"}.`, "success");
+        broadcastLoungeSync();
+        await refreshDashboard();
+      } catch (error) {
+        setMessage(error.message, "error");
+        btn.disabled = false;
+      }
+    });
+    ctrlTd.append(btn);
+
+    tr.append(nameTd, roundsTd, statusTd, ctrlTd);
+    return tr;
+  }));
+}
+
 function renderMetrics(data) {
+  const flat = {
+    activeSockets: data.activeSockets,
+    walletCredits: data.walletCredits,
+    totalGamesPlayed: data.stats?.totalGamesPlayed ?? 0,
+    winRate: data.stats?.winRate ?? 0,
+    maximumUnsettledPayout: data.maximumUnsettledPayout,
+    totalAccounts: data.stats?.totalAccounts ?? 0,
+    estimatedRtp: data.slots.theoreticalRtp,
+    fortuneRtp: data.slots.fortuneTheoreticalRtp,
+  };
+
   metrics.replaceChildren();
   for (const [key, label] of Object.entries(metricLabels)) {
     const card = document.createElement("div");
@@ -83,23 +204,32 @@ function renderMetrics(data) {
     const name = document.createElement("span");
     name.textContent = label;
     const value = document.createElement("strong");
-    value.textContent = key === "estimatedRtp" || key === "fortuneRtp"
-      ? Number(key === "fortuneRtp" ? data.slots.fortuneTheoreticalRtp : data.slots.theoreticalRtp).toLocaleString(undefined, { style: "percent", maximumFractionDigits: 2 })
-      : Number(data[key]).toLocaleString();
+    if (key === "estimatedRtp" || key === "fortuneRtp" || key === "winRate") {
+      value.textContent = Number(flat[key]).toLocaleString(undefined, { style: "percent", maximumFractionDigits: 2 });
+    } else {
+      value.textContent = Number(flat[key]).toLocaleString();
+    }
     card.append(name, value);
     metrics.append(card);
   }
   document.querySelector("#captured-at").textContent = `Updated ${new Date(data.capturedAt).toLocaleString()}`;
   for (const [symbol, weight] of Object.entries(data.slots.weights)) {
-    weightsForm.elements[symbol].value = String(weight);
+    if (weightsForm.elements[symbol]) {
+      weightsForm.elements[symbol].value = String(weight);
+    }
   }
+  renderGameStatsTable(data.stats, data.controls);
+  if (data.controls) {
+    renderControlsState(data.controls);
+  }
+  if (adminAuthGate) adminAuthGate.hidden = true;
   dashboard.hidden = false;
   dashboardLoaded = true;
 }
 
 function renderHealth(data) {
   healthSummary.textContent = data.ok
-    ? "Healthy — all checks passed."
+    ? "Healthy — all database and runtime checks passed."
     : "Attention required — one or more checks failed.";
   healthSummary.dataset.status = data.ok ? "healthy" : "error";
   const values = [
@@ -143,29 +273,95 @@ async function refreshHealth() {
   }
 }
 
-function renderUsers(users) {
+function renderUsers(users = [], adjustments = []) {
   if (!users.length) {
-    const empty = document.createElement("p");
-    empty.className = "muted";
-    empty.textContent = "No accounts found.";
-    userList.replaceChildren(empty);
-    return;
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 7;
+    cell.className = "muted";
+    cell.textContent = "No matching player accounts found.";
+    row.append(cell);
+    userList.replaceChildren(row);
+  } else {
+    userList.replaceChildren(...users.map((user) => {
+      const row = document.createElement("tr");
+
+      const nameTd = document.createElement("td");
+      const strong = document.createElement("strong");
+      strong.textContent = user.displayName;
+      nameTd.append(strong);
+
+      const emailTd = document.createElement("td");
+      emailTd.textContent = user.email;
+
+      const balanceTd = document.createElement("td");
+      balanceTd.className = "num";
+      balanceTd.textContent = Number(user.balance).toLocaleString();
+
+      const usdTd = document.createElement("td");
+      usdTd.className = "num";
+      usdTd.textContent = `$${(Number(user.balance) * 0.25).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      const bestTd = document.createElement("td");
+      bestTd.className = "num";
+      bestTd.textContent = Number(user.bestBalance ?? user.balance).toLocaleString();
+
+      const statsTd = document.createElement("td");
+      statsTd.className = "num";
+      statsTd.textContent = `${Number(user.gamesPlayed ?? 0).toLocaleString()} / ${Number(user.wins ?? 0).toLocaleString()}`;
+
+      const actionTd = document.createElement("td");
+      const selectBtn = document.createElement("button");
+      selectBtn.type = "button";
+      selectBtn.className = "secondary small-btn";
+      selectBtn.textContent = "Add credits";
+      selectBtn.addEventListener("click", () => {
+        document.querySelector("#credit-email").value = user.email;
+        document.querySelector("#credit-amount").focus();
+      });
+      actionTd.append(selectBtn);
+
+      row.append(nameTd, emailTd, balanceTd, usdTd, bestTd, statsTd, actionTd);
+      return row;
+    }));
   }
-  userList.replaceChildren(...users.map((user) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "user-choice";
-    const name = document.createElement("strong");
-    name.textContent = user.displayName;
-    const detail = document.createElement("span");
-    detail.textContent = `${user.email} · ${Number(user.balance).toLocaleString()} credits`;
-    button.append(name, detail);
-    button.addEventListener("click", () => {
-      document.querySelector("#credit-email").value = user.email;
-      document.querySelector("#credit-amount").focus();
-    });
-    return button;
-  }));
+
+  if (creditHistoryList) {
+    if (!adjustments.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 5;
+      cell.className = "muted";
+      cell.textContent = "No manual credit adjustments recorded yet.";
+      row.append(cell);
+      creditHistoryList.replaceChildren(row);
+    } else {
+      creditHistoryList.replaceChildren(...adjustments.map((entry) => {
+        const row = document.createElement("tr");
+
+        const whoTd = document.createElement("td");
+        whoTd.textContent = `${entry.displayName} (${entry.email})`;
+
+        const amtTd = document.createElement("td");
+        amtTd.className = "num";
+        amtTd.textContent = `+${Number(entry.amount).toLocaleString()}`;
+
+        const balTd = document.createElement("td");
+        balTd.className = "num";
+        balTd.textContent = `${Number(entry.balanceBefore).toLocaleString()} → ${Number(entry.balanceAfter).toLocaleString()}`;
+
+        const noteTd = document.createElement("td");
+        noteTd.textContent = entry.note || "—";
+
+        const timeTd = document.createElement("td");
+        timeTd.className = "timestamp";
+        timeTd.textContent = new Date(entry.createdAt).toLocaleString();
+
+        row.append(whoTd, amtTd, balTd, noteTd, timeTd);
+        return row;
+      }));
+    }
+  }
 }
 
 async function refreshUsers() {
@@ -175,7 +371,7 @@ async function refreshUsers() {
   try {
     const query = userSearch.value.trim();
     const data = await adminRequest(`/api/admin/users${query ? `?search=${encodeURIComponent(query)}` : ""}`);
-    renderUsers(data.users);
+    renderUsers(data.users, data.adjustments ?? []);
   } catch (error) {
     setMessage(error.message, "error");
   } finally {
@@ -185,9 +381,6 @@ async function refreshUsers() {
 }
 
 function renderControlsState(ctrl) {
-  if (modeForm) {
-    modeForm.elements.mode.value = ctrl.mode === "dev" ? "dev" : "user";
-  }
   if (maintenanceForm) {
     maintenanceForm.elements.enabled.checked = Boolean(ctrl.maintenance?.enabled);
     maintenanceForm.elements.title.value = ctrl.maintenance?.title ?? "";
@@ -201,18 +394,29 @@ function renderControlsState(ctrl) {
   }
   if (gameTogglesContainer) {
     const disabledSet = new Set(Array.isArray(ctrl.disabledGames) ? ctrl.disabledGames : []);
-    gameTogglesContainer.replaceChildren(...KNOWN_GAMES.map(([slug, label]) => {
+    const knownMap = new Map(KNOWN_GAMES);
+    const serverGames = Array.isArray(ctrl.knownGames) && ctrl.knownGames.length
+      ? ctrl.knownGames.map((slug) => [slug, knownMap.get(slug) ?? slug])
+      : KNOWN_GAMES;
+
+    gameTogglesContainer.replaceChildren(...serverGames.map(([slug, label]) => {
       const isDisabled = disabledSet.has(slug);
       const card = document.createElement("div");
-      card.className = "metric";
-      const name = document.createElement("span");
+      card.className = "switch-card";
+      card.dataset.disabled = String(isDisabled);
+
+      const meta = document.createElement("div");
+      const name = document.createElement("strong");
       name.textContent = label;
-      const status = document.createElement("strong");
-      status.textContent = isDisabled ? "Disabled" : "Enabled";
+      const status = document.createElement("span");
+      status.className = "switch-state";
+      status.textContent = isDisabled ? "SHUT DOWN" : "ACTIVE";
+      meta.append(name, status);
+
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "secondary";
-      btn.textContent = isDisabled ? "Enable" : "Disable";
+      btn.className = "secondary small-btn";
+      btn.textContent = isDisabled ? "Re-open" : "Shut down";
       btn.addEventListener("click", async () => {
         btn.disabled = true;
         try {
@@ -220,35 +424,41 @@ function renderControlsState(ctrl) {
             method: "PUT",
             body: JSON.stringify({ game: slug, disabled: !isDisabled }),
           });
-          setMessage(`${label} ${!isDisabled ? "disabled" : "enabled"}.`, "success");
+          setMessage(`${label} ${!isDisabled ? "shut down" : "re-opened"}.`, "success");
+          broadcastLoungeSync();
           await refreshControls();
         } catch (error) {
           setMessage(error.message, "error");
           btn.disabled = false;
         }
       });
-      card.append(name, status, btn);
+
+      card.append(meta, btn);
       return card;
     }));
   }
+
   if (dealsList) {
     const deals = Array.isArray(ctrl.deals) ? ctrl.deals : [];
     if (!deals.length) {
       const empty = document.createElement("p");
       empty.className = "muted";
-      empty.textContent = "No deals created yet.";
+      empty.textContent = "No promotional deals created yet.";
       dealsList.replaceChildren(empty);
     } else {
       dealsList.replaceChildren(...deals.map((deal) => {
         const row = document.createElement("div");
-        row.className = "user-choice";
+        row.className = "stack-item";
+
+        const head = document.createElement("div");
+        head.className = "stack-item-head";
+
         const title = document.createElement("strong");
         title.textContent = `${deal.title} (+${Number(deal.bonusCredits || 0).toLocaleString()} credits)`;
-        const meta = document.createElement("span");
-        meta.textContent = `${deal.active ? "Active" : "Paused"}${deal.description ? ` · ${deal.description}` : ""}`;
+
         const toggleBtn = document.createElement("button");
         toggleBtn.type = "button";
-        toggleBtn.className = "secondary";
+        toggleBtn.className = "secondary small-btn";
         toggleBtn.textContent = deal.active ? "Pause" : "Activate";
         toggleBtn.addEventListener("click", async () => {
           toggleBtn.disabled = true;
@@ -258,44 +468,62 @@ function renderControlsState(ctrl) {
               body: JSON.stringify({ active: !deal.active }),
             });
             setMessage(`Deal "${deal.title}" updated.`, "success");
+            broadcastLoungeSync();
             await refreshControls();
           } catch (error) {
             setMessage(error.message, "error");
             toggleBtn.disabled = false;
           }
         });
-        row.append(title, meta, toggleBtn);
+
+        head.append(title, toggleBtn);
+        const meta = document.createElement("span");
+        meta.className = "muted";
+        meta.textContent = `${deal.active ? "Active" : "Paused"}${deal.description ? ` · ${deal.description}` : ""}`;
+        row.append(head, meta);
         return row;
       }));
     }
   }
+
   if (ticketsList) {
     const tickets = Array.isArray(ctrl.tickets) ? ctrl.tickets : [];
     if (!tickets.length) {
       const empty = document.createElement("p");
       empty.className = "muted";
-      empty.textContent = "No support tickets.";
+      empty.textContent = "No support tickets submitted.";
       ticketsList.replaceChildren(empty);
     } else {
       ticketsList.replaceChildren(...tickets.map((ticket) => {
         const box = document.createElement("div");
-        box.className = "user-choice";
+        box.className = "stack-item";
+
         const head = document.createElement("strong");
         head.textContent = `[${String(ticket.status || "pending").toUpperCase()}] ${ticket.subject}`;
-        const body = document.createElement("span");
+
+        const body = document.createElement("p");
+        body.className = "muted";
         body.textContent = `${ticket.message}${ticket.email ? ` (${ticket.email})` : ""}`;
         box.append(head, body);
+
         if (ticket.status === "pending") {
+          const actions = document.createElement("div");
+          actions.className = "ticket-actions";
+
           const respInput = document.createElement("input");
           respInput.type = "text";
           respInput.placeholder = "Operator response note (optional)";
+
           const approveBtn = document.createElement("button");
           approveBtn.type = "button";
+          approveBtn.className = "small-btn";
           approveBtn.textContent = "Approve";
+
           const denyBtn = document.createElement("button");
           denyBtn.type = "button";
-          denyBtn.className = "secondary";
+          denyBtn.className = "secondary small-btn";
           denyBtn.textContent = "Deny";
+
           const submitReview = async (decision) => {
             approveBtn.disabled = true;
             denyBtn.disabled = true;
@@ -312,12 +540,15 @@ function renderControlsState(ctrl) {
               denyBtn.disabled = false;
             }
           };
+
           approveBtn.addEventListener("click", () => submitReview("approved"));
           denyBtn.addEventListener("click", () => submitReview("denied"));
-          box.append(respInput, approveBtn, denyBtn);
+          actions.append(respInput, approveBtn, denyBtn);
+          box.append(actions);
         } else if (ticket.response) {
           const note = document.createElement("span");
-          note.textContent = `Response: ${ticket.response}`;
+          note.className = "muted";
+          note.textContent = `Operator reply: ${ticket.response}`;
           box.append(note);
         }
         return box;
@@ -345,9 +576,20 @@ async function refreshControls() {
   }
 }
 
+const tabTitles = {
+  overview: "Game Statistics",
+  credits: "Credits & Users",
+  controls: "Shut Down Games",
+  health: "System Health",
+  support: "Deals & Support",
+};
+
 async function selectAdminTab(name) {
   if (!dashboardLoaded || name === selectedTab) return;
   selectedTab = name;
+  if (workspaceTitle && tabTitles[name]) {
+    workspaceTitle.textContent = tabTitles[name];
+  }
   adminTabs.forEach((tab) => {
     const selected = tab.dataset.adminTab === name;
     tab.classList.toggle("active", selected);
@@ -358,7 +600,7 @@ async function selectAdminTab(name) {
   });
   if (name === "health") await refreshHealth();
   if (name === "credits") await refreshUsers();
-  if (name === "controls") await refreshControls();
+  if (name === "controls" || name === "support") await refreshControls();
 }
 
 async function refreshDashboard() {
@@ -371,6 +613,10 @@ async function refreshDashboard() {
     setMessage("", "info");
     return true;
   } catch (error) {
+    if (error.status === 401 && !dashboardLoaded) {
+      dashboard.hidden = true;
+      if (adminAuthGate) adminAuthGate.hidden = false;
+    }
     setMessage(dashboardLoaded
       ? `Refresh failed. Showing the last successful metrics. ${error.message}`
       : error.message, "error");
@@ -381,46 +627,42 @@ async function refreshDashboard() {
   }
 }
 
-accessForm.addEventListener("submit", async (event) => {
+accessForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (accessForm.getAttribute("aria-busy") === "true") return;
   const submitButton = document.querySelector("#unlock-dashboard");
   setFormBusy(accessForm, true);
   submitButton.textContent = "Checking token…";
-  adminToken = document.querySelector("#admin-token").value;
+  adminToken = adminTokenInput.value;
   try {
-    await refreshDashboard();
+    const ok = await refreshDashboard();
+    if (ok) {
+      void refreshUsers();
+      void refreshControls();
+    }
   } finally {
     setFormBusy(accessForm, false);
     submitButton.textContent = "Unlock dashboard";
   }
 });
 
+document.querySelectorAll(".credit-preset").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (!creditAmountInput) return;
+    creditAmountInput.value = btn.dataset.credits || "500";
+    updateCreditMoneyPreview();
+  });
+});
+
+creditAmountInput?.addEventListener("input", updateCreditMoneyPreview);
 document.querySelector("#refresh").addEventListener("click", refreshDashboard);
 document.querySelector("#refresh-health").addEventListener("click", refreshHealth);
 document.querySelector("#refresh-users").addEventListener("click", refreshUsers);
 document.querySelector("#refresh-controls")?.addEventListener("click", refreshControls);
+document.querySelector("#refresh-support")?.addEventListener("click", refreshControls);
 adminTabs.forEach((tab) => tab.addEventListener("click", () => selectAdminTab(tab.dataset.adminTab)));
-userSearch.addEventListener("change", refreshUsers);
+userSearch.addEventListener("input", refreshUsers);
 userSearch.addEventListener("search", refreshUsers);
-
-modeForm?.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (modeForm.getAttribute("aria-busy") === "true") return;
-  setFormBusy(modeForm, true);
-  try {
-    await adminRequest("/api/admin/mode", {
-      method: "PUT",
-      body: JSON.stringify({ mode: modeForm.elements.mode.value }),
-    });
-    setMessage("Runtime mode updated.", "success");
-    await refreshControls();
-  } catch (error) {
-    setMessage(error.message, "error");
-  } finally {
-    setFormBusy(modeForm, false);
-  }
-});
 
 maintenanceForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -437,7 +679,8 @@ maintenanceForm?.addEventListener("submit", async (event) => {
       }),
     });
     setMessage("Maintenance mode updated.", "success");
-    await refreshControls();
+    broadcastLoungeSync();
+    await refreshDashboard();
   } catch (error) {
     setMessage(error.message, "error");
   } finally {
@@ -459,6 +702,7 @@ bannerForm?.addEventListener("submit", async (event) => {
       }),
     });
     setMessage("Lobby warning banner updated.", "success");
+    broadcastLoungeSync();
     await refreshControls();
   } catch (error) {
     setMessage(error.message, "error");
@@ -483,6 +727,7 @@ dealForm?.addEventListener("submit", async (event) => {
     });
     dealForm.reset();
     setMessage("Deal created.", "success");
+    broadcastLoungeSync();
     await refreshControls();
   } catch (error) {
     setMessage(error.message, "error");
@@ -541,13 +786,22 @@ creditsForm.addEventListener("submit", async (event) => {
     const adjustment = data.adjustment;
     creditResult.hidden = false;
     creditResult.dataset.status = "healthy";
-    creditResult.textContent = `${adjustment.displayName} received ${adjustment.amount.toLocaleString()} demo credits. Balance: ${adjustment.balanceBefore.toLocaleString()} → ${adjustment.balanceAfter.toLocaleString()}.`;
+    creditResult.textContent = `${adjustment.displayName} received ${adjustment.amount.toLocaleString()} demo credits ($${(adjustment.amount * 0.25).toFixed(2)} USD). Balance: ${adjustment.balanceBefore.toLocaleString()} → ${adjustment.balanceAfter.toLocaleString()}.`;
     setMessage("Manual credit adjustment saved.", "success");
-    await refreshUsers();
+    broadcastLoungeSync();
+    await Promise.all([refreshUsers(), refreshDashboard()]);
   } catch (error) {
     setMessage(error.message, "error");
   } finally {
     setFormBusy(creditsForm, false);
-    submitButton.textContent = "Add demo credits";
+    submitButton.textContent = "Add credits to player";
+  }
+});
+
+updateCreditMoneyPreview();
+window.LuckyLoungeShell?.refreshBalance();
+refreshDashboard().then((ok) => {
+  if (ok) {
+    void refreshUsers();
   }
 });

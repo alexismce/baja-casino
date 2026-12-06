@@ -34,7 +34,7 @@ test("every Phaser game uses the native wide table geometry", () => {
   assert.match(source, /logicalHeight \* RENDER_SCALE/);
   assert.match(
     source,
-    /new Phaser\.Game\(\{[\s\S]*?width: isSlotMode\(currentMode\) \? 720 : 360,[\s\S]*?height: 440,/,
+    /new Phaser\.Game\(\{[\s\S]*?width: 720,[\s\S]*?height: 440,/,
   );
   assert.match(source, /drawExpeditionTableBackdrop/);
   assert.match(source, /drawAdventureCard/);
@@ -139,6 +139,57 @@ test("reels keep moving until their own server-result reveal and then stop", () 
     reels.flat().map((symbol) => symbol.toLowerCase()),
   );
   assert.equal(completed, true);
+});
+
+test("tapping a reel column or Slam All stops spinning columns early and completes once", () => {
+  const scene = Object.create(Scene.prototype);
+  Object.assign(scene, {
+    reelSpinTimers: [],
+    stopTimers: [],
+    reelTexts: Array.from({ length: 15 }, object),
+    slotFrames: Array.from({ length: 15 }, object),
+    slotWinLights: [],
+    bonusCellTexts: Array.from({ length: 9 }, object),
+    bonusCellFrames: Array.from({ length: 9 }, object),
+    slotLineGraphics: { clear() {}, lineStyle() {}, lineBetween() {} },
+    slotMascotStatus: object(),
+    time: {
+      delayedCall: (_delay, callback) => timer(callback),
+      addEvent: ({ callback }) => timer(callback),
+    },
+    tweens: {
+      killTweensOf() {},
+      add() {},
+      addCounter: ({ onComplete }) => onComplete(),
+    },
+  });
+  scene.startSpin();
+  scene.reelSpinTimers.forEach((column) => column[0].callback());
+  const spinning = scene.reelSpinTimers.map((column) => column[1]);
+  const reels = Array.from({ length: 5 }, (_, column) =>
+    Array.from({ length: 3 }, () => (column % 2 ? "ORANGE" : "CHERRY")),
+  );
+  let completions = 0;
+  scene.showResult(
+    {
+      reels,
+      bonusGrid: Array.from({ length: 3 }, () => ["CHERRY", "CHERRY", "CHERRY"]),
+      bonusLines: [],
+      bonusPayout: 0,
+      paylines: [],
+    },
+    () => {
+      completions += 1;
+    },
+  );
+  assert.equal(scene.manualStopColumn(2), true);
+  assert.equal(scene.manualStopColumn(2), false);
+  assert.equal(spinning[2].removed, true);
+  assert.equal(completions, 0);
+  assert.equal(scene.slamAllColumns(), true);
+  assert.equal(scene.slamAllColumns(), false);
+  assert.ok(spinning.every((t) => t.removed));
+  assert.equal(completions, 1);
 });
 
 test("confirmed bonuses are announced once after reels settle, including reduced motion", () => {

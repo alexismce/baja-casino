@@ -32,13 +32,28 @@ import {
   setWarningBanner,
   toggleDeal,
 } from "./operator-controls.js";
-import { getSlotConfiguration, updateSlotWeights } from "./rng/slots.js";
+import {
+  CURRENCY_CONFIG,
+  THEMED_SLOT_IDS,
+  formatRewardMoney,
+  getSlotConfiguration,
+  isSlotGameId,
+  normalizeCurrency,
+  updateSlotWeights,
+} from "./rng/slots.js";
 import { sessionStore } from "./session-store.js";
 import {
   drawVideoPoker,
   publicVideoPokerState,
   startVideoPoker,
 } from "./video-poker.js";
+import {
+  BACCARAT_CHOICES,
+  CRAPS_CHOICES,
+  ROULETTE_OUTSIDE_CHOICES,
+  THREECARD_CHOICES,
+  normalizeRouletteChoices,
+} from "./table-games.js";
 
 const SESSION_COOKIE = "lucky_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
@@ -47,6 +62,7 @@ const MAX_BET = 100;
 const RATE_WINDOW_MS = 10_000;
 const RATE_LIMIT = 20;
 const rateLimits = new Map();
+const slotHeatByScope = new Map();
 const loginAttempts = new Map();
 const DAILY_REWARD = 100;
 let activeSocketCount = 0;
@@ -78,17 +94,104 @@ const staticFiles = new Map([
     "/lobby-ambience.js",
     ["../public/lobby-ambience.js", "text/javascript; charset=utf-8"],
   ],
+  ["/i18n.js", ["../public/i18n.js", "text/javascript; charset=utf-8"]],
+  ["/shared-nav.css", ["../public/shared-nav.css", "text/css; charset=utf-8"]],
+  ["/lounge-theme.css", ["../public/lounge-theme.css", "text/css; charset=utf-8"]],
+  ["/lounge-shell.js", ["../public/lounge-shell.js", "text/javascript; charset=utf-8"]],
   ["/loading.css", ["../public/loading.css", "text/css; charset=utf-8"]],
   [
     "/assets/casino-entrance.jpg",
     ["../public/assets/casino-entrance.jpg", "image/jpeg"],
   ],
+  [
+    "/src/assets/images/lounge_hero_artwork_1796376654223.jpg",
+    ["../src/assets/images/lounge_hero_artwork_1796376654223.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/art_slots_cabinet_1796376653017.jpg",
+    ["../src/assets/images/art_slots_cabinet_1796376653017.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/art_blackjack_felt_1796376654523.jpg",
+    ["../src/assets/images/art_blackjack_felt_1796376654523.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/art_roulette_wheel_1796376655135.jpg",
+    ["../src/assets/images/art_roulette_wheel_1796376655135.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/art_poker_hand_1796376654691.jpg",
+    ["../src/assets/images/art_poker_hand_1796376654691.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/art_relic_artifacts_1796376655513.jpg",
+    ["../src/assets/images/art_relic_artifacts_1796376655513.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_machine_cosmic_1796377263400.jpg",
+    ["../src/assets/images/slot_machine_cosmic_1796377263400.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_machine_pharaoh_1796377265325.jpg",
+    ["../src/assets/images/slot_machine_pharaoh_1796377265325.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_machine_dragon_1796377264602.jpg",
+    ["../src/assets/images/slot_machine_dragon_1796377264602.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_machine_cyber_1796377270648.jpg",
+    ["../src/assets/images/slot_machine_cyber_1796377270648.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_machine_pirate_1796377265321.jpg",
+    ["../src/assets/images/slot_machine_pirate_1796377265321.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_machine_western_1796377265438.jpg",
+    ["../src/assets/images/slot_machine_western_1796377265438.jpg", "image/jpeg"],
+  ],
+  ["/architecture", ["../public/architecture.html", "text/html; charset=utf-8"]],
+  ["/architecture/", ["../public/architecture.html", "text/html; charset=utf-8"]],
+  ["/architecture.css", ["../public/architecture.css", "text/css; charset=utf-8"]],
+  ["/architecture.js", ["../public/architecture.js", "text/javascript; charset=utf-8"]],
+  ["/arcade", ["../public/slots-club.html", "text/html; charset=utf-8"]],
+  ["/arcade/", ["../public/slots-club.html", "text/html; charset=utf-8"]],
+  ["/arcade.css", ["../public/arcade.css", "text/css; charset=utf-8"]],
+  ["/arcade.js", ["../public/arcade.js", "text/javascript; charset=utf-8"]],
+  ["/slots-sfx.js", ["../public/slots-sfx.js", "text/javascript; charset=utf-8"]],
+  ["/slots-club", ["../public/slots-club.html", "text/html; charset=utf-8"]],
+  ["/slots-club/", ["../public/slots-club.html", "text/html; charset=utf-8"]],
+  ["/slots-club.css", ["../public/slots-club.css", "text/css; charset=utf-8"]],
+  ["/slots-club.js", ["../public/slots-club.js", "text/javascript; charset=utf-8"]],
+  ["/games/cosmic-slots.html", ["../public/slots-club.html", "text/html; charset=utf-8"]],
+  ["/games/multi-theme-slots.html", ["../public/slots-club.html", "text/html; charset=utf-8"]],
   ["/admin", ["../public/admin.html", "text/html; charset=utf-8"]],
   ["/admin/", ["../public/admin.html", "text/html; charset=utf-8"]],
   ["/admin.css", ["../public/admin.css", "text/css; charset=utf-8"]],
   ["/admin.js", ["../public/admin.js", "text/javascript; charset=utf-8"]],
+  ["/login", ["../public/login.html", "text/html; charset=utf-8"]],
+  ["/login/", ["../public/login.html", "text/html; charset=utf-8"]],
+  ["/account", ["../public/login.html", "text/html; charset=utf-8"]],
+  ["/account/", ["../public/login.html", "text/html; charset=utf-8"]],
+  ["/login.css", ["../public/login.css", "text/css; charset=utf-8"]],
+  ["/login.js", ["../public/login.js", "text/javascript; charset=utf-8"]],
+  ["/wallet", ["../public/wallet.html", "text/html; charset=utf-8"]],
+  ["/wallet/", ["../public/wallet.html", "text/html; charset=utf-8"]],
+  ["/cashier", ["../public/wallet.html", "text/html; charset=utf-8"]],
+  ["/cashier/", ["../public/wallet.html", "text/html; charset=utf-8"]],
+  ["/wallet.css", ["../public/wallet.css", "text/css; charset=utf-8"]],
+  ["/wallet.js", ["../public/wallet.js", "text/javascript; charset=utf-8"]],
+  [
+    "/assets/aistudio/baja-casino-bg_0c940577.jpg",
+    ["../public/assets/aistudio/baja-casino-bg_0c940577.jpg", "image/jpeg"],
+  ],
   ["/client", ["../client/index.html", "text/html; charset=utf-8"]],
   ["/client/", ["../client/index.html", "text/html; charset=utf-8"]],
+  ["/table-room", ["../client/index.html", "text/html; charset=utf-8"]],
+  ["/table-room/", ["../client/index.html", "text/html; charset=utf-8"]],
+  ["/tables", ["../client/index.html", "text/html; charset=utf-8"]],
+  ["/client/artifacts.js", ["../client/artifacts.js", "text/javascript; charset=utf-8"]],
   ["/client/styles.css", ["../client/styles.css", "text/css; charset=utf-8"]],
   [
     "/client/slots-layout.css",
@@ -380,13 +483,22 @@ function sendJson(response, status, data) {
   response.end(JSON.stringify(data));
 }
 
-function validAdminToken(request) {
+function isAdminTokenEnvValid() {
   const expected = process.env.ADMIN_TOKEN;
-  const supplied = request.headers["x-admin-token"];
-  if (!expected || expected.length < 32 || typeof supplied !== "string")
+  return typeof expected === "string" && expected.length >= 32;
+}
+
+function hasShortAdminTokenEnv() {
+  const expected = process.env.ADMIN_TOKEN;
+  return typeof expected === "string" && expected.length > 0 && expected.length < 32;
+}
+
+function validAdminToken(request, candidate = request.headers["x-admin-token"]) {
+  const expected = process.env.ADMIN_TOKEN;
+  if (!expected || expected.length < 32 || typeof candidate !== "string")
     return false;
   const expectedBytes = Buffer.from(expected);
-  const suppliedBytes = Buffer.from(supplied);
+  const suppliedBytes = Buffer.from(candidate);
   return (
     expectedBytes.length === suppliedBytes.length &&
     timingSafeEqual(expectedBytes, suppliedBytes)
@@ -396,10 +508,9 @@ function validAdminToken(request) {
 function setSecurityHeaders(response) {
   response.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https:",
   );
   response.setHeader("X-Content-Type-Options", "nosniff");
-  response.setHeader("X-Frame-Options", "DENY");
   response.setHeader("Referrer-Policy", "no-referrer");
   response.setHeader(
     "Permissions-Policy",
@@ -421,11 +532,13 @@ function setSessionCookie(request, response, sessionId) {
     .split(",")[0]
     .trim()
     .toLowerCase();
-  const secure =
-    request.socket.encrypted || forwardedProto === "https" ? "; Secure" : "";
+  const isHttps = request.socket.encrypted || forwardedProto === "https";
+  const sameSiteAndSecure = isHttps
+    ? "SameSite=None; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS + "; Secure; Partitioned"
+    : "SameSite=Strict; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS;
   response.setHeader(
     "Set-Cookie",
-    `${SESSION_COOKIE}=${sessionId}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MAX_AGE_SECONDS}${secure}`,
+    `${SESSION_COOKIE}=${sessionId}; HttpOnly; ${sameSiteAndSecure}`,
   );
 }
 
@@ -490,7 +603,7 @@ async function readJson(request) {
   }
 }
 
-function validatePlayRequest(input, balance) {
+function validatePlayRequest(input, balance, freeSpins = 0) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return "Provide a valid game request.";
   }
@@ -500,12 +613,29 @@ function validatePlayRequest(input, balance) {
   }
 
   if (
-    !["slots", "fortune-slots", "roulette", "coin", "dice"].includes(input.game)
+    ![
+      "slots",
+      "fortune-slots",
+      ...THEMED_SLOT_IDS,
+      "roulette",
+      "baccarat",
+      "craps",
+      "threecard",
+      "coin",
+      "dice",
+    ].includes(input.game)
   ) {
     return "Choose a supported game.";
   }
 
-  const isSlots = input.game === "slots" || input.game === "fortune-slots";
+  if (
+    input.currency !== undefined &&
+    !["USD", "MXN"].includes(String(input.currency).toUpperCase())
+  ) {
+    return "Choose a supported reward currency (USD or MXN).";
+  }
+
+  const isSlots = isSlotGameId(input.game);
   const maximumBet = isSlots ? 10 : MAX_BET;
   if (
     !Number.isSafeInteger(input.bet) ||
@@ -517,19 +647,52 @@ function validatePlayRequest(input, balance) {
       : `Bet must be a whole number from 1 to ${MAX_BET}.`;
   }
 
-  const totalBet = isSlots
-    ? input.bet * getSlotConfiguration().paylineCount
-    : input.bet;
-  if (totalBet > balance) {
-    return isSlots
-      ? "Your total slot wager across 10 paylines cannot exceed your balance."
-      : "Your bet cannot exceed your balance.";
+  let roulettePickCount = 1;
+  if (input.game === "roulette") {
+    try {
+      roulettePickCount = normalizeRouletteChoices(input.choice).picks.length;
+    } catch (error) {
+      return error.message;
+    }
+  }
+
+  const isThemedSlot = THEMED_SLOT_IDS.includes(input.game);
+  const usingFreeSpin = Boolean(input.useFreeSpin) && isThemedSlot;
+  if (usingFreeSpin) {
+    if (freeSpins < 1) {
+      return "No free bonus spins remaining.";
+    }
+  } else {
+    const totalBet = isSlots
+      ? input.bet * getSlotConfiguration().paylineCount
+      : input.game === "roulette"
+        ? input.bet * roulettePickCount
+        : input.bet;
+    if (totalBet > balance) {
+      return isSlots
+        ? "Your total slot wager across 10 paylines cannot exceed your balance."
+        : input.game === "roulette" && roulettePickCount > 1
+          ? `Your total roulette wager (${input.bet} × ${roulettePickCount} = ${totalBet} credits) cannot exceed your balance.`
+          : "Your bet cannot exceed your balance.";
+    }
   }
   if (
-    input.game === "roulette" &&
-    (!Number.isInteger(input.choice) || input.choice < 0 || input.choice > 36)
+    input.game === "baccarat" &&
+    !BACCARAT_CHOICES.includes(String(input.choice || "").toLowerCase())
   ) {
-    return "Choose a roulette number from 0 to 36.";
+    return "Choose player, banker, or tie for Baccarat.";
+  }
+  if (
+    input.game === "craps" &&
+    !CRAPS_CHOICES.includes(String(input.choice || "").toLowerCase())
+  ) {
+    return "Choose pass, field, any7, yo11, or snakeeyes for Craps.";
+  }
+  if (
+    input.game === "threecard" &&
+    !THREECARD_CHOICES.includes(String(input.choice || "ante").toLowerCase())
+  ) {
+    return "Choose ante or pairplus for Three Card Poker.";
   }
   if (input.game === "coin" && !["heads", "tails"].includes(input.choice)) {
     return "Choose heads or tails.";
@@ -592,17 +755,30 @@ function playForSession(store, sessionId, input) {
     if (session.poker)
       return { error: "Finish your current video poker hand first." };
 
-    const validationError = validatePlayRequest(input, session.balance);
+    const progress = slotHeatByScope.get(scopeId) ?? { streak: 0, freeSpins: 0 };
+    const validationError = validatePlayRequest(input, session.balance, progress.freeSpins);
     if (validationError) return { error: validationError };
 
     const playable = assertGamePlayable(input.game);
     if (!playable.ok) return { error: playable.error };
 
-    const { payout, result } = playGame(input);
-    const isSlots = input.game === "slots" || input.game === "fortune-slots";
-    const totalBet = isSlots
+    const isThemedSlot = THEMED_SLOT_IDS.includes(input.game);
+    const usingFreeSpin = Boolean(input.useFreeSpin) && isThemedSlot && progress.freeSpins > 0;
+    const { payout, result } = playGame({
+      ...input,
+      streak: isThemedSlot ? progress.streak : 0,
+    });
+    const isSlots = isSlotGameId(input.game);
+    const rouletteCount =
+      input.game === "roulette" && Array.isArray(input.choice)
+        ? input.choice.length
+        : 1;
+    const nominalBet = isSlots
       ? input.bet * getSlotConfiguration().paylineCount
-      : input.bet;
+      : input.game === "roulette"
+        ? input.bet * rouletteCount
+        : input.bet;
+    const totalBet = usingFreeSpin ? 0 : nominalBet;
     const balance = session.balance - totalBet + payout;
     const updated = store.recordGame(sessionId, {
       balance,
@@ -613,12 +789,44 @@ function playForSession(store, sessionId, input) {
         patternBonus: isSlots && result.bonusLines.length > 0,
       },
     });
+
+    let nextStreak = progress.streak;
+    let nextFreeSpins = progress.freeSpins;
+    if (isThemedSlot) {
+      nextStreak = payout > 0 ? progress.streak + 1 : 0;
+      nextFreeSpins = Math.max(
+        0,
+        progress.freeSpins - (usingFreeSpin ? 1 : 0) + (result.freeSpinsAwarded || 0),
+      );
+      if (slotHeatByScope.size > 2000) {
+        const firstKey = slotHeatByScope.keys().next().value;
+        if (firstKey) slotHeatByScope.delete(firstKey);
+      }
+      slotHeatByScope.set(scopeId, { streak: nextStreak, freeSpins: nextFreeSpins });
+    }
+
+    const currency = normalizeCurrency(input.currency);
+    const rewardMoney = {
+      currency,
+      creditRate: CURRENCY_CONFIG[currency].creditRate,
+      bet: formatRewardMoney(totalBet, currency),
+      payout: formatRewardMoney(payout, currency),
+      net: formatRewardMoney(payout - totalBet, currency),
+      balance: formatRewardMoney(balance, currency),
+    };
+
     const response = {
       balance,
       bet: totalBet,
       lineBet: isSlots ? input.bet : null,
       payout,
       net: payout - totalBet,
+      currency,
+      currencies: CURRENCY_CONFIG,
+      rewardMoney,
+      wasFreeSpin: usingFreeSpin,
+      streak: isThemedSlot ? nextStreak : undefined,
+      freeSpinsRemaining: isThemedSlot ? nextFreeSpins : undefined,
       result,
       newAchievements: achievementLabels(updated.newAchievements),
     };
@@ -683,7 +891,31 @@ export function isSameOrigin(request) {
   if (!origin) return true;
 
   try {
-    return new URL(origin).host === request.headers.host;
+    const originUrl = new URL(origin);
+    const originHost = originUrl.host.toLowerCase();
+    const normalizeHost = (value) => {
+      const clean = String(value ?? "").trim().toLowerCase();
+      if (!clean) return "";
+      if (originUrl.protocol === "https:" && clean.endsWith(":443")) {
+        return clean.slice(0, -4);
+      }
+      if (originUrl.protocol === "http:" && clean.endsWith(":80")) {
+        return clean.slice(0, -3);
+      }
+      return clean;
+    };
+    const forwardedHost = normalizeHost(
+      String(request.headers["x-forwarded-host"] ?? "").split(",")[0],
+    );
+    const rawHost = normalizeHost(request.headers.host);
+    const forwardedHeader = String(request.headers.forwarded ?? "");
+    const rfcHostMatch = forwardedHeader.match(/\bhost="?([^";,\s]+)"?/i);
+    const rfcHost = normalizeHost(rfcHostMatch?.[1]);
+    return (
+      originHost === rawHost ||
+      (forwardedHost.length > 0 && originHost === forwardedHost) ||
+      (rfcHost.length > 0 && originHost === rfcHost)
+    );
   } catch {
     return false;
   }
@@ -1131,14 +1363,14 @@ export function createApp(store = sessionStore) {
         }
 
         if (url.pathname.startsWith("/api/admin/")) {
-          if (!process.env.ADMIN_TOKEN || process.env.ADMIN_TOKEN.length < 32) {
+          if (hasShortAdminTokenEnv()) {
             sendJson(response, 503, {
               error:
                 "Admin controls are disabled. Configure an ADMIN_TOKEN of at least 32 characters.",
             });
             return;
           }
-          if (!validAdminToken(request)) {
+          if (isAdminTokenEnvValid() && !validAdminToken(request)) {
             sendJson(response, 401, {
               error: "Admin token is missing or invalid.",
             });
@@ -1161,6 +1393,9 @@ export function createApp(store = sessionStore) {
             sendJson(response, 200, {
               activeSockets: activeSocketCount,
               ...store.aggregateGameExposure(),
+              stats: store.aggregateGameStats(),
+              currencies: CURRENCY_CONFIG,
+              controls: getAdminConfig(),
               slots: getSlotConfiguration(),
               capturedAt: new Date().toISOString(),
             });
@@ -1189,6 +1424,13 @@ export function createApp(store = sessionStore) {
           if (request.method === "GET" && url.pathname === "/api/admin/users") {
             sendJson(response, 200, {
               users: store.adminUsers(url.searchParams.get("search") ?? ""),
+              adjustments: store.listAdminCreditAdjustments(25),
+            });
+            return;
+          }
+          if (request.method === "GET" && url.pathname === "/api/admin/credits/history") {
+            sendJson(response, 200, {
+              adjustments: store.listAdminCreditAdjustments(50),
             });
             return;
           }
@@ -1209,7 +1451,7 @@ export function createApp(store = sessionStore) {
             ) {
               sendJson(response, 400, {
                 error:
-                  "Provide a valid account email, 1â€“100,000 whole credits, and an optional note of up to 120 characters.",
+                  "Provide a valid account email, 1–100,000 whole credits, and an optional note of up to 120 characters.",
               });
               return;
             }
@@ -1279,7 +1521,7 @@ export function createApp(store = sessionStore) {
             const input = await readJson(request);
             const banner = setWarningBanner(input ?? {});
             if (banner.enabled && banner.text) broadcastLobbyEvent("banner", banner.text, banner.severity || "info");
-            else io.emit("lobby_config_updated", getPublicLobbyConfig());
+            else globalThis.__luckyLoungeIo?.emit("lobby_config_updated", getPublicLobbyConfig());
             sendJson(response, 200, { banner });
             return;
           }
@@ -1346,6 +1588,42 @@ export function createApp(store = sessionStore) {
           return;
         }
 
+        if (request.method === "GET" && url.pathname === "/api/architecture/spec") {
+          const database = store.databaseHealth();
+          const slots = getSlotConfiguration();
+          sendJson(response, 200, {
+            capturedAt: new Date().toISOString(),
+            runtime: {
+              nodeVersion: process.version,
+              uptimeSeconds: Math.floor(process.uptime()),
+              activeSockets: activeSocketCount,
+            },
+            database,
+            slots,
+            routes: [
+              { path: "/", name: "Lounge Lobby", kind: "showcase" },
+              { path: "/table-room", name: "Table Room", kind: "realtime" },
+              { path: "/arcade", name: "Arcade Vault", kind: "multi-theme" },
+              { path: "/slots-club", name: "VIP Slots Club", kind: "slots-club" },
+              { path: "/architecture", name: "Architecture Studio", kind: "visualizer" },
+              { path: "/wallet", name: "Cashier Wallet", kind: "wallet" },
+              { path: "/admin", name: "Operator Console", kind: "admin" },
+            ],
+            engines: [
+              { id: "slots", name: "Lucky Slots", transport: "Socket.IO + HTTP", paylines: slots.paylineCount, maxBet: 10 },
+              { id: "blackjack", name: "Blackjack", transport: "Stateful Socket.IO", actions: ["hit", "stand", "split", "double"], maxBet: MAX_BET },
+              { id: "baccarat", name: "Baccarat", transport: "Socket.IO + HTTP", choices: BACCARAT_CHOICES, maxBet: MAX_BET },
+              { id: "poker", name: "Video Poker", transport: "Stateful Socket.IO", actions: ["deal", "hold", "draw"], maxBet: MAX_BET },
+              { id: "threecard", name: "Three Card Poker", transport: "Socket.IO + HTTP", choices: THREECARD_CHOICES, maxBet: MAX_BET },
+              { id: "roulette", name: "European Roulette", transport: "Socket.IO + HTTP", pockets: 37, maxBet: MAX_BET },
+              { id: "craps", name: "Craps", transport: "Socket.IO + HTTP", choices: CRAPS_CHOICES, maxBet: MAX_BET },
+              { id: "dice", name: "Dice Roll", transport: "Socket.IO + HTTP", faces: 6, maxBet: MAX_BET },
+              { id: "coin", name: "Coin Toss", transport: "Socket.IO + HTTP", sides: 2, maxBet: MAX_BET },
+            ],
+          });
+          return;
+        }
+
         if (request.method === "POST" && url.pathname === "/api/tickets") {
           const input = await readJson(request);
           try {
@@ -1380,10 +1658,31 @@ export function createApp(store = sessionStore) {
             });
             return;
           }
-          sendJson(response, 200, {
+          const statePayload = {
             balance: session.balance,
             maxBet: MAX_BET,
             authenticated: Boolean(session.account),
+          };
+          if (session.account?.displayName) {
+            statePayload.displayName = session.account.displayName;
+          }
+          sendJson(response, 200, statePayload);
+          return;
+        }
+
+        if (request.method === "GET" && url.pathname === "/api/slots/progress") {
+          const session = getOrCreateSession(request, response, store);
+          if (!checkRateLimit(session.id)) {
+            sendJson(response, 429, {
+              error: "Too many requests. Please wait a moment.",
+            });
+            return;
+          }
+          const scopeId = commandScope(session);
+          sendJson(response, 200, {
+            balance: session.balance,
+            currencies: CURRENCY_CONFIG,
+            slotProgress: slotHeatByScope.get(scopeId) ?? { streak: 0, freeSpins: 0 },
           });
           return;
         }
@@ -1442,13 +1741,242 @@ export function createApp(store = sessionStore) {
           ) {
             sendJson(response, 400, {
               error:
-                "Choose a simulated operation and method, 1â€“10,000 whole credits, and a valid request ID.",
+                "Choose a simulated operation and method, 1–10,000 whole credits, and a valid request ID.",
             });
             return;
           }
           const result = store.demoWalletTransfer(session.id, input);
           if (result.error) {
             sendJson(response, 409, { error: result.error });
+            return;
+          }
+          sendJson(response, 200, result);
+          return;
+        }
+
+        if (
+          request.method === "GET" &&
+          url.pathname === "/api/wallet"
+        ) {
+          const session = store.get(cookieValue(request, SESSION_COOKIE));
+          if (!session?.account) {
+            sendJson(response, 401, {
+              error: "Sign in to open your Cashier Wallet.",
+            });
+            return;
+          }
+          if (!checkRateLimit(`wallet:${session.id}`)) {
+            sendJson(response, 429, {
+              error: "Too many wallet requests. Please wait a moment.",
+            });
+            return;
+          }
+          sendJson(response, 200, {
+            ...store.walletSummary(session.id),
+            currencies: CURRENCY_CONFIG,
+            account: publicAccount(session),
+            dailyRewardAvailable:
+              session.account.lastDailyRewardDay !==
+              new Date().toISOString().slice(0, 10),
+          });
+          return;
+        }
+
+        if (
+          request.method === "POST" &&
+          url.pathname === "/api/wallet/methods"
+        ) {
+          const session = store.get(cookieValue(request, SESSION_COOKIE));
+          if (!session?.account) {
+            sendJson(response, 401, {
+              error: "Sign in to link a card or bank account.",
+            });
+            return;
+          }
+          if (!checkRateLimit(`wallet:${session.id}`)) {
+            sendJson(response, 429, {
+              error: "Too many wallet requests. Please wait a moment.",
+            });
+            return;
+          }
+          const input = await readJson(request);
+          const type = input?.type;
+          const allowedBrands = {
+            card: ["Visa", "Mastercard", "Amex"],
+            bank: ["Checking", "Savings", "SPEI"],
+            paypal: ["PayPal"],
+          };
+          const brand = typeof input?.brand === "string" ? input.brand.trim() : "";
+          const holderName = typeof input?.holderName === "string" ? input.holderName.trim() : "";
+          const rawLast4 = typeof input?.last4 === "string" ? input.last4.trim() : "";
+          const rawLabel = typeof input?.label === "string" ? input.label.trim() : "";
+          const expiry = typeof input?.expiry === "string" ? input.expiry.trim() : "";
+
+          if (!["card", "bank", "paypal"].includes(type)) {
+            sendJson(response, 400, { error: "Choose card, bank account, or PayPal." });
+            return;
+          }
+          if (!allowedBrands[type].includes(brand)) {
+            sendJson(response, 400, { error: "Choose a supported card network or bank type." });
+            return;
+          }
+          if (holderName.length < 2 || holderName.length > 60) {
+            sendJson(response, 400, { error: "Enter an account or cardholder name (2–60 characters)." });
+            return;
+          }
+
+          let normalizedLast4 = rawLast4;
+          let normalizedExpiry = null;
+          if (type === "paypal") {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawLast4) || rawLast4.length > 80) {
+              sendJson(response, 400, { error: "Enter a valid PayPal email address." });
+              return;
+            }
+            const [localPart, domain] = rawLast4.split("@");
+            const maskedLocal = localPart.length <= 2
+              ? `${localPart[0] ?? "*"}••`
+              : `${localPart.slice(0, 2)}•••`;
+            normalizedLast4 = `${maskedLocal}@${domain}`;
+          } else {
+            if (!/^\d{4}$/.test(rawLast4)) {
+              sendJson(response, 400, {
+                error: "Enter only the last 4 digits (never enter a full card or account number).",
+              });
+              return;
+            }
+            if (type === "card") {
+              if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)) {
+                sendJson(response, 400, { error: "Enter card expiry as MM/YY." });
+                return;
+              }
+              normalizedExpiry = expiry;
+            }
+          }
+
+          const label = rawLabel.length >= 2 && rawLabel.length <= 40
+            ? rawLabel
+            : type === "paypal"
+              ? `PayPal (${normalizedLast4})`
+              : `${brand} •••• ${normalizedLast4}`;
+
+          const added = store.addPaymentMethod(session.id, {
+            methodId: randomBytes(12).toString("hex"),
+            type,
+            brand,
+            label,
+            holderName,
+            last4: normalizedLast4,
+            expiry: normalizedExpiry,
+            setDefault: input?.setDefault === true,
+          });
+          if (added.error) {
+            sendJson(response, added.status ?? 400, { error: added.error });
+            return;
+          }
+          sendJson(response, 201, added);
+          return;
+        }
+
+        if (
+          request.method === "PATCH" &&
+          /^\/api\/wallet\/methods\/[a-f0-9]+\/default$/i.test(url.pathname)
+        ) {
+          const session = store.get(cookieValue(request, SESSION_COOKIE));
+          if (!session?.account) {
+            sendJson(response, 401, { error: "Sign in to manage payment methods." });
+            return;
+          }
+          const methodId = url.pathname.split("/")[4];
+          const updated = store.setDefaultPaymentMethod(session.id, methodId);
+          if (updated.error) {
+            sendJson(response, updated.status ?? 404, { error: updated.error });
+            return;
+          }
+          sendJson(response, 200, updated);
+          return;
+        }
+
+        if (
+          request.method === "DELETE" &&
+          /^\/api\/wallet\/methods\/[a-f0-9]+$/i.test(url.pathname)
+        ) {
+          const session = store.get(cookieValue(request, SESSION_COOKIE));
+          if (!session?.account) {
+            sendJson(response, 401, { error: "Sign in to manage payment methods." });
+            return;
+          }
+          const methodId = url.pathname.split("/").pop();
+          const removed = store.deletePaymentMethod(session.id, methodId);
+          if (removed.error) {
+            sendJson(response, removed.status ?? 404, { error: removed.error });
+            return;
+          }
+          sendJson(response, 200, removed);
+          return;
+        }
+
+        if (
+          request.method === "POST" &&
+          url.pathname === "/api/wallet/transfer"
+        ) {
+          const session = store.get(cookieValue(request, SESSION_COOKIE));
+          if (!session?.account) {
+            sendJson(response, 401, {
+              error: "Sign in to refill or withdraw from your wallet.",
+            });
+            return;
+          }
+          if (!checkRateLimit(`wallet:${session.id}`)) {
+            sendJson(response, 429, {
+              error: "Too many wallet requests. Please wait a moment.",
+            });
+            return;
+          }
+          const input = await readJson(request);
+          const kind = input?.kind;
+          const amount = input?.amount;
+          const currency = normalizeCurrency(input?.currency ?? "USD");
+          const methodId = typeof input?.methodId === "string" && input.methodId.trim()
+            ? input.methodId.trim()
+            : null;
+          const methodType = typeof input?.methodType === "string" ? input.methodType.trim() : "";
+
+          if (
+            !["deposit", "withdrawal"].includes(kind) ||
+            !Number.isSafeInteger(amount) ||
+            amount < 1 ||
+            amount > 10000 ||
+            !requestIdFrom(input)
+          ) {
+            sendJson(response, 400, {
+              error: "Choose deposit or withdrawal, 1–10,000 whole credits, and a valid request ID.",
+            });
+            return;
+          }
+          if (!methodId && !["card", "bank", "paypal"].includes(methodType)) {
+            sendJson(response, 400, {
+              error: "Select a saved card, bank account, or PayPal destination.",
+            });
+            return;
+          }
+
+          const fallbackLabels = {
+            card: "Instant Card",
+            bank: "Bank Transfer",
+            paypal: "PayPal",
+          };
+          const result = store.walletTransfer(session.id, {
+            requestId: requestIdFrom(input),
+            referenceCode: `LL-${randomBytes(3).toString("hex").toUpperCase()}`,
+            kind,
+            methodId,
+            methodType: methodType || "card",
+            methodLabel: fallbackLabels[methodType] ?? "Instant Card",
+            amount,
+            currency,
+          });
+          if (result.error) {
+            sendJson(response, result.status ?? 409, { error: result.error });
             return;
           }
           sendJson(response, 200, result);

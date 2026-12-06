@@ -1,5 +1,22 @@
 import { sessionStore } from "./session-store.js";
-const KNOWN_GAMES = ["slots", "fortune-slots", "blackjack", "poker", "roulette", "coin", "dice"];
+const KNOWN_GAMES = [
+  "slots",
+  "fortune-slots",
+  "cosmic-slots",
+  "pharaoh-slots",
+  "dragon-slots",
+  "cyber-slots",
+  "pirate-slots",
+  "western-slots",
+  "blackjack",
+  "baccarat",
+  "poker",
+  "threecard",
+  "roulette",
+  "craps",
+  "coin",
+  "dice",
+];
 
 function createInitialState() {
   return {

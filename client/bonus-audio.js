@@ -196,6 +196,33 @@
         delivery = won
           ? { rate: 0.72, pitch: 1.7, clip: "roulette-direct-hit" }
           : { rate: 0.88, pitch: 1.08, clip: "roulette-next-spin" };
+      } else if (game === "baccarat") {
+        message = won
+          ? `Punto Banco win! ${amount} credits!`
+          : outcome === "push"
+            ? "Tie! Stake returned!"
+            : "Banker table settles the hand!";
+        delivery = won
+          ? { rate: 0.76, pitch: 1.56 }
+          : { rate: 0.86, pitch: 1.05 };
+      } else if (game === "craps") {
+        message = won
+          ? `Shooter hits! ${amount} credits!`
+          : outcome === "push"
+            ? "Shooter pushes! Stake returned!"
+            : "Seven out! Next shooter up!";
+        delivery = won
+          ? { rate: 0.74, pitch: 1.66 }
+          : { rate: 0.84, pitch: 1.02 };
+      } else if (game === "threecard") {
+        message = won
+          ? `Three card winner! ${amount} credits!`
+          : outcome === "push"
+            ? "Tie hand! Ante returned!"
+            : "Dealer takes the three card showdown!";
+        delivery = won
+          ? { rate: 0.75, pitch: 1.6 }
+          : { rate: 0.85, pitch: 1.02 };
       } else if (game === "dice") {
         message = won ? `Exact hit! ${amount} credits!` : "The die has spoken! Round over!";
         delivery = won

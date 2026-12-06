@@ -4,27 +4,32 @@ import { attachRealtime, createApp, isSameOrigin } from "./src/app.js";
 import { sessionStore } from "./src/session-store.js";
 
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
-// Railway's proxy cannot reach a loopback-only listener.
-const host =
-  process.env.HOST ??
-  (process.env.RAILWAY_ENVIRONMENT_NAME ? "0.0.0.0" : "127.0.0.1");
+const host = process.env.HOST ?? "0.0.0.0";
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error("PORT must be an integer between 1 and 65535.");
+}
+
+if (process.env.APPLET_ID && process.env.REQUIRE_ADMIN_TOKEN !== "1") {
+  delete process.env.ADMIN_TOKEN;
 }
 
 const server = createServer(createApp());
 const io = new Server(server, {
   serveClient: true,
   maxHttpBufferSize: 1024,
+  transports: ["polling", "websocket"],
+  allowUpgrades: true,
+  pingTimeout: 20000,
+  pingInterval: 25000,
+  connectTimeout: 45000,
   allowRequest: (request, callback) => callback(null, isSameOrigin(request)),
 });
 
 io.engine.on("headers", (headers) => {
   headers["Content-Security-Policy"] =
-    "default-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+    "default-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https:";
   headers["X-Content-Type-Options"] = "nosniff";
-  headers["X-Frame-Options"] = "DENY";
   headers["Referrer-Policy"] = "no-referrer";
 });
 attachRealtime(io);

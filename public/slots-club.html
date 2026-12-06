@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080e0c" />
+    <meta
+      name="description"
+      content="Lucky Lounge Unified Slots Club with six themed 5×3 cabinets, tap-to-stop reels, Fever Respins, Bonus Wheels, Mystery Jackpots, and collectible Lounge Relics."
+    />
+    <title>Lucky Lounge — Unified Slots Club</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href="/assets/aistudio/baja-casino-bg_0c940577.jpg" />
+    <link rel="stylesheet" href="/lounge-theme.css" />
+    <link rel="stylesheet" href="/shared-nav.css" />
+    <link rel="stylesheet" href="/slots-club.css" />
+    <script src="/lounge-shell.js" defer></script>
+    <script src="/soundtracks.js" defer></script>
+    <script src="/lobby-ambience.js" defer></script>
+    <script src="/client/fx-controller.js" defer></script>
+    <script src="/slots-sfx.js" defer></script>
+    <script src="/slots-club.js" defer></script>
+  </head>
+  <body class="ll-theme" data-realm="cosmic">
+    <div id="coin-shower" class="coin-shower" aria-hidden="true"></div>
+
+    <header class="route-topbar club-topbar">
+      <a class="route-brand" href="/">
+        <span class="route-brand-mark" aria-hidden="true">L</span>
+        <span>Lucky Lounge</span>
+      </a>
+      <nav class="lounge-route-nav" aria-label="Primary sections">
+        <a class="lounge-route-link" href="/">Lounge</a>
+        <a class="lounge-route-link" href="/slots-club" aria-current="page">Slots Club</a>
+        <a class="lounge-route-link" href="/table-room">Table Room</a>
+        <a class="lounge-route-link" href="/wallet" data-nav-wallet>Wallet</a>
+        <a class="lounge-route-link" href="/login" data-nav-account>Account</a>
+        <a class="lounge-route-link" href="/architecture">Architecture</a>
+      </nav>
+      <div class="route-action-zone club-action-zone">
+        <div class="currency-switch" role="group" aria-label="Bankroll display currency">
+          <button type="button" class="currency-btn" data-global-currency="credits" aria-pressed="false">Credits</button>
+          <button type="button" class="currency-btn active" data-global-currency="USD" aria-pressed="true">USD</button>
+          <button type="button" class="currency-btn" data-global-currency="MXN" aria-label="MXN (Pesos)" aria-pressed="false">MXN</button>
+        </div>
+        <div class="route-balance-readout club-balance-box" aria-live="polite">
+          <span id="club-currency-label">BANKROLL · USD</span>
+          <strong id="club-balance-money" data-global-balance>Loading…</strong>
+          <small id="club-balance-credits" data-global-credits>— credits</small>
+        </div>
+        <a class="route-balance-action" href="/wallet">+ Wallet</a>
+      </div>
+    </header>
+
+    <main class="club-shell">
+      <div id="club-maintenance-banner" class="club-maintenance-banner" role="status" aria-live="polite" hidden></div>
+
+      <section class="club-stage-header" aria-labelledby="club-heading">
+        <div class="club-title-block">
+          <p class="club-kicker">UNIFIED VIP SLOTS CLUB · 6 CABINETS · 5×3 REELS · 10 PAYLINES</p>
+          <h1 id="club-heading">Six Signature Machines. Tap-to-Stop Reels.</h1>
+          <p class="club-subtitle">
+            Play every themed cabinet in one Emerald &amp; Brushed Gold hall—complete with Fever Lock Respins, Bonus Wheels, Mystery Jackpots, and collectible Lounge Relics.
+          </p>
+        </div>
+
+        <aside class="jukebox-panel" aria-label="Soundtrack and audio controls">
+          <div class="jukebox-row">
+            <label class="jukebox-label" for="club-track">
+              <span>SOUNDTRACK</span>
+              <select id="club-track">
+                <option value="lounge">Gold Lounge</option>
+                <option value="velvet">Velvet Night</option>
+                <option value="midnight">Midnight Keys</option>
+                <option value="arcade">Arcade Lights</option>
+                <option value="neon">Neon Nights</option>
+              </select>
+            </label>
+            <div class="jukebox-buttons">
+              <button id="club-music-toggle" type="button" class="club-util-btn active" aria-pressed="true">Music: On</button>
+              <button id="club-sound-toggle" type="button" class="club-util-btn active" aria-pressed="true">Audio: On</button>
+            </div>
+          </div>
+          <label class="jukebox-volume" for="club-volume">
+            <span>MASTER VOLUME</span>
+            <input id="club-volume" type="range" min="0" max="100" step="5" value="72" />
+            <output id="club-volume-out" for="club-volume">72%</output>
+          </label>
+        </aside>
+      </section>
+
+      <section class="jackpot-marquee" aria-label="Mystery Jackpot Tiers">
+        <div class="jackpot-tier mini">
+          <span>MINI MYSTERY · 15×</span>
+          <strong id="jp-mini">$3.75 USD</strong>
+        </div>
+        <div class="jackpot-tier major">
+          <span>MAJOR MYSTERY · 40×</span>
+          <strong id="jp-major">$10.00 USD</strong>
+        </div>
+        <div class="jackpot-tier grand">
+          <span>GRAND JACKPOT · 100×</span>
+          <strong id="jp-grand">$25.00 USD</strong>
+        </div>
+      </section>
+
+      <section class="club-floor-strip" aria-label="Select themed slot machine">
+        <button type="button" class="club-machine-card active" data-realm-btn="cosmic" aria-pressed="true">
+          <img src="/src/assets/images/slot_machine_cosmic_1796377263400.jpg" alt="Cosmic Fortune slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Cosmic Fortune</strong>
+            <span>Star Crown 2× · Nebula</span>
+          </div>
+        </button>
+        <button type="button" class="club-machine-card" data-realm-btn="pharaoh" aria-pressed="false">
+          <img src="/src/assets/images/slot_machine_pharaoh_1796377265325.jpg" alt="Pharaoh's Golden Tomb slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Pharaoh's Tomb</strong>
+            <span>Relic 2× · Desert Gold</span>
+          </div>
+        </button>
+        <button type="button" class="club-machine-card" data-realm-btn="dragon" aria-pressed="false">
+          <img src="/src/assets/images/slot_machine_dragon_1796377264602.jpg" alt="Imperial Dragon Dynasty slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Dragon Dynasty</strong>
+            <span>Dragon 3× · 1/14 Wheel</span>
+          </div>
+        </button>
+        <button type="button" class="club-machine-card" data-realm-btn="cyber" aria-pressed="false">
+          <img src="/src/assets/images/slot_machine_cyber_1796377270648.jpg" alt="Cyber Vault 2099 slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Cyber Vault 2099</strong>
+            <span>Overclock 1/10 Wheel</span>
+          </div>
+        </button>
+        <button type="button" class="club-machine-card" data-realm-btn="pirate" aria-pressed="false">
+          <img src="/src/assets/images/slot_machine_pirate_1796377265321.jpg" alt="Corsair Kraken Plunder slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Corsair Plunder</strong>
+            <span>3+ Chest Scatter +3×</span>
+          </div>
+        </button>
+        <button type="button" class="club-machine-card" data-realm-btn="western" aria-pressed="false">
+          <img src="/src/assets/images/slot_machine_western_1796377265438.jpg" alt="Outlaw Gold Rush slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Outlaw Gold Rush</strong>
+            <span>Sheriff 2× · 1/12 Bounty</span>
+          </div>
+        </button>
+      </section>
+
+      <section class="club-arena">
+        <div class="club-cabinet" id="club-cabinet">
+          <div class="cabinet-crown">
+            <div class="crown-lights" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="crown-content">
+              <div class="crown-thumb">
+                <img id="club-hero-img" src="/src/assets/images/slot_machine_cosmic_1796377263400.jpg" alt="Active slot cabinet artwork" referrerPolicy="no-referrer" />
+              </div>
+              <div class="crown-copy">
+                <p id="club-machine-tag" class="crown-kicker">STARLIGHT CROWN 2× · FEVER RESPIN ACTIVE</p>
+                <h2 id="club-machine-title">Cosmic Fortune</h2>
+                <p id="club-machine-sub" class="crown-sub">
+                  Payline wins led by Star Crown pay 2× multiplier. Column 1–2 matches can spark a Fever Lock Respin!
+                </p>
+              </div>
+              <div class="streak-meter" aria-live="polite">
+                <span class="streak-caption">HOT STREAK LADDER</span>
+                <div class="streak-steps">
+                  <span id="heat-1x" class="heat-step active">1×</span>
+                  <span id="heat-2x" class="heat-step">2×</span>
+                  <span id="heat-3x" class="heat-step">3× FEVER</span>
+                </div>
+                <strong id="club-streak-readout">Streak 0 · Free Spins: 0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="cabinet-toolbar">
+            <div class="toolbar-specs">
+              <span id="club-mode-text">10 FIXED PAYLINES · TAP ANY REEL TO STOP</span>
+            </div>
+            <div class="toolbar-switches">
+              <button id="club-turbo" type="button" class="club-util-btn" aria-pressed="false">Turbo: Off</button>
+              <label class="club-check-wrap">
+                <input id="club-fortune" type="checkbox" checked />
+                <span id="club-wheel-label">Starlight Wheel (+Odds)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="reel-stage-frame">
+            <div class="payline-column payline-left" aria-hidden="true">
+              <span data-line-pin="1">1</span>
+              <span data-line-pin="2">2</span>
+              <span data-line-pin="3">3</span>
+              <span data-line-pin="4">4</span>
+              <span data-line-pin="5">5</span>
+            </div>
+
+            <div class="reel-glass">
+              <div id="club-reel-grid" class="club-reel-grid" role="region" aria-label="5 by 3 slot machine reels"></div>
+              <svg id="club-payline-svg" class="club-payline-svg" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div id="fever-banner" class="fever-banner" hidden>FEVER LOCK RESPIN · REELS 1 &amp; 2 LOCKED!</div>
+            </div>
+
+            <div class="payline-column payline-right" aria-hidden="true">
+              <span data-line-pin="6">6</span>
+              <span data-line-pin="7">7</span>
+              <span data-line-pin="8">8</span>
+              <span data-line-pin="9">9</span>
+              <span data-line-pin="10">10</span>
+            </div>
+          </div>
+
+          <div class="stop-row" role="group" aria-label="Early reel brakes">
+            <button type="button" class="stop-btn" data-stop-col="0" disabled>Stop 1</button>
+            <button type="button" class="stop-btn" data-stop-col="1" disabled>Stop 2</button>
+            <button type="button" class="stop-btn" data-stop-col="2" disabled>Stop 3</button>
+            <button type="button" class="stop-btn" data-stop-col="3" disabled>Stop 4</button>
+            <button type="button" class="stop-btn" data-stop-col="4" disabled>Stop 5</button>
+          </div>
+
+          <div id="club-win-readout" class="club-win-readout" role="status" aria-live="polite">
+            <span id="club-result-text">Syncing bankroll…</span>
+            <strong id="club-win-amount" class="win-amount-counter" hidden>+$0.00 USD</strong>
+          </div>
+
+          <div class="control-console">
+            <div class="wager-panel">
+              <span class="console-caption" id="club-wager-caption">TOTAL SPIN WAGER (10 PAYLINES · USD)</span>
+              <div class="wager-row" role="group" aria-label="Spin wager presets">
+                <button type="button" class="wager-btn active" data-line-bet="1" aria-pressed="true">$2.50 USD <small>(10 cr)</small></button>
+                <button type="button" class="wager-btn" data-line-bet="2" aria-pressed="false">$5.00 USD <small>(20 cr)</small></button>
+                <button type="button" class="wager-btn" data-line-bet="5" aria-pressed="false">$12.50 USD <small>(50 cr)</small></button>
+                <button type="button" class="wager-btn" data-line-bet="10" aria-pressed="false">$25.00 USD <small>(100 cr)</small></button>
+              </div>
+            </div>
+
+            <div class="trigger-panel">
+              <button id="club-free-spin-btn" class="free-spin-btn" type="button" hidden>
+                Play Free Spin (<span id="club-free-count">0</span>)
+              </button>
+              <button id="club-spin-btn" class="spin-main-btn" type="button">Spin Reels</button>
+              <button id="club-slam-btn" class="slam-main-btn" type="button" disabled>Slam Stop</button>
+              <button id="club-auto-btn" class="auto-main-btn" type="button" aria-pressed="false">Auto ×5</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="club-sidebar">
+          <article class="club-side-card">
+            <div class="side-card-head">
+              <h3>3×3 Relic Pattern Board</h3>
+              <span id="club-bonus-tag">+1× / Line</span>
+            </div>
+            <p id="club-bonus-desc" class="side-card-sub">
+              Every spin fills a 3×3 puzzle grid. Complete any row or column for instant extra payout!
+            </p>
+            <div id="club-bonus-grid" class="club-bonus-grid" aria-label="3 by 3 bonus pattern grid"></div>
+            <p id="club-bonus-status" class="side-card-status">Waiting for spin…</p>
+          </article>
+
+          <article class="club-side-card">
+            <div class="side-card-head">
+              <h3>Machine Paytable &amp; Odds</h3>
+              <span id="club-rate-note">1 cr = $0.25 USD</span>
+            </div>
+            <ul id="club-paytable" class="club-paytable"></ul>
+          </article>
+
+          <article class="club-side-card" id="artifacts-vault">
+            <div class="side-card-head">
+              <h3>Lounge Relic Vault</h3>
+              <span id="club-artifact-count">0 / 6</span>
+            </div>
+            <p class="side-card-sub">Unlock collector relics through streaks, 3×3 pattern hits, and big payouts.</p>
+            <ul id="club-artifacts" class="club-artifacts-list"></ul>
+          </article>
+
+          <article class="club-side-card">
+            <div class="side-card-head">
+              <h3>Recent Club Wins</h3>
+              <span id="club-session-net">Net: $0.00</span>
+            </div>
+            <ul id="club-win-log" class="win-log-list">
+              <li class="empty-log">Your big hits and jackpots appear here.</li>
+            </ul>
+          </article>
+        </aside>
+      </section>
+    </main>
+
+    <!-- Animated Bonus Wheel & Big Win Celebration Modal -->
+    <div id="bonus-wheel-overlay" class="bonus-overlay" role="dialog" aria-modal="true" aria-labelledby="wheel-modal-title" hidden>
+      <div class="bonus-modal">
+        <p class="bonus-kicker" id="wheel-modal-kicker">FORTUNE WHEEL TRIGGERED</p>
+        <h2 id="wheel-modal-title">Spinning Multiplier Wheel…</h2>
+        <div class="wheel-stage">
+          <div class="wheel-pointer" aria-hidden="true">▼</div>
+          <svg id="wheel-svg" class="wheel-svg" viewBox="0 0 240 240" aria-hidden="true"></svg>
+        </div>
+        <p id="wheel-prize-readout" class="wheel-prize-readout">Locking multiplier…</p>
+        <button id="wheel-close-btn" class="spin-main-btn" type="button">Collect &amp; Continue</button>
+      </div>
+    </div>
+  </body>
+</html>

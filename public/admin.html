@@ -4,126 +4,281 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#121212">
+    <meta name="theme-color" content="#080e0c">
     <title>Lucky Lounge — Operator Console</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/lounge-theme.css">
+    <link rel="stylesheet" href="/shared-nav.css">
     <link rel="stylesheet" href="/admin.css">
+    <script src="/lounge-shell.js" defer></script>
     <script src="/admin.js" defer></script>
   </head>
-  <body>
-    <main>
-      <a href="/">← Lucky Lounge</a>
-      <p class="eyebrow">PRIVATE OPERATOR TOOLS</p>
-      <h1 class="font-display">Operator console</h1>
-      <p class="notice">Virtual-credit demo metrics only. This page is not a security boundary; all controls require the server-side ADMIN_TOKEN.</p>
+  <body class="ll-theme">
+    <header class="route-topbar admin-topbar">
+      <a class="route-brand" href="/">
+        <span class="route-brand-mark" aria-hidden="true">L</span>
+        <span>Lucky Lounge</span>
+      </a>
+      <nav class="lounge-route-nav" aria-label="Primary sections">
+        <a class="lounge-route-link" href="/">Lounge</a>
+        <a class="lounge-route-link" href="/slots-club">Slots Club</a>
+        <a class="lounge-route-link" href="/table-room">Table Room</a>
+        <a class="lounge-route-link" href="/architecture">Architecture</a>
+        <a class="lounge-route-link" href="/admin" aria-current="page">Operator</a>
+      </nav>
+      <div class="route-action-zone">
+        <span class="route-operator-mode">Standalone Operator Mode</span>
+        <a class="route-balance-action" href="/">Back to Lounge →</a>
+      </div>
+    </header>
 
-      <form id="access-form">
-        <label for="admin-token">Admin token</label>
-        <div class="row"><input id="admin-token" type="password" autocomplete="off" minlength="32" required><button id="unlock-dashboard" type="submit">Unlock dashboard</button></div>
-      </form>
+    <main class="admin-shell">
+      <section id="admin-auth-gate" class="auth-gate" hidden>
+        <div class="auth-gate-header">
+          <p class="eyebrow">ENVIRONMENT TOKEN REQUIRED</p>
+          <h1 class="font-display">Operator console</h1>
+          <p class="notice">This server has <code>ADMIN_TOKEN</code> configured. Enter the server token below to access operator controls.</p>
+        </div>
+        <form id="access-form" class="auth-panel">
+          <label for="admin-token">Admin token</label>
+          <div class="row">
+            <input id="admin-token" type="password" autocomplete="off" minlength="32" required>
+            <button id="unlock-dashboard" type="submit">Unlock dashboard</button>
+          </div>
+        </form>
+      </section>
+
       <p id="message" role="status" aria-live="polite" aria-atomic="true"></p>
 
-      <section id="dashboard" hidden>
-        <div class="admin-tabs" role="tablist" aria-label="Operator console sections">
-          <button id="overview-tab" type="button" role="tab" aria-selected="true" aria-controls="overview-panel" data-admin-tab="overview">Overview</button>
-          <button id="health-tab" type="button" role="tab" aria-selected="false" aria-controls="health-panel" data-admin-tab="health">Health</button>
-          <button id="credits-tab" type="button" role="tab" aria-selected="false" aria-controls="credits-panel" data-admin-tab="credits">Credits</button>
-          <button id="controls-tab" type="button" role="tab" aria-selected="false" aria-controls="controls-panel" data-admin-tab="controls">Controls</button>
-        </div>
+      <section id="dashboard" class="workspace">
+        <aside class="workspace-sidebar" aria-label="Operator navigation">
+          <div class="sidebar-brand">
+            <p class="eyebrow">LUCKY LOUNGE</p>
+            <strong class="font-display">Operations</strong>
+          </div>
+          <div class="admin-tabs" role="tablist" aria-label="Operator console sections">
+            <button id="overview-tab" class="active" type="button" role="tab" aria-selected="true" aria-controls="overview-panel" data-admin-tab="overview">Game Statistics</button>
+            <button id="credits-tab" type="button" role="tab" aria-selected="false" aria-controls="credits-panel" data-admin-tab="credits">Credits &amp; Users</button>
+            <button id="controls-tab" type="button" role="tab" aria-selected="false" aria-controls="controls-panel" data-admin-tab="controls">Shut Down Games</button>
+            <button id="health-tab" type="button" role="tab" aria-selected="false" aria-controls="health-panel" data-admin-tab="health">System Health</button>
+            <button id="support-tab" type="button" role="tab" aria-selected="false" aria-controls="support-panel" data-admin-tab="support">Deals &amp; Support</button>
+          </div>
+          <div class="sidebar-footer">
+            <a class="muted-link" href="/table-room">Open Table Room →</a>
+            <a class="muted-link" href="/">Return to Lounge →</a>
+          </div>
+        </aside>
 
-        <section id="overview-panel" class="admin-panel" role="tabpanel" aria-labelledby="overview-tab">
-          <div class="section-title"><h2 class="font-display">Live metrics</h2><button id="refresh" type="button" class="secondary">Refresh</button></div>
-          <p id="captured-at" class="muted"></p>
-          <div id="metrics" class="metrics"></div>
-          <h2 class="font-display">Slot reel weights</h2>
-          <p class="muted">Weights apply to both slot games and take effect immediately in this server process. Estimates include the 10 fixed paylines and 3×3 pattern bonus; the Fortune estimate also includes its wheel. They are theoretical estimates, not guarantees.</p>
-          <form id="weights-form">
-            <div class="weights">
-              <label>Seven<input name="SEVEN" type="number" min="1" max="100" step="1" required></label>
-              <label>Watermelon<input name="WATERMELON" type="number" min="1" max="100" step="1" required></label>
-              <label>Grapes<input name="GRAPES" type="number" min="1" max="100" step="1" required></label>
-              <label>Orange<input name="ORANGE" type="number" min="1" max="100" step="1" required></label>
-              <label>Cherry<input name="CHERRY" type="number" min="1" max="100" step="1" required></label>
+        <div class="workspace-main">
+          <div class="workspace-header">
+            <div>
+              <p class="eyebrow">OPERATOR CONSOLE</p>
+              <h1 id="workspace-section-title" class="font-display">Game Statistics</h1>
             </div>
-            <button id="apply-weights" type="submit">Apply slot weights</button>
-          </form>
-        </section>
-
-        <section id="health-panel" class="admin-panel" role="tabpanel" aria-labelledby="health-tab" hidden>
-          <div class="section-title"><div><h2 class="font-display">Project health</h2><p class="muted">Server, runtime and SQLite checks.</p></div><button id="refresh-health" type="button" class="secondary">Check health</button></div>
-          <div id="health-summary" class="health-summary" data-status="unknown">Not checked yet.</div>
-          <div id="health-details" class="metrics"></div>
-          <p id="health-captured-at" class="muted"></p>
-        </section>
-
-        <section id="credits-panel" class="admin-panel" role="tabpanel" aria-labelledby="credits-tab" hidden>
-          <div class="section-title"><div><h2 class="font-display">Manual credits</h2><p class="muted">Adds demo credits to an existing account. This action is recorded in the database.</p></div><button id="refresh-users" type="button" class="secondary">Refresh users</button></div>
-          <label>Find account<input id="user-search" type="search" placeholder="Email or display name" autocomplete="off"></label>
-          <div id="user-list" class="user-list" aria-live="polite"></div>
-          <form id="credits-form">
-            <label>Email<input id="credit-email" name="email" type="email" required autocomplete="off"></label>
-            <div class="credit-fields">
-              <label>Credits to add<input id="credit-amount" name="amount" type="number" min="1" max="100000" step="1" required></label>
-              <label>Audit note <span class="muted">(optional)</span><input id="credit-note" name="note" type="text" maxlength="120" placeholder="Reason for adjustment"></label>
+            <div class="workspace-header-actions">
+              <span id="captured-at" class="muted timestamp">Loading metrics…</span>
+              <button id="refresh" type="button" class="secondary">Refresh</button>
             </div>
-            <button id="apply-credits" type="submit">Add demo credits</button>
-          </form>
-          <div id="credit-result" class="health-summary" hidden></div>
-        </section>
-
-        <section id="controls-panel" class="admin-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>
-          <div class="section-title">
-            <div><h2 class="font-display">Operations &amp; Mode</h2><p class="muted">Per-game shutoffs, downtime mode, lobby banner, deals, and support tickets.</p></div>
-            <button id="refresh-controls" type="button" class="secondary">Refresh controls</button>
           </div>
 
-          <h3 class="font-display">Runtime Mode (User vs. Dev)</h3>
-          <form id="mode-form" class="row">
-            <label for="runtime-mode">Active mode</label>
-            <select id="runtime-mode" name="mode">
-              <option value="user">User Mode (default)</option>
-              <option value="dev">Dev Mode (requires ALLOW_DEV_MODE=1)</option>
-            </select>
-            <button type="submit">Save mode</button>
-          </form>
+          <section id="overview-panel" class="admin-panel" role="tabpanel" aria-labelledby="overview-tab">
+            <div id="metrics" class="metrics"></div>
 
-          <h3 class="font-display">Server Maintenance / Downtime</h3>
-          <form id="maintenance-form">
-            <label><input id="maintenance-enabled" name="enabled" type="checkbox"> Enable server downtime / maintenance mode</label>
-            <label>Title<input id="maintenance-title" name="title" type="text" maxlength="100"></label>
-            <label>Message<input id="maintenance-message" name="message" type="text" maxlength="300"></label>
-            <label>Estimated return<input id="maintenance-eta" name="estimatedReturn" type="text" maxlength="80" placeholder="e.g. 15 minutes"></label>
-            <button type="submit">Update maintenance</button>
-          </form>
+            <div class="panel-block">
+              <div class="section-title">
+                <div>
+                  <h2 class="font-display">Per-game activity &amp; quick shutoff</h2>
+                  <p class="muted">Track rounds played per engine and pause or resume individual games immediately.</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Game Engine</th>
+                      <th class="num">Rounds Played</th>
+                      <th>Status</th>
+                      <th>Control</th>
+                    </tr>
+                  </thead>
+                  <tbody id="game-stats-body"></tbody>
+                </table>
+              </div>
+            </div>
 
-          <h3 class="font-display">Per-Game Kill-Switches</h3>
-          <div id="game-toggles" class="metrics"></div>
+            <div class="panel-block">
+              <div class="section-title">
+                <div>
+                  <h2 class="font-display">Slot reel symbol weights</h2>
+                  <p class="muted">Changes apply immediately across Lucky Slots and themed cabinets. Estimates model 10 fixed paylines, 3×3 pattern bonus, and Fortune Wheel probability.</p>
+                </div>
+              </div>
+              <form id="weights-form">
+                <div class="weights">
+                  <label>Seven<input name="SEVEN" type="number" min="1" max="100" step="1" required></label>
+                  <label>Watermelon<input name="WATERMELON" type="number" min="1" max="100" step="1" required></label>
+                  <label>Grapes<input name="GRAPES" type="number" min="1" max="100" step="1" required></label>
+                  <label>Orange<input name="ORANGE" type="number" min="1" max="100" step="1" required></label>
+                  <label>Cherry<input name="CHERRY" type="number" min="1" max="100" step="1" required></label>
+                </div>
+                <button id="apply-weights" type="submit">Apply slot weights</button>
+              </form>
+            </div>
+          </section>
 
-          <h3 class="font-display">Warning Banner</h3>
-          <form id="banner-form">
-            <label><input id="banner-enabled" name="enabled" type="checkbox"> Show lobby warning banner</label>
-            <label>Severity
-              <select id="banner-severity" name="severity">
-                <option value="info">Info</option>
-                <option value="warning">Warning</option>
-                <option value="critical">Critical</option>
-              </select>
-            </label>
-            <label>Banner text<input id="banner-text" name="text" type="text" maxlength="240"></label>
-            <button type="submit">Update banner</button>
-          </form>
+          <section id="credits-panel" class="admin-panel" role="tabpanel" aria-labelledby="credits-tab" hidden>
+            <div class="panel-block">
+              <div class="section-title">
+                <div>
+                  <h2 class="font-display">Add credits or money to a player</h2>
+                  <p class="muted">Select any player below or enter their email to top up demo credits and money value ($0.25 USD / $5.00 MXN per credit).</p>
+                </div>
+                <button id="refresh-users" type="button" class="secondary">Refresh users</button>
+              </div>
+              <form id="credits-form">
+                <div class="credit-fields-3">
+                  <label>Player email<input id="credit-email" name="email" type="email" required autocomplete="off" placeholder="player@luckylounge.demo"></label>
+                  <label>Credits to add<input id="credit-amount" name="amount" type="number" min="1" max="100000" step="1" required value="500"></label>
+                  <label>Audit note <span class="muted">(optional)</span><input id="credit-note" name="note" type="text" maxlength="120" placeholder="Reason for adjustment"></label>
+                </div>
+                <div class="preset-bar" aria-label="Quick credit presets">
+                  <button type="button" class="secondary small-btn credit-preset" data-credits="100">+100 ($25 USD)</button>
+                  <button type="button" class="secondary small-btn credit-preset" data-credits="500">+500 ($125 USD)</button>
+                  <button type="button" class="secondary small-btn credit-preset" data-credits="1000">+1,000 ($250 USD)</button>
+                  <button type="button" class="secondary small-btn credit-preset" data-credits="5000">+5,000 ($1,250 USD)</button>
+                  <span id="credit-money-preview" class="muted timestamp">Equals $125.00 USD · $2,500.00 MXN</span>
+                </div>
+                <button id="apply-credits" type="submit">Add credits to player</button>
+              </form>
+              <div id="credit-result" class="health-summary" hidden></div>
+            </div>
 
-          <h3 class="font-display">Deals &amp; Bonuses</h3>
-          <form id="deal-form">
-            <label>Deal title<input id="deal-title" name="title" type="text" maxlength="80" required></label>
-            <label>Bonus demo credits<input id="deal-bonus" name="bonusCredits" type="number" min="0" max="100000" step="1" value="0" required></label>
-            <label>Description<input id="deal-description" name="description" type="text" maxlength="200"></label>
-            <button type="submit">Create deal</button>
-          </form>
-          <div id="deals-list" class="user-list"></div>
+            <div class="panel-block">
+              <div class="search-row">
+                <label class="grow">Find player account
+                  <input id="user-search" type="search" placeholder="Filter by email or display name" autocomplete="off">
+                </label>
+              </div>
+              <div class="table-wrap">
+                <table class="admin-table" aria-live="polite">
+                  <thead>
+                    <tr>
+                      <th>Player</th>
+                      <th>Email</th>
+                      <th class="num">Credits</th>
+                      <th class="num">USD Value</th>
+                      <th class="num">Best</th>
+                      <th class="num">Played / Won</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="user-list"></tbody>
+                </table>
+              </div>
+            </div>
 
-          <h3 class="font-display">Support Tickets</h3>
-          <div id="tickets-list" class="user-list"></div>
-        </section>
+            <div class="panel-block">
+              <h2 class="font-display">Recent credit adjustments</h2>
+              <div class="table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Player</th>
+                      <th class="num">Added</th>
+                      <th class="num">Balance</th>
+                      <th>Audit Note</th>
+                      <th>Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody id="credit-history-list"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="controls-panel" class="admin-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>
+            <div class="panel-block">
+              <div class="section-title">
+                <div>
+                  <h2 class="font-display">Shut down or pause games</h2>
+                  <p class="muted">Stop individual engines or enable full maintenance mode across every connected table.</p>
+                </div>
+                <button id="refresh-controls" type="button" class="secondary">Refresh controls</button>
+              </div>
+
+              <div class="two-col-forms">
+                <form id="maintenance-form" class="sub-panel">
+                  <h3>Global maintenance shutoff</h3>
+                  <label class="checkbox-inline"><input id="maintenance-enabled" name="enabled" type="checkbox"><span>Shut down all tables (maintenance mode)</span></label>
+                  <label>Title<input id="maintenance-title" name="title" type="text" maxlength="100"></label>
+                  <label>Message<input id="maintenance-message" name="message" type="text" maxlength="300"></label>
+                  <label>Estimated return<input id="maintenance-eta" name="estimatedReturn" type="text" maxlength="80" placeholder="e.g. 15 minutes"></label>
+                  <button type="submit">Update maintenance</button>
+                </form>
+
+                <form id="banner-form" class="sub-panel">
+                  <h3>Lobby announcement banner</h3>
+                  <label class="checkbox-inline"><input id="banner-enabled" name="enabled" type="checkbox"><span>Show announcement banner in lobby</span></label>
+                  <label>Severity
+                    <select id="banner-severity" name="severity">
+                      <option value="info">Info</option>
+                      <option value="warning">Warning</option>
+                      <option value="critical">Critical</option>
+                    </select>
+                  </label>
+                  <label>Banner text<input id="banner-text" name="text" type="text" maxlength="240" placeholder="Announcement shown across the lobby"></label>
+                  <button type="submit">Update banner</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="panel-block">
+              <h2 class="font-display">Per-game kill-switches (all 16 engines)</h2>
+              <p class="muted">Immediately shut down or re-enable any specific slot machine, table game, or quick-play round.</p>
+              <div id="game-toggles" class="game-switches-grid"></div>
+            </div>
+          </section>
+
+          <section id="health-panel" class="admin-panel" role="tabpanel" aria-labelledby="health-tab" hidden>
+            <div class="panel-block">
+              <div class="section-title">
+                <div>
+                  <h2 class="font-display">Server &amp; SQLite diagnostics</h2>
+                  <p id="health-captured-at" class="muted">Run live integrity, foreign-key, and memory checks.</p>
+                </div>
+                <button id="refresh-health" type="button" class="secondary">Check health</button>
+              </div>
+              <div id="health-summary" class="health-summary" data-status="unknown">Not checked yet.</div>
+              <div id="health-details" class="metrics"></div>
+            </div>
+          </section>
+
+          <section id="support-panel" class="admin-panel" role="tabpanel" aria-labelledby="support-tab" hidden>
+            <div class="panel-block">
+              <div class="section-title">
+                <div>
+                  <h2 class="font-display">Promotional deals</h2>
+                  <p class="muted">Publish or pause lounge-wide deal announcements.</p>
+                </div>
+                <button id="refresh-support" type="button" class="secondary">Sync deals &amp; tickets</button>
+              </div>
+              <form id="deal-form" class="sub-panel">
+                <div class="credit-fields-3">
+                  <label>Deal title<input id="deal-title" name="title" type="text" maxlength="80" required placeholder="Weekend Bonus"></label>
+                  <label>Bonus demo credits<input id="deal-bonus" name="bonusCredits" type="number" min="0" max="100000" step="1" value="0" required></label>
+                  <label>Description<input id="deal-description" name="description" type="text" maxlength="200" placeholder="Details shown in the deals bar"></label>
+                </div>
+                <button type="submit">Create deal</button>
+              </form>
+              <div id="deals-list" class="stack-list"></div>
+            </div>
+
+            <div class="panel-block">
+              <h2 class="font-display">Player support tickets</h2>
+              <div id="tickets-list" class="stack-list"></div>
+            </div>
+          </section>
+        </div>
       </section>
     </main>
   </body>

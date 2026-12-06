@@ -85,14 +85,17 @@ test("serves the game room and creates a virtual-credit session", async () => {
   for (const game of [
     "slots",
     "blackjack",
+    "baccarat",
     "poker",
+    "threecard",
     "roulette",
+    "craps",
     "coin",
     "dice",
   ]) {
-    assert.match(landingHtml, new RegExp(`href="/client\\?game=${game}"`));
+    assert.match(landingHtml, new RegExp(`href="/table-room\\?game=${game}"`));
   }
-  assert.match(landingHtml, /06 GAMES OPEN/);
+  assert.match(landingHtml, /09 GAMES OPEN/);
   assert.equal(
     (landingHtml.match(/data-game-category="slots"/g) ?? []).length,
     1,
@@ -113,6 +116,7 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(adminHtml, /id="message" role="status" aria-live="polite"/);
   assert.match(adminHtml, /id="unlock-dashboard"/);
   assert.match(adminHtml, /id="apply-weights"/);
+  assert.doesNotMatch(adminHtml, /id="mode-form"|ALLOW_DEV_MODE=1/);
 
   const socketClient = await fetch(`${baseUrl}/socket.io/socket.io.js`);
   assert.equal(socketClient.status, 200);
@@ -121,9 +125,17 @@ test("serves the game room and creates a virtual-credit session", async () => {
   const quickClient = await fetch(`${baseUrl}/client`);
   assert.equal(quickClient.status, 200);
   const quickClientHtml = await quickClient.text();
-  assert.match(quickClientHtml, /Game Room/);
+  assert.match(quickClientHtml, /Table Room/);
+  assert.match(quickClientHtml, /data-active-game="blackjack"/);
+  assert.match(quickClientHtml, /BOARD &amp; TABLE GAMES MENU/);
+  assert.match(quickClientHtml, /id="slots-tab"[^>]*\bhidden\b/);
   assert.match(quickClientHtml, /Blackjack/);
   assert.match(quickClientHtml, /Dice Roll/);
+  assert.match(quickClientHtml, /id="baccarat-tab"/);
+  assert.match(quickClientHtml, /id="threecard-tab"/);
+  assert.match(quickClientHtml, /id="craps-tab"/);
+  assert.match(quickClientHtml, /id="slot-reel-stops"/);
+  assert.match(quickClientHtml, /id="roulette-outside-picks"/);
   assert.match(quickClientHtml, /id="coin-tab"/);
   assert.match(quickClientHtml, /id="slot-style"/);
   assert.match(quickClientHtml, /id="slot-wheel"/);
@@ -184,7 +196,7 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(gameClientCode, /FIVE REEL SLOTS/);
   assert.doesNotMatch(gameClientCode, /lucky-lounge-slot-theme/);
   assert.match(gameClientCode, /getMasterGainNode/);
-  assert.match(gameClientCode, /650 \+ column \* 300/);
+  assert.match(gameClientCode, /1650 \+ column \* 520/);
   assert.match(gameClientCode, /reel-tick/);
   assert.match(
     gameClientCode,
@@ -207,7 +219,7 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(gameClientCode, /stopSlotSpinTimers\(\)/);
   assert.match(
     gameClientCode,
-    /document\s*\.querySelector\("\.controls"\)\s*\.classList\.toggle\("casino-deck", isSlots\)/,
+    /document\s*\.querySelector\("\.controls"\)\s*\??\.classList\.toggle\("casino-deck", isSlots\)/,
   );
   const homeStyles = await fetch(`${baseUrl}/styles.css`);
   assert.equal(homeStyles.status, 200);
@@ -287,7 +299,7 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.equal(proxiedResponse.status, 200);
   assert.match(
     proxiedResponse.headers.get("set-cookie"),
-    /HttpOnly; SameSite=Strict;[\s\S]*;\sSecure/,
+    /HttpOnly; SameSite=None;[\s\S]*;\sSecure/,
   );
 });
 
@@ -299,18 +311,48 @@ test("serves every registered static route and rejects unknown pages and methods
     ["/styles.css", /text\/css/],
     ["/app.js", /javascript/],
     ["/soundtracks.js", /javascript/],
+    ["/lobby-ambience.js", /javascript/],
+    ["/i18n.js", /javascript/],
+    ["/shared-nav.css", /text\/css/],
     ["/loading.css", /text\/css/],
     ["/assets/casino-entrance.jpg", /image\/jpeg/],
+    ["/assets/aistudio/baja-casino-bg_0c940577.jpg", /image\/jpeg/],
+    ["/table-room", /text\/html/],
+    ["/tables", /text\/html/],
+    ["/src/assets/images/lounge_hero_artwork_1796376654223.jpg", /image\/jpeg/],
+    ["/src/assets/images/art_slots_cabinet_1796376653017.jpg", /image\/jpeg/],
+    ["/src/assets/images/art_blackjack_felt_1796376654523.jpg", /image\/jpeg/],
+    ["/src/assets/images/art_roulette_wheel_1796376655135.jpg", /image\/jpeg/],
+    ["/src/assets/images/art_poker_hand_1796376654691.jpg", /image\/jpeg/],
+    ["/src/assets/images/art_relic_artifacts_1796376655513.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_machine_cosmic_1796377263400.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_machine_pharaoh_1796377265325.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_machine_dragon_1796377264602.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_machine_cyber_1796377270648.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_machine_pirate_1796377265321.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_machine_western_1796377265438.jpg", /image\/jpeg/],
+    ["/architecture", /text\/html/],
+    ["/architecture/", /text\/html/],
+    ["/architecture.css", /text\/css/],
+    ["/architecture.js", /javascript/],
+    ["/arcade", /text\/html/],
+    ["/arcade/", /text\/html/],
+    ["/arcade.css", /text\/css/],
+    ["/arcade.js", /javascript/],
+    ["/games/cosmic-slots.html", /text\/html/],
+    ["/games/multi-theme-slots.html", /text\/html/],
     ["/admin", /text\/html/],
     ["/admin/", /text\/html/],
     ["/admin.css", /text\/css/],
     ["/admin.js", /javascript/],
     ["/client", /text\/html/],
     ["/client/", /text\/html/],
+    ["/client/artifacts.js", /javascript/],
     ["/client/styles.css", /text\/css/],
     ["/client/slots-layout.css", /text\/css/],
     ["/client/app.js", /javascript/],
     ["/client/bonus-audio.js", /javascript/],
+    ["/client/fx-controller.js", /javascript/],
     ["/client/slots-3d.js", /javascript/],
     ["/client/slot-presentation.js", /javascript/],
     ["/client/babylon.js", /javascript/],
@@ -345,12 +387,15 @@ test("serves every registered static route and rejects unknown pages and methods
     "mechanical-slots",
     "slots-3d",
     "blackjack",
+    "baccarat",
     "poker",
+    "threecard",
     "roulette",
+    "craps",
     "coin",
     "dice",
   ]) {
-    const response = await fetch(`${baseUrl}/client?game=${game}`);
+    const response = await fetch(`${baseUrl}/table-room?game=${game}`);
     assert.equal(response.status, 200, `${game} game link should load`);
   }
 
@@ -364,7 +409,7 @@ test("serves every registered static route and rejects unknown pages and methods
   assert.equal(missingApi.status, 404);
 });
 
-test("database health endpoint reports a healthy SQLite store", async () => {
+test("database health and architecture spec endpoints report healthy live specs", async () => {
   const response = await fetch(`${baseUrl}/api/health`);
   assert.equal(response.status, 200);
   const health = await response.json();
@@ -372,6 +417,19 @@ test("database health endpoint reports a healthy SQLite store", async () => {
   assert.equal(health.database.integrity, "ok");
   assert.equal(health.database.foreignKeysEnabled, true);
   assert.equal(health.database.malformedState, 0);
+
+  const specResponse = await fetch(`${baseUrl}/api/architecture/spec`);
+  assert.equal(specResponse.status, 200);
+  const spec = await specResponse.json();
+  assert.equal(spec.database.integrity, "ok");
+  assert.ok(Number.isInteger(spec.runtime.activeSockets));
+  assert.equal(spec.engines.length, 9);
+  assert.equal(spec.slots.columns, 5);
+  assert.equal(spec.slots.rows, 3);
+  assert.equal(spec.slots.paylineCount, 10);
+  assert.ok(Array.isArray(spec.routes));
+  assert.ok(spec.routes.some((route) => route.path === "/architecture"));
+  assert.ok(spec.routes.some((route) => route.path === "/arcade"));
 });
 
 test("validates API content types, JSON bodies, and guest-only account actions", async () => {
@@ -1112,12 +1170,19 @@ test("plays video poker through server-authoritative deal and draw events", asyn
   }
 });
 
-test("admin metrics and slot controls require a configured token", async () => {
+test("admin metrics and slot controls enforce ADMIN_TOKEN when set and open directly when unset", async () => {
   const priorToken = process.env.ADMIN_TOKEN;
   const token = "local-admin-token-that-is-at-least-32-characters";
   const endpoint = `${baseUrl}/api/admin/metrics`;
   try {
     delete process.env.ADMIN_TOKEN;
+    const direct = await fetch(endpoint, { headers: { Origin: baseUrl } });
+    assert.equal(direct.status, 200);
+    const directData = await direct.json();
+    assert.ok(directData.stats && typeof directData.stats.totalGamesPlayed === "number");
+    assert.ok(directData.stats.byGame && typeof directData.stats.byGame.blackjack === "number");
+
+    process.env.ADMIN_TOKEN = "short-token";
     const disabled = await fetch(endpoint, { headers: { Origin: baseUrl } });
     assert.equal(disabled.status, 503);
 
@@ -1317,3 +1382,565 @@ test("Fortune Slots settles the wheel and enforces the same ten-line wager limit
   assert.equal(response.net, response.payout - 30);
   assert.equal((await request(11)).status, 400);
 });
+
+test("themed slot machines settle 10-line wagers and return cabinet metadata", async () => {
+  const stateResponse = await fetch(`${baseUrl}/api/state`);
+  const cookie = stateResponse.headers.get("set-cookie").split(";")[0];
+  const themedIds = [
+    "cosmic-slots",
+    "pharaoh-slots",
+    "dragon-slots",
+    "cyber-slots",
+    "pirate-slots",
+    "western-slots",
+  ];
+  let expectedBalance = 1000;
+  for (const machineId of themedIds) {
+    const res = await fetch(`${baseUrl}/api/play`, {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: baseUrl,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        game: machineId,
+        bet: 2,
+        fortune: true,
+        requestId: `themed-${machineId}`,
+      }),
+    });
+    assert.equal(res.status, 200, `${machineId} should settle cleanly`);
+    const payload = await res.json();
+    assert.equal(payload.bet, 20);
+    assert.equal(payload.lineBet, 2);
+    assert.equal(payload.result.machine, machineId);
+    assert.equal(payload.result.reels.length, 5);
+    assert.equal(payload.result.bonusGrid.length, 3);
+    expectedBalance = expectedBalance - 20 + payload.payout;
+    assert.equal(payload.balance, expectedBalance);
+  }
+});
+
+test("serves VIP Slots Club route and formats USD & MXN Pesos rewards", async () => {
+  const pageRes = await fetch(`${baseUrl}/slots-club`);
+  assert.equal(pageRes.status, 200);
+  const html = await pageRes.text();
+  assert.match(html, /VIP Slots Club/i);
+  assert.match(html, /MXN \(Pesos\)/);
+
+  const sfxRes = await fetch(`${baseUrl}/slots-sfx.js`);
+  assert.equal(sfxRes.status, 200);
+
+  const stateRes = await fetch(`${baseUrl}/api/slots/progress`);
+  assert.equal(stateRes.status, 200);
+  const state = await stateRes.json();
+  assert.equal(state.currencies.USD.creditRate, 0.25);
+  assert.equal(state.currencies.MXN.creditRate, 5);
+  const cookie = stateRes.headers.get("set-cookie").split(";")[0];
+
+  const usdRes = await fetch(`${baseUrl}/api/play`, {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: baseUrl,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      game: "cosmic-slots",
+      bet: 2,
+      currency: "USD",
+      requestId: "club-usd-spin-1",
+    }),
+  });
+  assert.equal(usdRes.status, 200);
+  const usdPayload = await usdRes.json();
+  assert.equal(usdPayload.currency, "USD");
+  assert.equal(usdPayload.rewardMoney.bet.amount, 5);
+  assert.match(usdPayload.rewardMoney.bet.formatted, /^\$5\.00 USD$/);
+  assert.equal(typeof usdPayload.result.heatMultiplier, "number");
+  assert.equal(typeof usdPayload.result.feverRespin.triggered, "boolean");
+
+  const mxnRes = await fetch(`${baseUrl}/api/play`, {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: baseUrl,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      game: "dragon-slots",
+      bet: 2,
+      currency: "MXN",
+      requestId: "club-mxn-spin-1",
+    }),
+  });
+  assert.equal(mxnRes.status, 200);
+  const mxnPayload = await mxnRes.json();
+  assert.equal(mxnPayload.currency, "MXN");
+  assert.equal(mxnPayload.rewardMoney.bet.amount, 100);
+  assert.match(mxnPayload.rewardMoney.bet.formatted, /^\$100\.00 MXN$/);
+  assert.equal(
+    mxnPayload.rewardMoney.balance.amount,
+    Math.round(mxnPayload.balance * 5 * 100) / 100,
+  );
+});
+
+test("settles Baccarat, Three Card Poker, Craps, and Roulette outside bets via /api/play", async () => {
+  const stateResponse = await fetch(`${baseUrl}/api/state`);
+  const cookie = stateResponse.headers.get("set-cookie").split(";")[0];
+  const play = (body) =>
+    fetch(`${baseUrl}/api/play`, {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: baseUrl,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+
+  const baccarat = await play({
+    game: "baccarat",
+    bet: 10,
+    choice: "player",
+    requestId: "api-baccarat-1",
+  });
+  assert.equal(baccarat.status, 200);
+  const baccaratData = await baccarat.json();
+  assert.equal(baccaratData.result.game, "baccarat");
+  assert.ok(["win", "lose", "push"].includes(baccaratData.result.outcome));
+
+  const threecard = await play({
+    game: "threecard",
+    bet: 10,
+    choice: "ante",
+    requestId: "api-threecard-1",
+  });
+  assert.equal(threecard.status, 200);
+  const threecardData = await threecard.json();
+  assert.equal(threecardData.result.game, "threecard");
+  assert.equal(threecardData.result.playerCards.length, 3);
+
+  const craps = await play({
+    game: "craps",
+    bet: 10,
+    choice: "pass",
+    requestId: "api-craps-1",
+  });
+  assert.equal(craps.status, 200);
+  const crapsData = await craps.json();
+  assert.equal(crapsData.result.game, "craps");
+  assert.ok(Array.isArray(crapsData.result.rolls) && crapsData.result.rolls.length >= 1);
+
+  const rouletteOutside = await play({
+    game: "roulette",
+    bet: 10,
+    choice: "red",
+    requestId: "api-roulette-red-1",
+  });
+  assert.equal(rouletteOutside.status, 200);
+  const rouletteData = await rouletteOutside.json();
+  assert.equal(rouletteData.result.betType, "outside");
+  assert.equal(rouletteData.result.choice, "red");
+});
+
+test("multi-number roulette deducts bet per pick, settles winning picks, and rejects duplicates or excess wagers", async () => {
+  const stateResponse = await fetch(`${baseUrl}/api/state`);
+  const cookie = stateResponse.headers.get("set-cookie").split(";")[0];
+  const play = (body) =>
+    fetch(`${baseUrl}/api/play`, {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: baseUrl,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+
+  // Duplicate picks rejected without charging
+  const dup = await play({
+    game: "roulette",
+    bet: 10,
+    choice: [7, 17, 7],
+    requestId: "api-roulette-dup-1",
+  });
+  assert.equal(dup.status, 400);
+
+  // Total wager 50 * 25 = 1250 exceeds starting 1000 balance
+  const tooHigh = await play({
+    game: "roulette",
+    bet: 50,
+    choice: Array.from({ length: 25 }, (_, i) => i),
+    requestId: "api-roulette-over-balance",
+  });
+  assert.equal(tooHigh.status, 400);
+  const tooHighData = await tooHigh.json();
+  assert.match(tooHighData.error, /total roulette wager/i);
+
+  // Valid multi-number + outside spin: 4 picks * 10 = 40 deducted
+  const multi = await play({
+    game: "roulette",
+    bet: 10,
+    choice: [0, 7, 17, "red"],
+    requestId: "api-roulette-multi-1",
+  });
+  assert.equal(multi.status, 200);
+  const multiData = await multi.json();
+  assert.equal(multiData.bet, 40);
+  assert.equal(multiData.result.betType, "multi");
+  assert.deepEqual(multiData.result.choices, [0, 7, 17, "red"]);
+  assert.equal(multiData.balance, 1000 - 40 + multiData.payout);
+});
+
+test("connects via polling-first transport and validates reverse-proxy same-origin headers", async () => {
+  assert.equal(
+    isSameOrigin({
+      headers: {
+        origin: "https://preview.example.run.app",
+        host: "localhost:3000",
+        "x-forwarded-host": "preview.example.run.app:443",
+      },
+    }),
+    true,
+  );
+  assert.equal(
+    isSameOrigin({
+      headers: {
+        origin: "https://preview.example.run.app",
+        host: "localhost:3000",
+        forwarded: "proto=https;host=preview.example.run.app",
+      },
+    }),
+    true,
+  );
+  assert.equal(
+    isSameOrigin({
+      headers: {
+        origin: "https://attacker.invalid",
+        host: "localhost:3000",
+        "x-forwarded-host": "preview.example.run.app",
+      },
+    }),
+    false,
+  );
+
+  const stateResponse = await fetch(`${baseUrl}/api/state`);
+  const cookie = stateResponse.headers.get("set-cookie").split(";")[0];
+  const pollingClient = createSocketClient(baseUrl, {
+    transports: ["polling", "websocket"],
+    tryAllTransports: true,
+    extraHeaders: { Cookie: cookie, Origin: baseUrl },
+    reconnection: false,
+  });
+
+  try {
+    const initialBalance = new Promise((resolve, reject) => {
+      pollingClient.once("balance_update", resolve);
+      pollingClient.once("connect_error", reject);
+    });
+    assert.equal(await initialBalance, 1000);
+
+    const result = waitForSocketEvent(pollingClient, ["spin_result", "game_error"]);
+    pollingClient.emit("place_bet", {
+      game: "coin",
+      bet: 10,
+      choice: "heads",
+      requestId: "polling-coin-1",
+    });
+    const settled = await result;
+    assert.equal(settled.event, "spin_result");
+    assert.equal(settled.data.requestId, "polling-coin-1");
+  } finally {
+    pollingClient.disconnect();
+  }
+});
+
+test("serves dedicated /login page, fixes auth minlength, and uses polling-first Socket.IO in /app.js", async () => {
+  const loginPage = await fetch(`${baseUrl}/login`);
+  assert.equal(loginPage.status, 200);
+  const loginHtml = await loginPage.text();
+  assert.match(loginHtml, /id="login-form"/);
+  assert.match(loginHtml, /id="toggle-password"/);
+  assert.match(loginHtml, /id="fill-demo-btn"/);
+
+  const accountAlias = await fetch(`${baseUrl}/account`);
+  assert.equal(accountAlias.status, 200);
+
+  const loginScript = await fetch(`${baseUrl}/login.js`);
+  assert.equal(loginScript.status, 200);
+  assert.match(loginScript.headers.get("content-type"), /javascript/);
+
+  const loginStyles = await fetch(`${baseUrl}/login.css`);
+  assert.equal(loginStyles.status, 200);
+  assert.match(loginStyles.headers.get("content-type"), /text\/css/);
+
+  const appScript = await (await fetch(`${baseUrl}/app.js`)).text();
+  assert.match(appScript, /transports:\s*\["polling",\s*"websocket"\]/);
+  assert.match(appScript, /tryAllTransports:\s*true/);
+  assert.match(appScript, /withCredentials:\s*true/);
+
+  const adminScript = await (await fetch(`${baseUrl}/admin.js`)).text();
+  assert.match(adminScript, /"baccarat"/);
+  assert.match(adminScript, /"threecard"/);
+  assert.match(adminScript, /"craps"/);
+});
+
+test("operator console opens directly without admin login to add credits, inspect stats, and shut down games", async () => {
+  const priorToken = process.env.ADMIN_TOKEN;
+  delete process.env.ADMIN_TOKEN;
+  try {
+    const adminPage = await fetch(`${baseUrl}/admin`);
+    assert.equal(adminPage.status, 200);
+    const adminHtml = await adminPage.text();
+    assert.match(adminHtml, /<section id="dashboard" class="workspace">/);
+    assert.doesNotMatch(adminHtml, /id="bootstrap-form"/);
+
+    const metricsRes = await fetch(`${baseUrl}/api/admin/metrics`, {
+      headers: { Origin: baseUrl },
+    });
+    assert.equal(metricsRes.status, 200);
+    const metricsData = await metricsRes.json();
+    assert.ok(metricsData.stats?.byGame);
+    assert.ok(metricsData.controls);
+
+    const addCreditRes = await fetch(`${baseUrl}/api/admin/credits`, {
+      method: "POST",
+      headers: { Origin: baseUrl, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "admin@luckylounge.demo",
+        amount: 100,
+        note: "Direct operator grant",
+      }),
+    });
+    assert.equal(addCreditRes.status, 200);
+    const creditBody = await addCreditRes.json();
+    assert.equal(creditBody.adjustment.amount, 100);
+
+    const shutdownRes = await fetch(`${baseUrl}/api/admin/game-toggle`, {
+      method: "PUT",
+      headers: { Origin: baseUrl, "Content-Type": "application/json" },
+      body: JSON.stringify({ game: "craps", disabled: true }),
+    });
+    assert.equal(shutdownRes.status, 200);
+    assert.ok((await shutdownRes.json()).disabledGames.includes("craps"));
+
+    const reopenRes = await fetch(`${baseUrl}/api/admin/game-toggle`, {
+      method: "PUT",
+      headers: { Origin: baseUrl, "Content-Type": "application/json" },
+      body: JSON.stringify({ game: "craps", disabled: false }),
+    });
+    assert.equal(reopenRes.status, 200);
+
+    const usersRes = await fetch(`${baseUrl}/api/admin/users`, {
+      headers: { Origin: baseUrl },
+    });
+    assert.equal(usersRes.status, 200);
+    const usersData = await usersRes.json();
+    assert.ok(Array.isArray(usersData.users) && usersData.users.length >= 1);
+    assert.ok(Array.isArray(usersData.adjustments) && usersData.adjustments.length >= 1);
+  } finally {
+    if (priorToken === undefined) delete process.env.ADMIN_TOKEN;
+    else process.env.ADMIN_TOKEN = priorToken;
+  }
+});
+
+test("cashier wallet serves /wallet, saves masked cards and banks per user, applies refill bonuses, and settles withdrawals", async () => {
+  for (const path of ["/wallet", "/cashier", "/wallet.css", "/wallet.js"]) {
+    const res = await fetch(`${baseUrl}${path}`);
+    assert.equal(res.status, 200);
+  }
+
+  let cookie = (await fetch(`${baseUrl}/api/state`)).headers.get("set-cookie").split(";")[0];
+  const call = (path, body, method = body === undefined ? "GET" : "POST") =>
+    fetch(`${baseUrl}${path}`, {
+      method,
+      headers: {
+        Cookie: cookie,
+        Origin: baseUrl,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+
+  assert.equal((await call("/api/wallet")).status, 401);
+
+  const regA = await call("/api/auth/register", {
+    email: `cashier-a-${Date.now()}@example.test`,
+    password: "a-unique-password-123",
+    displayName: "Cashier Player",
+    leaderboardOptIn: false,
+  });
+  assert.equal(regA.status, 201);
+  cookie = regA.headers.get("set-cookie").split(";")[0];
+
+  // Rejects full PAN instead of last 4 digits
+  const fullPanRes = await call("/api/wallet/methods", {
+    type: "card",
+    brand: "Visa",
+    holderName: "Cashier Player",
+    last4: "4242424242424242",
+    expiry: "08/28",
+  });
+  assert.equal(fullPanRes.status, 400);
+
+  // Save card & checking account
+  const cardRes = await call("/api/wallet/methods", {
+    type: "card",
+    brand: "Visa",
+    holderName: "Cashier Player",
+    last4: "4242",
+    expiry: "08/28",
+    label: "Everyday Visa",
+    setDefault: true,
+  });
+  assert.equal(cardRes.status, 201);
+  const cardData = await cardRes.json();
+  assert.equal(cardData.method.last4, "4242");
+  assert.equal(cardData.method.isDefault, true);
+
+  const bankRes = await call("/api/wallet/methods", {
+    type: "bank",
+    brand: "Checking",
+    holderName: "Cashier Player",
+    last4: "8891",
+    label: "Main Checking",
+  });
+  assert.equal(bankRes.status, 201);
+  const bankId = (await bankRes.json()).method.id;
+
+  // Deposit 500 credits (+5% = +25 bonus credits => +525 total, starting 1000 => 1525)
+  const depositRes = await call("/api/wallet/transfer", {
+    kind: "deposit",
+    amount: 500,
+    currency: "USD",
+    methodId: cardData.method.id,
+    requestId: "cashier-dep-1",
+  });
+  assert.equal(depositRes.status, 200);
+  const depositData = await depositRes.json();
+  assert.equal(depositData.balance, 1525);
+  assert.equal(depositData.transaction.bonusAmount, 25);
+  assert.equal(depositData.transaction.methodLabel, "Visa •••• 4242");
+
+  // Idempotent replay
+  const replayRes = await call("/api/wallet/transfer", {
+    kind: "deposit",
+    amount: 500,
+    currency: "USD",
+    methodId: cardData.method.id,
+    requestId: "cashier-dep-1",
+  });
+  assert.equal(replayRes.status, 200);
+  assert.equal((await replayRes.json()).duplicate, true);
+
+  // Withdraw 300 credits to saved bank account (1525 - 300 = 1225)
+  const withdrawRes = await call("/api/wallet/transfer", {
+    kind: "withdrawal",
+    amount: 300,
+    currency: "USD",
+    methodId: bankId,
+    requestId: "cashier-wd-1",
+  });
+  assert.equal(withdrawRes.status, 200);
+  const withdrawData = await withdrawRes.json();
+  assert.equal(withdrawData.balance, 1225);
+  assert.equal(withdrawData.transaction.methodLabel, "Checking •••• 8891");
+
+  // Insufficient funds rejected
+  const overdrawRes = await call("/api/wallet/transfer", {
+    kind: "withdrawal",
+    amount: 5000,
+    currency: "USD",
+    methodId: bankId,
+    requestId: "cashier-wd-too-much",
+  });
+  assert.equal(overdrawRes.status, 409);
+
+  // Another user cannot access or delete Player A's saved bank account
+  const logout = await call("/api/auth/logout", {});
+  cookie = logout.headers.get("set-cookie").split(";")[0];
+  const regB = await call("/api/auth/register", {
+    email: `cashier-b-${Date.now()}@example.test`,
+    password: "a-unique-password-123",
+    displayName: "Other Player",
+    leaderboardOptIn: false,
+  });
+  cookie = regB.headers.get("set-cookie").split(";")[0];
+
+  const crossDelete = await call(`/api/wallet/methods/${bankId}`, undefined, "DELETE");
+  assert.equal(crossDelete.status, 404);
+
+  const crossUse = await call("/api/wallet/transfer", {
+    kind: "deposit",
+    amount: 100,
+    currency: "USD",
+    methodId: bankId,
+    requestId: "cashier-cross-use",
+  });
+  assert.equal(crossUse.status, 404);
+});
+
+test("state-aware menu hides Operator from player routes while separating guest play, Demo Player auth, and standalone Operator Console", async () => {
+  for (const route of ["/", "/slots-club", "/table-room", "/wallet", "/login", "/architecture"]) {
+    const html = await (await fetch(`${baseUrl}${route}`)).text();
+    const navMatch = html.match(/<nav class="lounge-route-nav"[\s\S]*?<\/nav>/);
+    assert.ok(navMatch, `Expected top navigation on ${route}`);
+    assert.doesNotMatch(navMatch[0], /href="\/admin"/, `Player nav on ${route} must not expose Operator`);
+    assert.match(navMatch[0], /data-nav-wallet/);
+    assert.match(navMatch[0], /data-nav-account/);
+  }
+
+  // Operator Console opens without player login and omits player bankroll/wallet controls
+  const adminHtml = await (await fetch(`${baseUrl}/admin`)).text();
+  assert.match(adminHtml, /Standalone Operator Mode/);
+  assert.doesNotMatch(adminHtml, /href="\/wallet"/);
+  assert.doesNotMatch(adminHtml, /data-global-balance/);
+
+  // Guest session: plays games with demo credits, blocked from Wallet & daily rewards
+  const initRes = await fetch(`${baseUrl}/api/state`);
+  const initState = await initRes.json();
+  assert.equal(initState.authenticated, false);
+  assert.equal(initState.displayName ?? null, null);
+  let cookie = initRes.headers.get("set-cookie").split(";")[0];
+
+  const guestCall = (path, body, method = body === undefined ? "GET" : "POST") =>
+    fetch(`${baseUrl}${path}`, {
+      method,
+      headers: {
+        Cookie: cookie,
+        Origin: baseUrl,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+
+  assert.equal((await guestCall("/api/wallet")).status, 401);
+  assert.equal((await guestCall("/api/rewards/daily", {})).status, 401);
+
+  const guestPlayRes = await guestCall("/api/play", {
+    game: "coin",
+    bet: 10,
+    choice: "heads",
+    requestId: `guest-coin-${Date.now()}`,
+  });
+  assert.equal(guestPlayRes.status, 200);
+
+  // Sign in as seeded non-admin Demo Player
+  const loginRes = await guestCall("/api/auth/login", {
+    email: "player@luckylounge.demo",
+    password: "DemoPlayer!2026",
+  });
+  assert.equal(loginRes.status, 200);
+  const loginData = await loginRes.json();
+  assert.equal(loginData.account.displayName, "Demo Player");
+  cookie = loginRes.headers.get("set-cookie").split(";")[0];
+
+  const authedState = await (await guestCall("/api/state")).json();
+  assert.equal(authedState.authenticated, true);
+  assert.equal(authedState.displayName, "Demo Player");
+  assert.equal((await guestCall("/api/wallet")).status, 200);
+  assert.equal((await guestCall("/api/rewards/daily", {})).status, 200);
+});
+

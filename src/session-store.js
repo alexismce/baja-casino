@@ -1,5 +1,6 @@
 import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -7,8 +8,15 @@ const defaultDatabasePath = fileURLToPath(new URL("../data/casino.db", import.me
 
 function openDatabase() {
   const databasePath = path.resolve(process.env.DATABASE_PATH ?? defaultDatabasePath);
-  mkdirSync(path.dirname(databasePath), { recursive: true });
-  return new Database(databasePath);
+  try {
+    mkdirSync(path.dirname(databasePath), { recursive: true });
+    return new Database(databasePath);
+  } catch (error) {
+    if (process.env.DATABASE_PATH) throw error;
+    const fallbackPath = path.join(os.tmpdir(), "lucky-lounge", "casino.db");
+    mkdirSync(path.dirname(fallbackPath), { recursive: true });
+    return new Database(fallbackPath);
+  }
 }
 
 export function createSessionStore(database = openDatabase()) {
@@ -56,6 +64,9 @@ export function createSessionStore(database = openDatabase()) {
   if (!userColumns.has("poker_played")) database.exec("ALTER TABLE users ADD COLUMN poker_played INTEGER NOT NULL DEFAULT 0");
   if (!userColumns.has("dice_played")) database.exec("ALTER TABLE users ADD COLUMN dice_played INTEGER NOT NULL DEFAULT 0");
   if (!userColumns.has("poker_state")) database.exec("ALTER TABLE users ADD COLUMN poker_state TEXT");
+  if (!userColumns.has("baccarat_played")) database.exec("ALTER TABLE users ADD COLUMN baccarat_played INTEGER NOT NULL DEFAULT 0");
+  if (!userColumns.has("craps_played")) database.exec("ALTER TABLE users ADD COLUMN craps_played INTEGER NOT NULL DEFAULT 0");
+  if (!userColumns.has("threecard_played")) database.exec("ALTER TABLE users ADD COLUMN threecard_played INTEGER NOT NULL DEFAULT 0");
   database.exec("CREATE INDEX IF NOT EXISTS users_leaderboard_idx ON users (leaderboard_opt_in, best_balance DESC)");
   database.exec(`
     CREATE TABLE IF NOT EXISTS user_achievements (
@@ -103,6 +114,41 @@ export function createSessionStore(database = openDatabase()) {
       created_at INTEGER NOT NULL
     )
   `);
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS wallet_payment_methods (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      type TEXT NOT NULL CHECK (type IN ('card', 'bank', 'paypal')),
+      brand TEXT NOT NULL,
+      label TEXT NOT NULL,
+      holder_name TEXT NOT NULL,
+      last4 TEXT NOT NULL,
+      expiry TEXT,
+      is_default INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
+      created_at INTEGER NOT NULL
+    )
+  `);
+  database.exec("CREATE INDEX IF NOT EXISTS wallet_methods_user_idx ON wallet_payment_methods (user_id, is_default DESC, created_at DESC)");
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS wallet_ledger (
+      id INTEGER PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      request_id TEXT NOT NULL,
+      reference_code TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('deposit', 'withdrawal')),
+      method_type TEXT NOT NULL CHECK (method_type IN ('card', 'bank', 'paypal')),
+      method_label TEXT NOT NULL,
+      amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 10000),
+      bonus_amount INTEGER NOT NULL DEFAULT 0 CHECK (bonus_amount >= 0),
+      currency TEXT NOT NULL DEFAULT 'USD' CHECK (currency IN ('USD', 'MXN')),
+      money_cents INTEGER NOT NULL,
+      balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+      status TEXT NOT NULL DEFAULT 'completed',
+      created_at INTEGER NOT NULL,
+      UNIQUE (user_id, request_id)
+    )
+  `);
+  database.exec("CREATE INDEX IF NOT EXISTS wallet_ledger_user_idx ON wallet_ledger (user_id, id DESC)");
 
   const selectSession = database.prepare(`
     SELECT
@@ -125,6 +171,9 @@ export function createSessionStore(database = openDatabase()) {
       u.dice_played,
       u.blackjack_state AS user_blackjack_state,
       u.poker_played,
+      u.baccarat_played,
+      u.craps_played,
+      u.threecard_played,
       u.poker_state AS user_poker_state,
       u.leaderboard_opt_in,
       u.last_daily_reward_day
@@ -167,6 +216,17 @@ export function createSessionStore(database = openDatabase()) {
     0,
     Date.now(),
   );
+  insertDemoAdmin.run(
+    "demo-player-user",
+    "player@luckylounge.demo",
+    "ca3fe6688d86818b7e1c88afda33d328",
+    "c8ea48a441e831b39c4db0f139bd09e94bc68be8db169e6ee541106a6b514f4e3faf8b607714e6704b97de65a36d50305e29e5abdf640eca3e8f2d0d4e4c7747",
+    "Demo Player",
+    1500,
+    1500,
+    0,
+    Date.now(),
+  );
   const updateGuest = database.prepare(`
     UPDATE sessions
     SET balance = ?, blackjack_state = ?, poker_state = ?
@@ -185,7 +245,10 @@ export function createSessionStore(database = openDatabase()) {
       roulette_played = roulette_played + ?,
       coin_played = coin_played + ?,
       dice_played = dice_played + ?,
-      poker_played = poker_played + ?
+      poker_played = poker_played + ?,
+      baccarat_played = baccarat_played + ?,
+      craps_played = craps_played + ?,
+      threecard_played = threecard_played + ?
     WHERE id = ?
   `);
   const addAchievement = database.prepare(`
@@ -226,6 +289,65 @@ export function createSessionStore(database = openDatabase()) {
     INSERT INTO demo_wallet_transactions (user_id, request_id, kind, method, amount, balance_after, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
+  const selectPaymentMethods = database.prepare(`
+    SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt
+    FROM wallet_payment_methods
+    WHERE user_id = ?
+    ORDER BY is_default DESC, created_at DESC
+  `);
+  const findPaymentMethod = database.prepare(`
+    SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt
+    FROM wallet_payment_methods
+    WHERE id = ? AND user_id = ?
+  `);
+  const clearDefaultPaymentMethods = database.prepare(`
+    UPDATE wallet_payment_methods SET is_default = 0 WHERE user_id = ?
+  `);
+  const setDefaultPaymentMethodStmt = database.prepare(`
+    UPDATE wallet_payment_methods SET is_default = 1 WHERE id = ? AND user_id = ?
+  `);
+  const insertPaymentMethod = database.prepare(`
+    INSERT INTO wallet_payment_methods (
+      id, user_id, type, brand, label, holder_name, last4, expiry, is_default, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const deletePaymentMethodStmt = database.prepare(`
+    DELETE FROM wallet_payment_methods WHERE id = ? AND user_id = ?
+  `);
+  const selectWalletLedgerByRequest = database.prepare(`
+    SELECT
+      id, reference_code AS referenceCode, kind, method_type AS methodType, method_label AS methodLabel,
+      amount, bonus_amount AS bonusAmount, currency, money_cents AS moneyCents,
+      balance_after AS balanceAfter, status, created_at AS createdAt
+    FROM wallet_ledger
+    WHERE user_id = ? AND request_id = ?
+  `);
+  const selectWalletLedgerHistory = database.prepare(`
+    SELECT
+      id, reference_code AS referenceCode, kind, method_type AS methodType, method_label AS methodLabel,
+      amount, bonus_amount AS bonusAmount, currency, money_cents AS moneyCents,
+      balance_after AS balanceAfter, status, created_at AS createdAt
+    FROM wallet_ledger
+    WHERE user_id = ?
+    ORDER BY id DESC
+    LIMIT 40
+  `);
+  const insertWalletLedger = database.prepare(`
+    INSERT INTO wallet_ledger (
+      user_id, request_id, reference_code, kind, method_type, method_label,
+      amount, bonus_amount, currency, money_cents, balance_after, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const selectWalletTotals = database.prepare(`
+    SELECT
+      COALESCE(SUM(CASE WHEN kind = 'deposit' THEN amount ELSE 0 END), 0) AS totalDeposited,
+      COALESCE(SUM(CASE WHEN kind = 'deposit' THEN bonus_amount ELSE 0 END), 0) AS totalBonusEarned,
+      COALESCE(SUM(CASE WHEN kind = 'withdrawal' THEN amount ELSE 0 END), 0) AS totalWithdrawn,
+      COALESCE(SUM(CASE WHEN kind = 'deposit' THEN 1 ELSE 0 END), 0) AS depositCount,
+      COALESCE(SUM(CASE WHEN kind = 'withdrawal' THEN 1 ELSE 0 END), 0) AS withdrawalCount
+    FROM wallet_ledger
+    WHERE user_id = ?
+  `);
   const aggregateWalletCredits = database.prepare(`
     SELECT
       COALESCE(SUM(CASE WHEN user_id IS NULL THEN balance ELSE 0 END), 0)
@@ -242,9 +364,18 @@ export function createSessionStore(database = openDatabase()) {
     FROM users
   `);
   const adminListUsers = database.prepare(`
-    SELECT id, email, display_name AS displayName, balance, best_balance AS bestBalance, created_at AS createdAt
+    SELECT
+      id,
+      email,
+      display_name AS displayName,
+      balance,
+      best_balance AS bestBalance,
+      games_played AS gamesPlayed,
+      wins,
+      leaderboard_opt_in AS leaderboardOptIn,
+      created_at AS createdAt
     FROM users
-    WHERE email LIKE ? OR display_name LIKE ?
+    WHERE email LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\'
     ORDER BY display_name COLLATE NOCASE ASC
     LIMIT 50
   `);
@@ -262,6 +393,37 @@ export function createSessionStore(database = openDatabase()) {
     INSERT INTO admin_credit_adjustments (
       user_id, amount, balance_before, balance_after, note, created_at
     ) VALUES (?, ?, ?, ?, ?, ?)
+  `);
+  const selectAdminCreditAdjustments = database.prepare(`
+    SELECT
+      a.id,
+      u.email,
+      u.display_name AS displayName,
+      a.amount,
+      a.balance_before AS balanceBefore,
+      a.balance_after AS balanceAfter,
+      a.note,
+      a.created_at AS createdAt
+    FROM admin_credit_adjustments a
+    JOIN users u ON u.id = a.user_id
+    ORDER BY a.id DESC
+    LIMIT ?
+  `);
+  const selectAggregateStats = database.prepare(`
+    SELECT
+      COUNT(*) AS totalAccounts,
+      COALESCE(SUM(games_played), 0) AS totalGamesPlayed,
+      COALESCE(SUM(wins), 0) AS totalWins,
+      COALESCE(SUM(slots_played), 0) AS slots,
+      COALESCE(SUM(blackjack_played), 0) AS blackjack,
+      COALESCE(SUM(baccarat_played), 0) AS baccarat,
+      COALESCE(SUM(poker_played), 0) AS poker,
+      COALESCE(SUM(threecard_played), 0) AS threecard,
+      COALESCE(SUM(roulette_played), 0) AS roulette,
+      COALESCE(SUM(craps_played), 0) AS craps,
+      COALESCE(SUM(coin_played), 0) AS coin,
+      COALESCE(SUM(dice_played), 0) AS dice
+    FROM users
   `);
   const selectGameReceipt = database.prepare(`
     SELECT command_type AS commandType, payload_hash AS payloadHash, response_json AS responseJson,
@@ -319,6 +481,9 @@ export function createSessionStore(database = openDatabase()) {
           coin: row.coin_played,
           dice: row.dice_played,
           poker: row.poker_played,
+          baccarat: row.baccarat_played ?? 0,
+          craps: row.craps_played ?? 0,
+          threecard: row.threecard_played ?? 0,
         },
         leaderboardOptIn: Boolean(row.leaderboard_opt_in),
         lastDailyRewardDay: row.last_daily_reward_day,
@@ -351,12 +516,15 @@ export function createSessionStore(database = openDatabase()) {
       balance,
       completed,
       gameResult?.won ? 1 : 0,
-      ["slots", "fortune-slots"].includes(gameResult?.game) ? 1 : 0,
+      (gameResult?.game === "slots" || gameResult?.game === "fortune-slots" || String(gameResult?.game || "").endsWith("-slots")) ? 1 : 0,
       gameResult?.game === "blackjack" ? 1 : 0,
       gameResult?.game === "roulette" ? 1 : 0,
       gameResult?.game === "coin" ? 1 : 0,
       gameResult?.game === "dice" ? 1 : 0,
       gameResult?.game === "poker" ? 1 : 0,
+      gameResult?.game === "baccarat" ? 1 : 0,
+      gameResult?.game === "craps" ? 1 : 0,
+      gameResult?.game === "threecard" ? 1 : 0,
       session.userId,
     );
     if (result.changes !== 1) throw new Error("Cannot update a missing player account.");
@@ -364,7 +532,17 @@ export function createSessionStore(database = openDatabase()) {
     const user = selectSession.get(session.id);
     const unlocked = [];
     if (gameResult) {
-      const gameTypesPlayed = ["slots_played", "blackjack_played", "roulette_played", "coin_played", "dice_played", "poker_played"]
+      const gameTypesPlayed = [
+        "slots_played",
+        "blackjack_played",
+        "roulette_played",
+        "coin_played",
+        "dice_played",
+        "poker_played",
+        "baccarat_played",
+        "craps_played",
+        "threecard_played",
+      ]
         .filter((column) => user[column] > 0).length;
       const candidates = [
         [user.games_played >= 1, "first-game"],
@@ -494,13 +672,228 @@ export function createSessionStore(database = openDatabase()) {
         return { balance, transaction: selectWalletTransaction.get(session.userId, requestId), duplicate: false };
       })();
     },
+    listPaymentMethods(id) {
+      const session = get(id);
+      if (!session?.userId) throw new Error("Sign in to manage payment methods.");
+      return selectPaymentMethods.all(session.userId).map((row) => ({
+        ...row,
+        isDefault: Boolean(row.isDefault),
+      }));
+    },
+    addPaymentMethod(id, { methodId, type, brand, label, holderName, last4, expiry = null, setDefault = false }) {
+      return database.transaction(() => {
+        const session = get(id);
+        if (!session?.userId) return { error: "Sign in to link a card or bank account.", status: 401 };
+        const existing = selectPaymentMethods.all(session.userId);
+        if (existing.length >= 10) {
+          return { error: "You can save up to 10 payment methods. Remove one first.", status: 409 };
+        }
+        const makeDefault = setDefault || existing.length === 0;
+        if (makeDefault) {
+          clearDefaultPaymentMethods.run(session.userId);
+        }
+        insertPaymentMethod.run(
+          methodId,
+          session.userId,
+          type,
+          brand,
+          label,
+          holderName,
+          last4,
+          expiry,
+          makeDefault ? 1 : 0,
+          Date.now(),
+        );
+        return {
+          method: {
+            ...findPaymentMethod.get(methodId, session.userId),
+            isDefault: makeDefault,
+          },
+          methods: selectPaymentMethods.all(session.userId).map((row) => ({
+            ...row,
+            isDefault: Boolean(row.isDefault),
+          })),
+        };
+      })();
+    },
+    setDefaultPaymentMethod(id, methodId) {
+      return database.transaction(() => {
+        const session = get(id);
+        if (!session?.userId) return { error: "Sign in to manage payment methods.", status: 401 };
+        const found = findPaymentMethod.get(methodId, session.userId);
+        if (!found) return { error: "Payment method not found.", status: 404 };
+        clearDefaultPaymentMethods.run(session.userId);
+        setDefaultPaymentMethodStmt.run(methodId, session.userId);
+        return {
+          methods: selectPaymentMethods.all(session.userId).map((row) => ({
+            ...row,
+            isDefault: Boolean(row.isDefault),
+          })),
+        };
+      })();
+    },
+    deletePaymentMethod(id, methodId) {
+      return database.transaction(() => {
+        const session = get(id);
+        if (!session?.userId) return { error: "Sign in to manage payment methods.", status: 401 };
+        const found = findPaymentMethod.get(methodId, session.userId);
+        if (!found) return { error: "Payment method not found.", status: 404 };
+        deletePaymentMethodStmt.run(methodId, session.userId);
+        const remaining = selectPaymentMethods.all(session.userId);
+        if (found.isDefault && remaining.length > 0) {
+          setDefaultPaymentMethodStmt.run(remaining[0].id, session.userId);
+        }
+        return {
+          methods: selectPaymentMethods.all(session.userId).map((row) => ({
+            ...row,
+            isDefault: Boolean(row.isDefault),
+          })),
+        };
+      })();
+    },
+    walletSummary(id) {
+      const session = get(id);
+      if (!session?.userId) throw new Error("Sign in to view your wallet.");
+      const methods = selectPaymentMethods.all(session.userId).map((row) => ({
+        ...row,
+        isDefault: Boolean(row.isDefault),
+      }));
+      const ledgerRows = selectWalletLedgerHistory.all(session.userId);
+      const legacyRows = selectWalletHistory.all(session.userId).map((row, idx) => ({
+        id: `legacy-${idx}-${row.createdAt}`,
+        referenceCode: "DEMO-HIST",
+        kind: row.kind,
+        methodType: row.method === "bank" ? "bank" : "paypal",
+        methodLabel: row.method === "bank" ? "Bank Transfer" : "PayPal",
+        amount: row.amount,
+        bonusAmount: 0,
+        currency: "USD",
+        moneyCents: row.amount * 25,
+        balanceAfter: row.balanceAfter,
+        status: "completed",
+        createdAt: row.createdAt,
+      }));
+      const transactions = [...ledgerRows, ...legacyRows]
+        .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
+        .slice(0, 40);
+      const totals = selectWalletTotals.get(session.userId);
+      return {
+        balance: session.balance,
+        methods,
+        transactions,
+        totals: {
+          totalDeposited: Number(totals?.totalDeposited ?? 0),
+          totalBonusEarned: Number(totals?.totalBonusEarned ?? 0),
+          totalWithdrawn: Number(totals?.totalWithdrawn ?? 0),
+          depositCount: Number(totals?.depositCount ?? 0),
+          withdrawalCount: Number(totals?.withdrawalCount ?? 0),
+        },
+      };
+    },
+    walletTransfer(id, { requestId, referenceCode, kind, methodId = null, methodType, methodLabel, amount, currency = "USD" }) {
+      return database.transaction(() => {
+        const session = get(id);
+        if (!session?.userId) return { error: "Sign in to use the Cashier Wallet.", status: 401 };
+        const previous = selectWalletLedgerByRequest.get(session.userId, requestId);
+        if (previous) {
+          if (previous.kind !== kind || previous.amount !== amount) {
+            return { error: "This request ID was already used for a different transfer.", status: 409 };
+          }
+          return {
+            balance: session.balance,
+            transaction: previous,
+            totals: selectWalletTotals.get(session.userId),
+            duplicate: true,
+          };
+        }
+
+        let resolvedType = methodType;
+        let resolvedLabel = methodLabel;
+        if (methodId) {
+          const savedMethod = findPaymentMethod.get(methodId, session.userId);
+          if (!savedMethod) {
+            return { error: "Selected card or bank account was not found.", status: 404 };
+          }
+          resolvedType = savedMethod.type;
+          resolvedLabel = savedMethod.type === "paypal"
+            ? `${savedMethod.brand} (${savedMethod.last4})`
+            : `${savedMethod.brand} •••• ${savedMethod.last4}`;
+        }
+
+        let bonusAmount = 0;
+        if (kind === "deposit") {
+          if (amount >= 5000) bonusAmount = Math.round(amount * 0.15);
+          else if (amount >= 2000) bonusAmount = Math.round(amount * 0.10);
+          else if (amount >= 500) bonusAmount = Math.round(amount * 0.05);
+        } else if (amount > session.balance) {
+          return { error: "Withdrawal exceeds your available balance.", status: 409 };
+        }
+
+        const delta = kind === "deposit" ? amount + bonusAmount : -amount;
+        const balance = session.balance + delta;
+        if (!Number.isSafeInteger(balance) || balance < 0) {
+          return { error: "The resulting wallet balance is invalid.", status: 409 };
+        }
+
+        const normalizedCurrency = currency === "MXN" ? "MXN" : "USD";
+        const moneyCents = normalizedCurrency === "MXN" ? amount * 500 : amount * 25;
+
+        persist(session, { balance });
+        insertWalletLedger.run(
+          session.userId,
+          requestId,
+          referenceCode,
+          kind,
+          resolvedType,
+          resolvedLabel,
+          amount,
+          bonusAmount,
+          normalizedCurrency,
+          moneyCents,
+          balance,
+          "completed",
+          Date.now(),
+        );
+        return {
+          balance,
+          transaction: selectWalletLedgerByRequest.get(session.userId, requestId),
+          totals: selectWalletTotals.get(session.userId),
+          duplicate: false,
+        };
+      })();
+    },
     leaderboard(limit = 10) {
       return selectLeaderboard.all(limit);
     },
     adminUsers(search = "") {
-      const normalized = String(search).trim().replaceAll("%", "\\%").replaceAll("_", "\\_");
+      const normalized = String(search).trim().replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
       const pattern = `%${normalized}%`;
       return adminListUsers.all(pattern, pattern);
+    },
+    listAdminCreditAdjustments(limit = 25) {
+      return selectAdminCreditAdjustments.all(limit);
+    },
+    aggregateGameStats() {
+      const row = selectAggregateStats.get();
+      const totalGamesPlayed = Number(row?.totalGamesPlayed ?? 0);
+      const totalWins = Number(row?.totalWins ?? 0);
+      return {
+        totalAccounts: Number(row?.totalAccounts ?? 0),
+        totalGamesPlayed,
+        totalWins,
+        winRate: totalGamesPlayed > 0 ? totalWins / totalGamesPlayed : 0,
+        byGame: {
+          slots: Number(row?.slots ?? 0),
+          blackjack: Number(row?.blackjack ?? 0),
+          baccarat: Number(row?.baccarat ?? 0),
+          poker: Number(row?.poker ?? 0),
+          threecard: Number(row?.threecard ?? 0),
+          roulette: Number(row?.roulette ?? 0),
+          craps: Number(row?.craps ?? 0),
+          coin: Number(row?.coin ?? 0),
+          dice: Number(row?.dice ?? 0),
+        },
+      };
     },
     adminAddUserCredits({ email, amount, note = null }) {
       return database.transaction(() => {

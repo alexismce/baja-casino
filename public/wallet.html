@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080e0c" />
+    <meta
+      name="description"
+      content="Refill your Lucky Lounge wallet with tiered bonus packs, manage saved cards and bank accounts, and withdraw virtual credits cleanly."
+    />
+    <title>Lucky Lounge — Cashier &amp; Wallet</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/lounge-theme.css" />
+    <link rel="stylesheet" href="/shared-nav.css" />
+    <link rel="stylesheet" href="/wallet.css" />
+    <script src="/lounge-shell.js" defer></script>
+    <script src="/wallet.js" defer></script>
+  </head>
+  <body class="ll-theme">
+    <header class="route-topbar">
+      <a class="route-brand" href="/">
+        <span class="route-brand-mark" aria-hidden="true">L</span>
+        <span>Lucky Lounge</span>
+      </a>
+      <nav class="lounge-route-nav" aria-label="Primary sections">
+        <a class="lounge-route-link" href="/">Lounge</a>
+        <a class="lounge-route-link" href="/slots-club">Slots Club</a>
+        <a class="lounge-route-link" href="/table-room">Table Room</a>
+        <a class="lounge-route-link" href="/wallet" data-nav-wallet aria-current="page">Wallet</a>
+        <a class="lounge-route-link" href="/login" data-nav-account>Account</a>
+        <a class="lounge-route-link" href="/architecture">Architecture</a>
+      </nav>
+      <div class="route-action-zone">
+        <div class="currency-switch" role="group" aria-label="Display currency">
+          <button type="button" class="currency-btn" data-global-currency="credits" data-wallet-currency="credits" aria-pressed="false">Credits</button>
+          <button type="button" class="currency-btn active" data-global-currency="USD" data-wallet-currency="USD" aria-pressed="true">USD</button>
+          <button type="button" class="currency-btn" data-global-currency="MXN" data-wallet-currency="MXN" aria-pressed="false">MXN</button>
+        </div>
+        <div class="route-balance-readout" aria-live="polite">
+          <span>BANKROLL</span>
+          <strong id="wallet-nav-balance" data-global-balance>Loading…</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="wallet-shell">
+      <section id="wallet-guest-view" class="guest-layout" hidden aria-labelledby="guest-wallet-title">
+        <div class="guest-showcase">
+          <p class="eyebrow">PLAYER CASHIER &amp; BANKROLL VAULT</p>
+          <h1 id="guest-wallet-title">Refill fast. Cash out to card or bank anytime.</h1>
+          <p class="lead">
+            Sign in or create a free account to unlock the Lucky Lounge Wallet. Larger refill packs include automatic bonus chips, and linked cards or bank accounts let you simulate instant payouts with zero fees.
+          </p>
+
+          <div class="perk-grid">
+            <article class="perk-card">
+              <strong>+5% to +15% Refill Match</strong>
+              <span>Automatic bonus chips added on 500+, 2,000+, and 5,000+ credit top-ups.</span>
+            </article>
+            <article class="perk-card">
+              <strong>Cards, Bank &amp; PayPal</strong>
+              <span>Save Visa, Mastercard, Checking/SPEI, or PayPal handles (last 4 digits only).</span>
+            </article>
+            <article class="perk-card">
+              <strong>100 Daily Check-In Chips</strong>
+              <span>Claim a free daily refill once per UTC day with zero rollover requirements.</span>
+            </article>
+            <article class="perk-card">
+              <strong>Instant Table Sync</strong>
+              <span>Every refill updates your balance across Blackjack, Roulette, Craps, and Slots.</span>
+            </article>
+          </div>
+        </div>
+
+        <section class="guest-auth-card" aria-label="Sign in to unlock your wallet">
+          <div class="segmented-tabs" role="tablist" aria-label="Account mode">
+            <button id="guest-tab-login" class="seg-tab active" type="button" role="tab" aria-selected="true">Sign in</button>
+            <button id="guest-tab-register" class="seg-tab" type="button" role="tab" aria-selected="false">Create account</button>
+          </div>
+
+          <h2 id="guest-auth-heading">Unlock your Wallet</h2>
+          <p id="guest-auth-subtitle" class="muted">Sign in to refill credits, manage saved cards, and view your ledger.</p>
+
+          <form id="guest-auth-form" novalidate>
+            <label class="field">
+              <span>Email</span>
+              <input id="guest-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required />
+            </label>
+            <label id="guest-name-field" class="field" hidden>
+              <span>Display name</span>
+              <input id="guest-display-name" name="displayName" type="text" minlength="3" maxlength="20" autocomplete="nickname" placeholder="3–20 characters" disabled />
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <div class="password-wrap">
+                <input id="guest-password" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="Enter your password" required />
+                <button id="guest-toggle-pw" class="ghost-btn" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+              <small id="guest-pw-hint" class="field-hint" hidden>New accounts require at least 12 characters.</small>
+            </label>
+            <p id="guest-auth-feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+            <button id="guest-auth-submit" class="primary-btn" type="submit">Sign in &amp; open wallet</button>
+          </form>
+
+          <aside class="demo-account-box" aria-label="Demo player login">
+            <div>
+              <strong>Quick demo player access (non-admin)</strong>
+              <p><code>player@luckylounge.demo</code> · <code>DemoPlayer!2026</code></p>
+            </div>
+            <button id="guest-fill-demo" class="secondary-btn" type="button">Use demo account</button>
+          </aside>
+        </section>
+      </section>
+
+      <section id="wallet-workspace" class="workspace" hidden aria-labelledby="wallet-title">
+        <div class="workspace-head">
+          <div>
+            <p class="eyebrow">CASHIER WALLET · VIRTUAL CREDITS ONLY</p>
+            <h1 id="wallet-title">Player Wallet &amp; Payouts</h1>
+            <p id="wallet-owner-meta" class="muted">Loading account summary…</p>
+          </div>
+          <div class="workspace-head-actions">
+            <a class="secondary-btn" href="/table-room">Play Tables →</a>
+            <a class="secondary-btn" href="/slots-club">Slots Club →</a>
+            <button id="wallet-sign-out" class="secondary-btn danger-outline-btn" type="button">Sign out</button>
+          </div>
+        </div>
+
+        <div id="daily-checkin-banner" class="daily-banner" hidden>
+          <div>
+            <strong>Daily Check-In Bonus Ready</strong>
+            <p class="muted">Claim +100 complimentary credits (<span id="daily-banner-money">$25.00 USD</span>) with zero wagering lock.</p>
+          </div>
+          <button id="wallet-claim-daily" class="primary-btn compact-btn" type="button">Claim +100 credits</button>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <span>Available balance</span>
+            <strong id="kpi-balance">0 credits</strong>
+            <small id="kpi-balance-money">$0.00 USD</small>
+          </div>
+          <div class="kpi-card">
+            <span>Total refilled</span>
+            <strong id="kpi-deposited">0 credits</strong>
+            <small id="kpi-deposited-count">0 deposits</small>
+          </div>
+          <div class="kpi-card">
+            <span>Match bonuses earned</span>
+            <strong id="kpi-bonus">0 credits</strong>
+            <small>Up to 15% on refill packs</small>
+          </div>
+          <div class="kpi-card">
+            <span>Total cashed out</span>
+            <strong id="kpi-withdrawn">0 credits</strong>
+            <small id="kpi-withdrawn-count">0 withdrawals</small>
+          </div>
+        </div>
+
+        <div class="cashier-grid">
+          <section class="panel-card" aria-labelledby="cashier-terminal-title">
+            <div class="panel-head-row">
+              <div>
+                <h2 id="cashier-terminal-title">Cashier Terminal</h2>
+                <p class="muted">Choose a refill pack with bonus chips or withdraw funds to a saved card or bank account.</p>
+              </div>
+            </div>
+
+            <div class="segmented-tabs" role="tablist" aria-label="Cashier operation">
+              <button id="mode-deposit" class="seg-tab active" type="button" role="tab" aria-selected="true" data-transfer-kind="deposit">Add Money (Refill)</button>
+              <button id="mode-withdraw" class="seg-tab" type="button" role="tab" aria-selected="false" data-transfer-kind="withdrawal">Cash Out (Withdraw)</button>
+            </div>
+
+            <form id="transfer-form" novalidate>
+              <div id="deposit-packs-block">
+                <span class="section-label">Choose a refill pack</span>
+                <div class="pack-grid" id="pack-grid">
+                  <button type="button" class="pack-btn" data-pack-credits="100">
+                    <strong>100 credits</strong>
+                    <span class="pack-price" data-pack-price="100">$25.00 USD</span>
+                    <small>Starter chip pack</small>
+                  </button>
+                  <button type="button" class="pack-btn active" data-pack-credits="500">
+                    <strong>500 credits</strong>
+                    <span class="pack-price" data-pack-price="500">$125.00 USD</span>
+                    <small>+25 bonus credits (+5%)</small>
+                  </button>
+                  <button type="button" class="pack-btn" data-pack-credits="2000">
+                    <strong>2,000 credits</strong>
+                    <span class="pack-price" data-pack-price="2000">$500.00 USD</span>
+                    <small>+200 bonus credits (+10%)</small>
+                  </button>
+                  <button type="button" class="pack-btn" data-pack-credits="5000">
+                    <strong>5,000 credits</strong>
+                    <span class="pack-price" data-pack-price="5000">$1,250.00 USD</span>
+                    <small>+750 bonus credits (+15%)</small>
+                  </button>
+                </div>
+              </div>
+
+              <div id="withdraw-quick-block" hidden>
+                <span class="section-label">Quick cashout share</span>
+                <div class="pct-row">
+                  <button type="button" class="pct-btn" data-withdraw-pct="0.25">25%</button>
+                  <button type="button" class="pct-btn" data-withdraw-pct="0.50">50%</button>
+                  <button type="button" class="pct-btn" data-withdraw-pct="0.75">75%</button>
+                  <button type="button" class="pct-btn" data-withdraw-pct="1">Max</button>
+                </div>
+              </div>
+
+              <div class="amount-row">
+                <label class="field">
+                  <span id="amount-label">Custom credit amount (1 – 10,000)</span>
+                  <input id="transfer-amount" name="amount" type="number" min="1" max="10000" step="1" value="500" required />
+                </label>
+                <div class="money-conversion-box">
+                  <span>Equivalent value</span>
+                  <strong id="transfer-money-readout">$125.00 USD</strong>
+                </div>
+              </div>
+
+              <div class="destination-block">
+                <div class="destination-head">
+                  <span id="destination-label" class="section-label">Funding source (Card / Bank / PayPal)</span>
+                  <button id="open-link-method" type="button" class="link-inline-btn">+ Link card or bank</button>
+                </div>
+                <div id="transfer-method-options" class="method-radio-list" role="radiogroup" aria-label="Payment method"></div>
+              </div>
+
+              <div class="summary-box" aria-live="polite">
+                <div class="summary-row">
+                  <span id="summary-principal-label">Refill principal</span>
+                  <strong id="summary-principal">500 credits ($125.00 USD)</strong>
+                </div>
+                <div class="summary-row" id="summary-bonus-row">
+                  <span>Automatic tier match bonus</span>
+                  <strong id="summary-bonus" class="bonus-val">+25 credits</strong>
+                </div>
+                <div class="summary-row">
+                  <span>Selected account / card</span>
+                  <strong id="summary-method">Instant Card</strong>
+                </div>
+                <div class="summary-row summary-total">
+                  <span id="summary-total-label">Total credited immediately</span>
+                  <strong id="summary-total">+525 credits</strong>
+                </div>
+              </div>
+
+              <p id="transfer-feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+
+              <button id="transfer-submit" class="primary-btn" type="submit">Add 525 credits to wallet</button>
+            </form>
+
+            <div id="transfer-receipt" class="receipt-box" hidden aria-live="polite">
+              <div>
+                <strong id="receipt-title">Transfer completed</strong>
+                <p id="receipt-detail" class="muted"></p>
+              </div>
+              <a class="secondary-btn" href="/table-room">Jump to Table Room →</a>
+            </div>
+          </section>
+
+          <section class="panel-card" aria-labelledby="vault-heading">
+            <div class="panel-head-row">
+              <div>
+                <h2 id="vault-heading">Saved Cards &amp; Bank Accounts</h2>
+                <p class="muted">Save cards, bank accounts, or PayPal for fast refills and payouts.</p>
+              </div>
+              <button id="toggle-method-form" class="secondary-btn" type="button">+ Add method</button>
+            </div>
+
+            <form id="link-method-form" class="method-form" hidden novalidate>
+              <div class="segmented-tabs triple" role="tablist" aria-label="Payment method type">
+                <button type="button" class="seg-tab active" data-method-type="card" aria-selected="true">Card</button>
+                <button type="button" class="seg-tab" data-method-type="bank" aria-selected="false">Bank Account</button>
+                <button type="button" class="seg-tab" data-method-type="paypal" aria-selected="false">PayPal</button>
+              </div>
+
+              <p class="safety-note">Demo vault safety: only the last 4 digits are saved. Never enter a real full card number or CVV.</p>
+
+              <div class="method-form-grid">
+                <label class="field">
+                  <span id="method-brand-label">Card network</span>
+                  <select id="method-brand" name="brand">
+                    <option value="Visa">Visa</option>
+                    <option value="Mastercard">Mastercard</option>
+                    <option value="Amex">Amex</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Account / cardholder name</span>
+                  <input id="method-holder" name="holderName" type="text" maxlength="60" placeholder="Alex Rivera" required />
+                </label>
+
+                <label class="field">
+                  <span id="method-last4-label">Last 4 digits</span>
+                  <input id="method-last4" name="last4" type="text" maxlength="4" inputmode="numeric" placeholder="4242" required />
+                </label>
+
+                <label id="method-expiry-field" class="field">
+                  <span>Expiry (MM/YY)</span>
+                  <input id="method-expiry" name="expiry" type="text" maxlength="5" placeholder="08/28" />
+                </label>
+
+                <label class="field full-span">
+                  <span>Nickname <span class="muted">(optional)</span></span>
+                  <input id="method-nickname" name="label" type="text" maxlength="40" placeholder="e.g. Everyday Debit or Chase Checking" />
+                </label>
+              </div>
+
+              <label class="checkbox-row">
+                <input id="method-default" name="setDefault" type="checkbox" checked />
+                <span>Set as default method for refills and cashouts</span>
+              </label>
+
+              <p id="method-feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+
+              <div class="method-form-actions">
+                <button id="fill-sample-method" class="secondary-btn" type="button">Fill sample card</button>
+                <button id="save-method-btn" class="primary-btn" type="submit">Save method</button>
+              </div>
+            </form>
+
+            <div id="saved-methods-list" class="saved-methods-list"></div>
+          </section>
+        </div>
+
+        <section class="panel-card ledger-section" aria-labelledby="ledger-heading">
+          <div class="ledger-head">
+            <div>
+              <h2 id="ledger-heading">Wallet Ledger &amp; Receipts</h2>
+              <p class="muted">Complete history of wallet refills, match bonuses, and withdrawals.</p>
+            </div>
+            <div class="ledger-controls">
+              <div class="segmented-tabs compact-tabs" role="group" aria-label="Filter transactions">
+                <button type="button" class="seg-tab active" data-ledger-filter="all">All</button>
+                <button type="button" class="seg-tab" data-ledger-filter="deposit">Refills</button>
+                <button type="button" class="seg-tab" data-ledger-filter="withdrawal">Withdrawals</button>
+              </div>
+              <input id="ledger-search" type="search" placeholder="Search reference or method" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Reference</th>
+                  <th>Type</th>
+                  <th>Account / Card</th>
+                  <th class="num">Credits</th>
+                  <th class="num">Value</th>
+                  <th class="num">Balance After</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>
