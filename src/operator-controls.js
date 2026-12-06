@@ -1,0 +1,356 @@
+import { sessionStore } from "./session-store.js";
+const KNOWN_GAMES = [
+  "slots",
+  "fortune-slots",
+  "cosmic-slots",
+  "pharaoh-slots",
+  "dragon-slots",
+  "cyber-slots",
+  "pirate-slots",
+  "western-slots",
+  "blackjack",
+  "baccarat",
+  "poker",
+  "threecard",
+  "roulette",
+  "craps",
+  "coin",
+  "dice",
+];
+
+function createInitialState() {
+  return {
+    mode: "user", // Always default to "user"; "dev" requires explicit dev/test opt-in
+    maintenance: {
+      enabled: false,
+      title: "Scheduled Server Maintenance",
+      message: "We are updating the game server. Please check back shortly.",
+      estimatedReturn: "",
+    },
+    disabledGames: [],
+    banner: {
+      enabled: false,
+      severity: "info", // "info" | "warning" | "critical"
+      text: "",
+    },
+    deals: [],
+    tickets: [],
+  };
+}
+
+let state = createInitialState();
+let nextDealId = 1;
+let nextTicketId = 1;
+
+export function isDevModeEnabled() {
+  return state.mode === "dev" && process.env.ALLOW_DEV_MODE === "1";
+}
+
+export function getPublicLobbyConfig() {
+  return {
+    mode: isDevModeEnabled() ? "dev" : "user",
+    maintenance: { ...state.maintenance },
+    disabledGames: [...state.disabledGames],
+    banner: { ...state.banner },
+    deals: state.deals.filter((d) => d.active),
+  };
+}
+
+export function getAdminConfig() {
+  return {
+    mode: state.mode,
+    devModeAllowed: process.env.ALLOW_DEV_MODE === "1",
+    maintenance: { ...state.maintenance },
+    disabledGames: [...state.disabledGames],
+    knownGames: [...KNOWN_GAMES],
+    banner: { ...state.banner },
+    deals: [...state.deals],
+    tickets: [...state.tickets],
+  };
+}
+
+export function isGameDisabled(game) {
+  return state.disabledGames.includes(String(game || "").toLowerCase());
+}
+
+export function assertGamePlayable(game) {
+  if (state.maintenance.enabled) {
+    return { ok: false, status: 503, error: state.maintenance.message || "Server is currently in maintenance mode." };
+  }
+  if (isGameDisabled(game)) {
+    return { ok: false, status: 503, error: `${game} is temporarily disabled by an operator.` };
+  }
+  return { ok: true };
+}
+
+export function setGameDisabled(game, disabled) {
+  const normalized = String(game || "").toLowerCase();
+  if (!KNOWN_GAMES.includes(normalized)) {
+    throw new Error(`Unknown game "${game}".`);
+  }
+  const set = new Set(state.disabledGames);
+  if (Boolean(disabled)) set.add(normalized);
+  else set.delete(normalized);
+  state.disabledGames = [...set];
+  saveConfigKey("disabledGames", state.disabledGames);
+  return [...state.disabledGames];
+}
+
+export function setMaintenanceMode({ enabled, title, message, estimatedReturn } = {}) {
+  state.maintenance = {
+    enabled: typeof enabled === "boolean" ? enabled : state.maintenance.enabled,
+    title: typeof title === "string" && title.trim() ? title.trim().slice(0, 100) : state.maintenance.title,
+    message: typeof message === "string" && message.trim() ? message.trim().slice(0, 300) : state.maintenance.message,
+    estimatedReturn: typeof estimatedReturn === "string" ? estimatedReturn.trim().slice(0, 80) : state.maintenance.estimatedReturn,
+  };
+  saveConfigKey("maintenance", state.maintenance);
+  return { ...state.maintenance };
+}
+
+export function setWarningBanner({ enabled, severity, text } = {}) {
+  const allowedSeverity = new Set(["info", "warning", "critical"]);
+  const nextSeverity = allowedSeverity.has(severity) ? severity : state.banner.severity;
+  state.banner = {
+    enabled: typeof enabled === "boolean" ? enabled : state.banner.enabled,
+    severity: nextSeverity,
+    text: typeof text === "string" ? text.trim().slice(0, 240) : state.banner.text,
+  };
+  saveConfigKey("banner", state.banner);
+  return { ...state.banner };
+}
+
+export function setRuntimeMode(requestedMode) {
+  if (requestedMode === "user") {
+    state.mode = "user";
+    saveConfigKey("mode", state.mode);
+    return state.mode;
+  }
+  if (requestedMode === "dev") {
+    if (process.env.ALLOW_DEV_MODE !== "1") {
+      throw new Error("Dev mode is disabled unless ALLOW_DEV_MODE=1 is set on the server.");
+    }
+    state.mode = "dev";
+    saveConfigKey("mode", state.mode);
+    return state.mode;
+  }
+  throw new Error('Mode must be "user" or "dev".');
+}
+
+function getDb() {
+  return sessionStore?.db && typeof sessionStore.db.exec === "function" ? sessionStore.db : null;
+}
+
+function ensureOperatorTables() {
+  const db = getDb();
+  if (!db) return;
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS operator_config (
+      key TEXT PRIMARY KEY,
+      value_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS operator_deals (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      bonus_credits INTEGER NOT NULL,
+      description TEXT NOT NULL,
+      active INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS support_tickets (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL,
+      response TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `);
+}
+
+function saveConfigKey(key, value) {
+  const db = getDb();
+  if (!db) return;
+  ensureOperatorTables();
+  db.prepare(`
+    INSERT INTO operator_config (key, value_json, updated_at)
+    VALUES (?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at
+  `).run(key, JSON.stringify(value), new Date().toISOString());
+}
+
+function upsertDealRow(deal) {
+  const db = getDb();
+  if (!db) return;
+  ensureOperatorTables();
+  db.prepare(`
+    INSERT INTO operator_deals (id, title, bonus_credits, description, active, created_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      title = excluded.title,
+      bonus_credits = excluded.bonus_credits,
+      description = excluded.description,
+      active = excluded.active
+  `).run(deal.id, deal.title, deal.bonusCredits, deal.description, deal.active ? 1 : 0, deal.createdAt);
+}
+
+function upsertTicketRow(ticket) {
+  const db = getDb();
+  if (!db) return;
+  ensureOperatorTables();
+  db.prepare(`
+    INSERT INTO support_tickets (id, email, subject, message, status, response, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      status = excluded.status,
+      response = excluded.response,
+      updated_at = excluded.updated_at
+  `).run(
+    ticket.id,
+    ticket.email,
+    ticket.subject,
+    ticket.message,
+    ticket.status,
+    ticket.response,
+    ticket.createdAt,
+    ticket.updatedAt
+  );
+}
+
+function hydrateFromDb() {
+  const db = getDb();
+  if (!db) return;
+  ensureOperatorTables();
+
+  const initial = createInitialState();
+  const configRows = db.prepare("SELECT key, value_json FROM operator_config").all();
+  for (const row of configRows) {
+    try {
+      const parsed = JSON.parse(row.value_json);
+      if (row.key === "mode" && (parsed === "user" || parsed === "dev")) {
+        initial.mode = parsed;
+      } else if (row.key === "maintenance" && parsed && typeof parsed === "object") {
+        initial.maintenance = { ...initial.maintenance, ...parsed };
+      } else if (row.key === "disabledGames" && Array.isArray(parsed)) {
+        initial.disabledGames = parsed.filter((g) => KNOWN_GAMES.includes(g));
+      } else if (row.key === "banner" && parsed && typeof parsed === "object") {
+        initial.banner = { ...initial.banner, ...parsed };
+      }
+    } catch {
+      // Ignore malformed config row
+    }
+  }
+
+  initial.deals = db.prepare(
+    "SELECT id, title, bonus_credits, description, active, created_at FROM operator_deals ORDER BY created_at DESC, id DESC"
+  ).all().map((r) => ({
+    id: r.id,
+    title: r.title,
+    bonusCredits: Number(r.bonus_credits) || 0,
+    description: r.description || "",
+    active: Boolean(r.active),
+    createdAt: r.created_at,
+  }));
+
+  initial.tickets = db.prepare(
+    "SELECT id, email, subject, message, status, response, created_at, updated_at FROM support_tickets ORDER BY created_at DESC, id DESC"
+  ).all().map((r) => ({
+    id: r.id,
+    email: r.email || "",
+    subject: r.subject,
+    message: r.message,
+    status: r.status || "pending",
+    response: r.response || "",
+    createdAt: r.created_at,
+    updatedAt: r.updated_at || r.created_at,
+  }));
+
+  state = initial;
+  const maxDealNum = initial.deals.reduce((max, d) => {
+    const n = Number(String(d.id || "").replace(/^deal_/, ""));
+    return Number.isFinite(n) && n > max ? n : max;
+  }, 0);
+  const maxTicketNum = initial.tickets.reduce((max, t) => {
+    const n = Number(String(t.id || "").replace(/^tkt_/, ""));
+    return Number.isFinite(n) && n > max ? n : max;
+  }, 0);
+  nextDealId = maxDealNum + 1;
+  nextTicketId = maxTicketNum + 1;
+}
+
+hydrateFromDb();
+
+export function createDeal({ title, bonusCredits = 0, description = "", active = true }) {
+  const cleanTitle = String(title || "").trim();
+  const cleanBonus = Number(bonusCredits);
+  if (!cleanTitle) throw new Error("Deal title is required.");
+  if (!Number.isInteger(cleanBonus) || cleanBonus < 0 || cleanBonus > 100000) {
+    throw new Error("Bonus credits must be an integer between 0 and 100,000.");
+  }
+  const deal = {
+    id: `deal_${nextDealId++}`,
+    title: cleanTitle.slice(0, 80),
+    bonusCredits: cleanBonus,
+    description: String(description || "").trim().slice(0, 200),
+    active: Boolean(active),
+    createdAt: new Date().toISOString(),
+  };
+  state.deals.unshift(deal);
+  upsertDealRow(deal);
+  return deal;
+}
+
+export function toggleDeal(id, active) {
+  const deal = state.deals.find((item) => item.id === id);
+  if (!deal) throw new Error("Deal not found.");
+  deal.active = Boolean(active);
+  upsertDealRow(deal);
+  return deal;
+}
+
+export function createSupportTicket({ email = "", subject, message }) {
+  const cleanSubject = String(subject || "").trim();
+  const cleanMessage = String(message || "").trim();
+  if (!cleanSubject || !cleanMessage) {
+    throw new Error("Ticket subject and message are required.");
+  }
+  const ticket = {
+    id: `tkt_${nextTicketId++}`,
+    email: String(email || "").trim().slice(0, 120),
+    subject: cleanSubject.slice(0, 120),
+    message: cleanMessage.slice(0, 600),
+    status: "pending", // "pending" | "approved" | "denied"
+    response: "",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  state.tickets.unshift(ticket);
+  upsertTicketRow(ticket);
+  return ticket;
+}
+
+export function reviewSupportTicket(id, { decision, response = "" }) {
+  const ticket = state.tickets.find((item) => item.id === id);
+  if (!ticket) throw new Error("Support ticket not found.");
+  if (!["approved", "denied"].includes(decision)) {
+    throw new Error('Decision must be "approved" or "denied".');
+  }
+  ticket.status = decision;
+  ticket.response = String(response || "").trim().slice(0, 600);
+  ticket.updatedAt = new Date().toISOString();
+  upsertTicketRow(ticket);
+  return ticket;
+}
+
+export function resetOperatorControlsForTest() {
+  state = createInitialState();
+  nextDealId = 1;
+  nextTicketId = 1;
+  const db = getDb();
+  if (db) {
+    ensureOperatorTables();
+    db.exec("DELETE FROM operator_config; DELETE FROM operator_deals; DELETE FROM support_tickets;");
+  }
+}

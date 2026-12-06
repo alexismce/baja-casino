@@ -98,5 +98,85 @@
     return () => tracks[selected];
   }
 
-  window.LuckySoundtracks = { bind, getStep, playStep };
+  const bufferCache = new Map();
+  const pendingLoads = new Map();
+  let activeLoopSource = null;
+  let activeLoopGain = null;
+
+  function getTrackUrl(trackName, state = "idle") {
+    const safeTrack = Object.hasOwn(tracks, trackName) ? trackName : "lounge";
+    const variant = state === "bonus" ? "bonus" : "idle";
+    return `/client/assets/audio/soundtracks/lucky-lounge-${safeTrack}-${variant}.ogg`;
+  }
+
+  async function loadTrackBuffer(context, trackName, state = "idle") {
+    if (!context || typeof context.decodeAudioData !== "function" || typeof fetch !== "function") {
+      return null;
+    }
+    const url = getTrackUrl(trackName, state);
+    if (bufferCache.has(url)) return bufferCache.get(url);
+    if (pendingLoads.has(url)) return pendingLoads.get(url);
+
+    const job = (async () => {
+      try {
+        const res = await fetch(url, { credentials: "same-origin" });
+        if (!res.ok) return null;
+        const arr = await res.arrayBuffer();
+        const decoded = await context.decodeAudioData(arr);
+        bufferCache.set(url, decoded);
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        pendingLoads.delete(url);
+      }
+    })();
+    pendingLoads.set(url, job);
+    return job;
+  }
+
+  function stopTrackLoop() {
+    if (activeLoopSource) {
+      try {
+        activeLoopSource.stop();
+      } catch {}
+      try {
+        activeLoopSource.disconnect();
+      } catch {}
+      activeLoopSource = null;
+    }
+    if (activeLoopGain) {
+      try {
+        activeLoopGain.disconnect();
+      } catch {}
+      activeLoopGain = null;
+    }
+  }
+
+  async function playTrackLoop(context, destination, trackName, state = "idle", gainLevel = 0.25) {
+    const buffer = await loadTrackBuffer(context, trackName, state);
+    if (!buffer || !context || !destination) return false;
+    stopTrackLoop();
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    gain.gain.setValueAtTime(Math.min(1, Math.max(0, gainLevel)), context.currentTime);
+    source.connect(gain);
+    gain.connect(destination);
+    source.start();
+    activeLoopSource = source;
+    activeLoopGain = gain;
+    return true;
+  }
+
+  window.LuckySoundtracks = {
+    bind,
+    getStep,
+    playStep,
+    getTrackUrl,
+    loadTrackBuffer,
+    playTrackLoop,
+    stopTrackLoop,
+  };
 })();

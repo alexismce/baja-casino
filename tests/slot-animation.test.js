@@ -15,18 +15,6 @@ vm.runInNewContext(presentationSource, { window: presentationWindow });
 const slotPresentation = presentationWindow.LuckySlotPresentation;
 const start = source.indexOf("class LoungeScene extends Phaser.Scene {");
 const end = source.indexOf("\n}\n", start) + 2;
-const slotBoostStatus = {
-  hidden: false,
-  classList: {
-    add() {},
-    remove() {},
-  },
-};
-const slotBoostLabel = { textContent: "READY" };
-const slotBoostDetail = { textContent: "Choose your line bet" };
-const slotReelState = { textContent: "READY" };
-const slotReelMultiplier = { hidden: true };
-
 const context = {
   Phaser: { Scene: class {} },
   SLOT_THEME: { glow: 1, trim: 2 },
@@ -35,18 +23,22 @@ const context = {
   playCue: async () => {},
   presentBonus() {},
   presentFortuneAward() {},
-  slotBoostStatus,
-  slotBoostLabel,
-  slotBoostDetail,
-  slotReelState,
-  slotReelMultiplier,
-  isSlotMode: (mode) =>
-    ["slots", "mechanical-slots", "slots-3d"].includes(mode),
 };
 const Scene = vm.runInNewContext(
   `${source.slice(start, end)}; LoungeScene`,
   context,
 );
+
+test("every Phaser game uses the native wide table geometry", () => {
+  assert.match(source, /logicalWidth \* RENDER_SCALE/);
+  assert.match(source, /logicalHeight \* RENDER_SCALE/);
+  assert.match(
+    source,
+    /new Phaser\.Game\(\{[\s\S]*?width: 720,[\s\S]*?height: 440,/,
+  );
+  assert.match(source, /drawExpeditionTableBackdrop/);
+  assert.match(source, /drawAdventureCard/);
+});
 
 function object() {
   return {
@@ -83,29 +75,6 @@ function timer(callback) {
     remove() {
       this.removed = true;
     },
-  };
-}
-
-function createListenerSandboxState(overrides = {}) {
-  const noopControl = { addEventListener() {} };
-  return {
-    slotsTab: noopControl,
-    slotStyle: { value: "slots", addEventListener() {} },
-    blackjackTab: noopControl,
-    rouletteTab: noopControl,
-    pokerTab: noopControl,
-    diceTab: noopControl,
-    coinTab: noopControl,
-    crashTab: noopControl,
-    plinkoTab: noopControl,
-    blackjackActionButtons: [],
-    pokerDrawButton: noopControl,
-    gameTabs: [],
-    pokerCardControls: noopControl,
-    playCue() {},
-    requestBlackjackAction() {},
-    requestVideoPokerDraw() {},
-    ...overrides,
   };
 }
 
@@ -154,7 +123,7 @@ test("reels keep moving until their own server-result reveal and then stop", () 
       completed = true;
     },
   );
-  assert.ok(spinning.slice(1).every((timer) => !timer.removed));
+  assert.ok(spinning.every((timer) => !timer.removed));
   scene.stopTimers[0].callback();
   assert.equal(spinning[0].removed, true);
   assert.ok(spinning.slice(1).every((timer) => !timer.removed));
@@ -164,12 +133,63 @@ test("reels keep moving until their own server-result reveal and then stop", () 
     ["cherry", "cherry", "cherry"],
   );
   scene.stopTimers.slice(1).forEach((timer) => timer.callback());
-  assert.ok(spinning.slice(1).every((timer) => timer.removed));
+  assert.ok(spinning.every((timer) => timer.removed));
   assert.deepEqual(
     scene.reelTexts.map((text) => text.texture),
     reels.flat().map((symbol) => symbol.toLowerCase()),
   );
   assert.equal(completed, true);
+});
+
+test("tapping a reel column or Slam All stops spinning columns early and completes once", () => {
+  const scene = Object.create(Scene.prototype);
+  Object.assign(scene, {
+    reelSpinTimers: [],
+    stopTimers: [],
+    reelTexts: Array.from({ length: 15 }, object),
+    slotFrames: Array.from({ length: 15 }, object),
+    slotWinLights: [],
+    bonusCellTexts: Array.from({ length: 9 }, object),
+    bonusCellFrames: Array.from({ length: 9 }, object),
+    slotLineGraphics: { clear() {}, lineStyle() {}, lineBetween() {} },
+    slotMascotStatus: object(),
+    time: {
+      delayedCall: (_delay, callback) => timer(callback),
+      addEvent: ({ callback }) => timer(callback),
+    },
+    tweens: {
+      killTweensOf() {},
+      add() {},
+      addCounter: ({ onComplete }) => onComplete(),
+    },
+  });
+  scene.startSpin();
+  scene.reelSpinTimers.forEach((column) => column[0].callback());
+  const spinning = scene.reelSpinTimers.map((column) => column[1]);
+  const reels = Array.from({ length: 5 }, (_, column) =>
+    Array.from({ length: 3 }, () => (column % 2 ? "ORANGE" : "CHERRY")),
+  );
+  let completions = 0;
+  scene.showResult(
+    {
+      reels,
+      bonusGrid: Array.from({ length: 3 }, () => ["CHERRY", "CHERRY", "CHERRY"]),
+      bonusLines: [],
+      bonusPayout: 0,
+      paylines: [],
+    },
+    () => {
+      completions += 1;
+    },
+  );
+  assert.equal(scene.manualStopColumn(2), true);
+  assert.equal(scene.manualStopColumn(2), false);
+  assert.equal(spinning[2].removed, true);
+  assert.equal(completions, 0);
+  assert.equal(scene.slamAllColumns(), true);
+  assert.equal(scene.slamAllColumns(), false);
+  assert.ok(spinning.every((t) => t.removed));
+  assert.equal(completions, 1);
 });
 
 test("confirmed bonuses are announced once after reels settle, including reduced motion", () => {
@@ -392,13 +412,9 @@ test("switching games updates the shareable URL only when the switch succeeds", 
     pokerActive: false,
     currentMode: "slots",
     lastSlotMode: "slots",
+    slotWheelEnabled: true,
     isSlotMode: (mode) => mode === "slots" || mode === "slots-3d",
     loungeScene: { setMode() {} },
-    slotBoostStatus,
-    slotBoostLabel,
-    slotBoostDetail,
-    slotReelState,
-    slotReelMultiplier,
     bonusDisplay: { hidden: false },
     bonusMusicUntil: 0,
     betInput: { disabled: true },
@@ -434,21 +450,22 @@ test("switching games updates the shareable URL only when the switch succeeds", 
   setMode("slots");
   assert.equal(
     updatedUrls[1].url,
-    "http://localhost:3000/client?game=slots&view=compact#table",
+    "http://localhost:3000/client?game=slots&view=compact&wheel=1#table",
   );
 });
 
-test("legacy slot links restore the right presentation", () => {
+test("legacy slot links restore the right presentation and wheel setting", () => {
   const start = source.indexOf("const GAME_MODES =");
   const end = source.indexOf("const gameTabs =", start);
   for (const [search, expected] of [
+    ["?game=fortune-slots", ["slots", true]],
     ["?game=mechanical-slots", ["mechanical-slots", false]],
-    ["?game=slots-3d", ["slots-3d", false]],
-    ["?game=roulette", ["roulette", false]],
+    ["?game=slots-3d&wheel=1", ["slots-3d", true]],
+    ["?game=roulette&wheel=1", ["roulette", false]],
   ]) {
     const result = vm.runInNewContext(
       `let currentMode = "slots"; ${source.slice(start, end)}; [currentMode, slotWheelEnabled]`,
-      { URLSearchParams, window: { location: { search } }, slotWheelEnabled: false },
+      { URLSearchParams, window: { location: { search } } },
     );
     assert.deepEqual(Array.from(result), expected);
   }
@@ -536,38 +553,40 @@ test("each reel style submits the selected server game and blocks duplicate requ
   );
   const end = source.indexOf("\nslotsTab.addEventListener", start);
   for (const mode of ["slots", "mechanical-slots", "slots-3d"]) {
-    let submit;
-    const emitted = [];
-    const state = {
-      document: {
-        querySelector: () => ({
-          addEventListener: (_event, handler) => {
-            submit = handler;
-          },
-        }),
-        querySelectorAll: () => [],
-      },
-      socket: { connected: true, emit: (...args) => emitted.push(args) },
-      loungeScene: { startSpin() {} },
-      pendingRequestId: undefined,
-      betInput: { value: "2" },
-      currentMode: mode,
-      isSlotMode: (value) =>
-        ["slots", "mechanical-slots", "slots-3d"].includes(value),
-      crypto: { randomUUID: () => "request-id" },
-      bonusDisplay: {},
-      bonusMusicUntil: 0,
-      spinButton: {},
-      resultDisplay: {},
-      updateConnection() {},
-    };
-    vm.runInNewContext(source.slice(start, end), state);
-    submit({ preventDefault() {} });
-    submit({ preventDefault() {} });
-    assert.equal(emitted.length, 1);
-    assert.equal(emitted[0][0], "place_bet");
-    assert.equal(emitted[0][1].game, "slots");
-    assert.equal(emitted[0][1].bet, 2);
+    for (const wheel of [false, true]) {
+      let submit;
+      const emitted = [];
+      const state = {
+        document: {
+          querySelector: () => ({
+            addEventListener: (_event, handler) => {
+              submit = handler;
+            },
+          }),
+        },
+        socket: { connected: true, emit: (...args) => emitted.push(args) },
+        loungeScene: { startSpin() {} },
+        pendingRequestId: undefined,
+        betInput: { value: "2" },
+        currentMode: mode,
+        slotWheelEnabled: wheel,
+        isSlotMode: (value) =>
+          ["slots", "mechanical-slots", "slots-3d"].includes(value),
+        crypto: { randomUUID: () => "request-id" },
+        bonusDisplay: {},
+        bonusMusicUntil: 0,
+        spinButton: {},
+        resultDisplay: {},
+        updateConnection() {},
+      };
+      vm.runInNewContext(source.slice(start, end), state);
+      submit({ preventDefault() {} });
+      submit({ preventDefault() {} });
+      assert.equal(emitted.length, 1);
+      assert.equal(emitted[0][0], "place_bet");
+      assert.equal(emitted[0][1].game, wheel ? "fortune-slots" : "slots");
+      assert.equal(emitted[0][1].bet, 2);
+    }
   }
 });
 
@@ -582,17 +601,13 @@ test("slot options cannot change while a spin is pending", () => {
     },
   });
   let changed = false;
-  const state = createListenerSandboxState({
-    socket: { on() {} },
-    soundToggle: { textContent: "", setAttribute() {}, addEventListener() {}, title: "", disabled: false },
-    soundEnabled: false,
-    applyVideoPokerStart() {},
-    applyVideoPokerResult() {},
-    fetch() { return new Promise(() => {}); },
+  const state = {
     slotsTab: control("slots"),
     slotStyle: control("style", { value: "slots-3d" }),
+    slotWheel: control("wheel", { checked: true }),
     currentMode: "slots",
     lastSlotMode: "slots",
+    slotWheelEnabled: false,
     pendingRequestId: "pending",
     blackjackActive: false,
     pokerActive: false,
@@ -604,11 +619,12 @@ test("slot options cannot change while a spin is pending", () => {
       changed = true;
     },
     playCue() {},
-  });
+  };
   vm.runInNewContext(source.slice(start, end), state);
   listeners.style();
-  // wheel listener removed: Fortune Wheel is server-authoritative
+  listeners.wheel();
   assert.equal(state.slotStyle.value, "slots");
+  assert.equal(state.slotWheel.checked, false);
   assert.equal(changed, false);
 });
 
@@ -617,13 +633,7 @@ test("slot tab selects the presentation matching the current bet", () => {
   const end = source.indexOf("\nslotStyle.addEventListener", start);
   let click;
   const modes = [];
-  const state = createListenerSandboxState({
-    socket: { on() {} },
-    soundToggle: { textContent: "", setAttribute() {}, addEventListener() {}, title: "", disabled: false },
-    soundEnabled: false,
-    applyVideoPokerStart() {},
-    applyVideoPokerResult() {},
-    fetch() { return new Promise(() => {}); },
+  const state = {
     slotsTab: {
       addEventListener: (_event, handler) => {
         click = handler;
@@ -632,7 +642,7 @@ test("slot tab selects the presentation matching the current bet", () => {
     window: { LuckySlotPresentation: slotPresentation },
     betInput: { value: "8" },
     setMode: (mode) => modes.push(mode),
-  });
+  };
   vm.runInNewContext(source.slice(start, end), state);
   click();
   assert.deepEqual(modes, ["slots-3d"]);

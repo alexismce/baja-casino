@@ -82,7 +82,13 @@ function finishIfComplete(hand) {
 
   hand.status = "finished";
   hand.payout = hands.reduce((total, playerHand) => total + playerHand.payout, 0);
-  hand.outcome = hands.length === 1 ? hands[0].outcome : "multiple";
+  if (hands.length === 1) {
+    hand.outcome = hands[0].outcome;
+  } else {
+    const allPush = hands.every((playerHand) => playerHand.outcome === "push");
+    const netTotal = hand.payout - hand.bet;
+    hand.outcome = allPush ? "push" : netTotal > 0 ? "win" : netTotal === 0 ? "push" : "lose";
+  }
   hand.player = hands[0].cards;
   hand.bet = hands.reduce((total, playerHand) => total + playerHand.bet, 0);
   return true;
@@ -123,7 +129,7 @@ export function startBlackjack(bet, randomInt = (max) => getSecureRandomNumber(0
   const playerNatural = scoreHand(hand.player) === 21;
   const dealerNatural = scoreHand(hand.dealer) === 21;
   if (playerNatural && dealerNatural) return settle(hand, "push", bet);
-  if (playerNatural) return settle(hand, "blackjack", Math.floor(bet * 2.5));
+  if (playerNatural) return settle(hand, "blackjack", Math.round(bet * 2.5));
   if (dealerNatural) return settle(hand, "lose", 0);
   return hand;
 }

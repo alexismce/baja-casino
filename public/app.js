@@ -50,8 +50,8 @@ function finishAppLoading() {
   window.setTimeout(() => {
     appLoader.classList.add("is-ready");
     document.body.classList.add("app-ready");
-    window.setTimeout(() => appLoader.remove(), 470);
-  }, 60);
+    window.setTimeout(() => appLoader.remove(), 650);
+  }, 280);
 }
 
 function failAppLoading(error) {
@@ -80,29 +80,14 @@ try {
 }
 soundVolume.value = String(Math.round(soundVolumeLevel * 100));
 soundVolumeValue.value = `${soundVolume.value}%`;
-const lobbyTheme = document.querySelector("#lobby-theme");
-let selectedLobbyTheme = "neon";
-try {
-  selectedLobbyTheme = window.localStorage.getItem("lucky-lounge-theme") ?? "neon";
-} catch (error) {
-  console.warn("Could not read the saved lobby theme:", error);
-}
-if ([...lobbyTheme.options].some((option) => option.value === selectedLobbyTheme)) {
-  lobbyTheme.value = selectedLobbyTheme;
-}
-document.body.dataset.theme = lobbyTheme.value;
-lobbyTheme.addEventListener("change", () => {
-  document.body.dataset.theme = lobbyTheme.value;
-  try {
-    window.localStorage.setItem("lucky-lounge-theme", lobbyTheme.value);
-  } catch (error) {
-    console.warn("Could not save the lobby theme:", error);
-  }
-  playInterfaceCue();
-});
 const connectionStatus = document.querySelector("#connection-status");
 const connectionDot = document.querySelector("#connection-dot");
-const socket = window.io({ autoConnect: false, transports: ["websocket", "polling"] });
+const socket = window.io({
+  autoConnect: false,
+  transports: ["polling", "websocket"],
+  tryAllTransports: true,
+  withCredentials: true,
+});
 const gameSearch = document.querySelector("#game-search");
 const gameCards = [...document.querySelectorAll(".game-card[data-game-category]")];
 const gameFilters = [...document.querySelectorAll("[data-game-filter]")];
@@ -180,6 +165,8 @@ filterGames();
 
 async function request(path, options) {
   const response = await fetch(path, {
+    credentials: "same-origin",
+    cache: "no-store",
     ...options,
     headers: { ...(options?.headers ?? {}), ...(options?.body ? { "Content-Type": "application/json" } : {}) },
   });
@@ -318,17 +305,42 @@ document.addEventListener("click", (event) => {
   if (event.target instanceof Element && event.target.closest("button, a")) playInterfaceCue();
 });
 
-function updateBalance(balance) {
-  const nextBalance = `${balance.toLocaleString()} credits`;
+function updateBalance(balance, { broadcast = false } = {}) {
+  const numeric = Number(balance);
+  if (!Number.isFinite(numeric)) return;
+  window.LuckyLoungeShell?.setBalance(numeric, { broadcast });
+  const nextBalance = window.LuckyLoungeShell
+    ? window.LuckyLoungeShell.formatReadout(numeric)
+    : `${numeric.toLocaleString()} credits`;
   if (balanceElement.textContent === nextBalance) return;
   balanceElement.textContent = nextBalance;
-  const isCreditIncrease = displayedBalance !== undefined && balance > displayedBalance;
-  displayedBalance = balance;
+  const isCreditIncrease = displayedBalance !== undefined && numeric > displayedBalance;
+  displayedBalance = numeric;
   if (isCreditIncrease && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     balanceElement.classList.remove("balance-update");
     void balanceElement.offsetWidth;
     balanceElement.classList.add("balance-update");
   }
+}
+
+window.LuckyLoungeShell?.onChange(({ balance }) => {
+  if (typeof balance === "number") {
+    updateBalance(balance);
+  } else if (typeof displayedBalance === "number") {
+    updateBalance(displayedBalance);
+  }
+});
+
+const authPasswordHint = document.querySelector("#auth-password-hint");
+const toggleAuthPasswordButton = document.querySelector("#toggle-auth-password");
+
+function setAuthPasswordVisible(visible) {
+  const pwd = authForm?.elements?.password;
+  if (!pwd || !toggleAuthPasswordButton) return;
+  pwd.type = visible ? "text" : "password";
+  toggleAuthPasswordButton.textContent = visible ? "Hide" : "Show";
+  toggleAuthPasswordButton.setAttribute("aria-pressed", String(visible));
+  toggleAuthPasswordButton.setAttribute("aria-label", visible ? "Hide password" : "Show password");
 }
 
 function setAuthMode(mode) {
@@ -343,10 +355,14 @@ function setAuthMode(mode) {
   authForm.elements.displayName.disabled = !registering;
   authForm.elements.displayName.required = registering;
   authForm.elements.leaderboardOptIn.disabled = !registering;
-  if (!registering) {
+  if (registering) {
+    authForm.elements.password.setAttribute("minlength", "12");
+  } else {
+    authForm.elements.password.removeAttribute("minlength");
     authForm.elements.displayName.value = "";
     authForm.elements.leaderboardOptIn.checked = false;
   }
+  if (authPasswordHint) authPasswordHint.hidden = !registering;
   authForm.elements.password.autocomplete = registering ? "new-password" : "current-password";
   document.querySelector("#account-dialog-title").textContent = registering ? "Create your account" : "Welcome back";
   document.querySelector("#auth-submit").textContent = registering ? "Create account" : "Sign in";
@@ -374,6 +390,11 @@ function renderAchievements(achievements = []) {
 function renderAccount(account, balance, dailyRewardAvailable) {
   currentAccount = account;
   document.body.classList.remove("auth-loading");
+  window.LuckyLoungeShell?.setAuthState({
+    authenticated: Boolean(account),
+    displayName: account?.displayName ?? null,
+    balance,
+  });
   const signedIn = Boolean(account);
   accountOpenButton.hidden = signedIn;
   accountCreateButton.hidden = signedIn;
@@ -435,9 +456,11 @@ async function loadLeaderboard() {
 }
 
 function showAccountDialog(mode = "login") {
+  setAuthPasswordVisible(false);
   if (currentAccount) {
     accountAuth.hidden = true;
     accountProfile.hidden = false;
+    profileMessage.textContent = "";
     document.querySelector("#account-dialog-title").textContent = "Your account";
     accountDialog.showModal();
     return;
@@ -465,13 +488,42 @@ function setConnectionStatus(connected) {
   connectionDot.classList.toggle("status-dot-offline", !connected);
 }
 
-socket.on("connect", () => setConnectionStatus(true));
+let socketSessionRetryScheduled = false;
+socket.on("connect", () => {
+  socketSessionRetryScheduled = false;
+  setConnectionStatus(true);
+});
 socket.on("disconnect", () => setConnectionStatus(false));
 socket.on("connect_error", (error) => {
   setConnectionStatus(false);
-  console.error("Game server connection failed:", error.message);
+  if (/websocket/i.test(String(error?.message || "")) && socket.io?.opts) {
+    socket.io.opts.transports = ["polling", "websocket"];
+  }
+  if (!socketSessionRetryScheduled && /session|missing|invalid/i.test(String(error?.message || ""))) {
+    socketSessionRetryScheduled = true;
+    fetch("/api/state", { credentials: "same-origin", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((state) => {
+        if (state && typeof state.balance === "number") updateBalance(state.balance);
+        if (!socket.connected) socket.connect();
+      })
+      .catch(() => {})
+      .finally(() => {
+        window.setTimeout(() => {
+          socketSessionRetryScheduled = false;
+        }, 1200);
+      });
+  }
+  console.warn("Game server connection retrying:", error.message);
 });
 socket.on("balance_update", updateBalance);
+socket.on("lobby_config_updated", (nextConfig) => {
+  if (nextConfig && typeof nextConfig === "object") {
+    renderLobbyConfig(nextConfig);
+  } else {
+    void loadLobbyConfig();
+  }
+});
 request("/api/state")
   .then(async (state) => {
     updateAppLoader("Session ready. Loading your account and game catalog…", 58);
@@ -495,6 +547,9 @@ document.querySelector("#hero-signup").addEventListener("click", () => showAccou
 document.querySelector("#community-signup").addEventListener("click", () => showAccountDialog("register"));
 loginTab.addEventListener("click", () => setAuthMode("login"));
 registerTab.addEventListener("click", () => setAuthMode("register"));
+toggleAuthPasswordButton?.addEventListener("click", () => {
+  setAuthPasswordVisible(authForm.elements.password.type === "password");
+});
 document.querySelector("#fill-demo-account").addEventListener("click", () => {
   setAuthMode("login");
   authForm.elements.email.value = "admin@luckylounge.demo";
@@ -521,7 +576,11 @@ authForm.addEventListener("submit", async (event) => {
       method: "POST",
       body: JSON.stringify(payload),
     });
-    updateBalance(data.balance);
+    updateBalance(data.balance, { broadcast: true });
+    window.LuckyLoungeShell?.setAuthState(
+      { authenticated: true, displayName: data.account?.displayName ?? null, balance: data.balance },
+      { broadcast: true },
+    );
     await loadAccount();
     await loadLeaderboard();
     socket.disconnect();
@@ -564,6 +623,7 @@ dailyRewardButton.addEventListener("click", async () => {
   try {
     const result = await request("/api/rewards/daily", { method: "POST", body: "{}" });
     renderAccount(result.account, result.balance, result.dailyRewardAvailable);
+    window.LuckyLoungeShell?.setBalance(result.balance, { broadcast: true });
     rewardStatus.textContent = `Added ${result.amount} virtual credits. No streaks—come back whenever you like.`;
   } catch (error) {
     rewardStatus.textContent = error.message;
@@ -599,8 +659,12 @@ document.querySelector("#share-achievements").addEventListener("click", async (e
 document.querySelector("#sign-out").addEventListener("click", async () => {
   try {
     const result = await request("/api/auth/logout", { method: "POST", body: "{}" });
-    updateBalance(result.balance);
+    updateBalance(result.balance, { broadcast: true });
     currentAccount = null;
+    window.LuckyLoungeShell?.setAuthState(
+      { authenticated: false, displayName: null, balance: result.balance },
+      { broadcast: true },
+    );
     await loadAccount();
     await loadLeaderboard();
     socket.disconnect();
@@ -608,6 +672,16 @@ document.querySelector("#sign-out").addEventListener("click", async () => {
     accountDialog.close();
   } catch (error) {
     profileMessage.textContent = error.message;
+  }
+});
+
+window.LuckyLoungeShell?.onChange(({ authChanged }) => {
+  if (!authChanged) return;
+  void loadAccount();
+  void loadLeaderboard();
+  if (socket.connected) {
+    socket.disconnect();
+    socket.connect();
   }
 });
 
@@ -671,3 +745,249 @@ if (soundEnabled && AudioContextClass) {
   window.addEventListener("pointerdown", enableLobbySoundOnGesture, { once: true });
   window.addEventListener("keydown", enableLobbySoundOnGesture, { once: true });
 }
+
+function inferGameKeyFromElement(el) {
+  const href = el.getAttribute("href") || "";
+  const match = href.match(/[?&]game=([^&]+)/i);
+  if (match) return decodeURIComponent(match[1]).toLowerCase();
+  const card = el.closest("[data-game], .game-card");
+  if (card?.dataset?.game) return card.dataset.game.toLowerCase();
+  const className = card?.className || "";
+  for (const key of ["slots", "fortune-slots", "blackjack", "baccarat", "poker", "threecard", "roulette", "craps", "coin", "dice"]) {
+    if (className.includes(`${key}-card`)) return key;
+  }
+  return "";
+}
+
+function renderLobbyConfig(config) {
+  if (!config || typeof config !== "object") return;
+
+  const bannerEl = document.querySelector("#lobby-warning-banner");
+  if (bannerEl) {
+    const maintenance = config.maintenance && typeof config.maintenance === "object" ? config.maintenance : null;
+    const banner = config.banner && typeof config.banner === "object" ? config.banner : null;
+
+    if (maintenance?.enabled) {
+      const title = typeof maintenance.title === "string" && maintenance.title.trim()
+        ? maintenance.title.trim()
+        : "Maintenance Mode";
+      const msg = typeof maintenance.message === "string" && maintenance.message.trim()
+        ? maintenance.message.trim()
+        : "Temporary maintenance in progress.";
+      const eta = typeof maintenance.estimatedReturn === "string" && maintenance.estimatedReturn.trim()
+        ? ` (ETA: ${maintenance.estimatedReturn.trim()})`
+        : "";
+      bannerEl.dataset.severity = "critical";
+      bannerEl.textContent = `${title}: ${msg}${eta}`;
+      bannerEl.hidden = false;
+    } else if (banner?.enabled && typeof banner.text === "string" && banner.text.trim()) {
+      bannerEl.dataset.severity = banner.severity || "info";
+      bannerEl.textContent = banner.text.trim();
+      bannerEl.hidden = false;
+    } else {
+      bannerEl.textContent = "";
+      bannerEl.hidden = true;
+      delete bannerEl.dataset.severity;
+    }
+  }
+
+  const dealsEl = document.querySelector("#lobby-deals-bar");
+  if (dealsEl) {
+    const deals = Array.isArray(config.deals) ? config.deals : [];
+    if (deals.length > 0) {
+      const items = deals.map((deal) => {
+        const chip = document.createElement("span");
+        chip.className = "deal-chip";
+        const bonus = Number(deal.bonusCredits || 0);
+        const bonusLabel = bonus > 0 ? ` (+${bonus.toLocaleString()} credits)` : "";
+        const desc = deal.description ? ` · ${deal.description}` : "";
+        chip.textContent = `${deal.title}${bonusLabel}${desc}`;
+        return chip;
+      });
+      dealsEl.replaceChildren(...items);
+      dealsEl.hidden = false;
+    } else {
+      dealsEl.replaceChildren();
+      dealsEl.hidden = true;
+    }
+  }
+
+  const maintenanceActive = Boolean(config.maintenance?.enabled);
+  const disabledSet = new Set(
+    (Array.isArray(config.disabledGames) ? config.disabledGames : [])
+      .map((g) => String(g || "").toLowerCase())
+      .filter(Boolean)
+  );
+
+  document.querySelectorAll(".game-card").forEach((card) => {
+    const link = card.querySelector("a.play-button, a[href*='game=']");
+    const gameKey = inferGameKeyFromElement(link || card);
+    const isDisabled = maintenanceActive || Boolean(gameKey && disabledSet.has(gameKey));
+    card.classList.toggle("game-disabled", isDisabled);
+    card.dataset.disabled = String(isDisabled);
+    const infoRow = card.querySelector(".game-title-row");
+    let badge = card.querySelector(".game-status-badge");
+    if (isDisabled && infoRow) {
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "tag game-status-badge";
+        infoRow.append(badge);
+      }
+      badge.textContent = maintenanceActive ? "MAINTENANCE" : "PAUSED";
+    } else if (badge) {
+      badge.remove();
+    }
+    if (link) {
+      link.setAttribute("aria-disabled", String(isDisabled));
+      if (!link.dataset.originalLabel) {
+        link.dataset.originalLabel = link.textContent || "";
+      }
+      link.textContent = isDisabled
+        ? (maintenanceActive ? "Temporarily unavailable" : "Game paused")
+        : link.dataset.originalLabel;
+      if (isDisabled) {
+        link.dataset.disabledGame = "true";
+      } else {
+        delete link.dataset.disabledGame;
+      }
+    }
+  });
+}
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest?.("a[data-disabled-game='true'], a[aria-disabled='true']");
+  if (!link) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const statusEl = document.querySelector("#game-search-status");
+  if (statusEl) {
+    statusEl.textContent = "This game is currently unavailable while maintenance or a game pause is active.";
+  }
+}, true);
+
+async function loadLobbyConfig() {
+  try {
+    const response = await fetch("/api/lobby-config", { cache: "no-store" });
+    if (!response.ok) return;
+    const config = await response.json();
+    renderLobbyConfig(config);
+  } catch {
+    // Keep existing lobby state if offline or request interrupted
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", loadLobbyConfig, { once: true });
+} else {
+  loadLobbyConfig();
+}
+
+function initSupportTicketForm() {
+  const form = document.querySelector("#lobby-support-form");
+  if (!form || form.dataset.wired === "true") return;
+  form.dataset.wired = "true";
+
+  const statusEl = document.querySelector("#ticket-status");
+  const submitBtn = form.querySelector("button[type='submit']");
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const emailInput = form.querySelector("[name='email']");
+    const subjectInput = form.querySelector("[name='subject']");
+    const messageInput = form.querySelector("[name='message']");
+
+    const payload = {
+      email: typeof emailInput?.value === "string" ? emailInput.value.trim() : "",
+      subject: typeof subjectInput?.value === "string" ? subjectInput.value.trim() : "",
+      message: typeof messageInput?.value === "string" ? messageInput.value.trim() : "",
+    };
+
+    if (!payload.subject || !payload.message) {
+      if (statusEl) statusEl.textContent = "Please enter both a subject and a message.";
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (statusEl) statusEl.textContent = "Submitting ticket...";
+
+    try {
+      const response = await fetch("/api/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (statusEl) {
+          statusEl.textContent = typeof data.error === "string" ? data.error : "Could not submit ticket.";
+        }
+        return;
+      }
+      form.reset();
+      if (statusEl) {
+        statusEl.textContent = data.ticket?.id
+          ? `Ticket ${data.ticket.id} submitted (status: ${data.ticket.status || "pending"}).${data.ticket.response ? " Reply: " + data.ticket.response : ""}`
+          : "Ticket submitted.";
+      }
+    } catch {
+      if (statusEl) statusEl.textContent = "Network error while submitting ticket.";
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initSupportTicketForm, { once: true });
+} else {
+  initSupportTicketForm();
+}
+
+
+let activeLang = window.BajaI18n?.getStoredLang() ?? "en";
+
+function applyLobbyLanguage(nextLang) {
+  activeLang = window.BajaI18n?.setStoredLang(nextLang) ?? (nextLang === "es" ? "es" : "en");
+  window.BajaI18n?.applyDomTranslations(document, activeLang);
+  const soundBtn = document.querySelector("#sound-toggle");
+  if (soundBtn && window.BajaI18n) {
+    soundBtn.textContent = window.BajaI18n.t(soundEnabled ? "soundOn" : "soundOff", activeLang);
+  }
+}
+
+applyLobbyLanguage(activeLang);
+
+document.querySelector("#lang-toggle")?.addEventListener("click", () => {
+  applyLobbyLanguage(activeLang === "en" ? "es" : "en");
+});
+
+
+function appendLobbyFeedEvent(ev) {
+  if (!ev || typeof ev.text !== "string" || !ev.text.trim()) return;
+  const section = document.querySelector("#lobby-event-feed");
+  const list = document.querySelector("#lobby-event-list");
+  if (!section || !list) return;
+
+  const item = document.createElement("li");
+  item.className = "lobby-feed-item";
+  if (ev.severity) item.dataset.severity = ev.severity;
+
+  const badge = document.createElement("span");
+  badge.className = "lobby-feed-type";
+  badge.textContent = String(ev.type || "update").toUpperCase();
+
+  const text = document.createElement("span");
+  text.textContent = ev.text.trim();
+
+  item.append(badge, text);
+  list.prepend(item);
+  while (list.children.length > 8) {
+    list.lastElementChild?.remove();
+  }
+  section.hidden = false;
+}
+
+socket.on("lobby_event", appendLobbyFeedEvent);
+socket.on("connect", () => {
+  void loadLobbyConfig();
+});

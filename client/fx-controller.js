@@ -1,12 +1,7 @@
 (() => {
   const TAU = Math.PI * 2;
 
-  function create({
-    getEffectScale,
-    isSoundEnabled,
-    getAudioGraph,
-    isReducedMotion,
-  }) {
+  function create({ getEffectScale, isSoundEnabled, getAudioGraph, isReducedMotion }) {
     const canvas = document.createElement("canvas");
     canvas.id = "takeover-fx";
     canvas.className = "takeover-fx";
@@ -38,10 +33,7 @@
 
     function resize() {
       detailScale = Math.max(0.2, Math.min(1, getEffectScale()));
-      dpr = Math.min(
-        window.devicePixelRatio || 1,
-        detailScale < 0.5 ? 1 : 1.75,
-      );
+      dpr = Math.min(window.devicePixelRatio || 1, detailScale < 0.5 ? 1 : 1.75);
       width = Math.max(1, window.innerWidth);
       height = Math.max(1, window.innerHeight);
       canvas.width = Math.floor(width * dpr);
@@ -55,10 +47,7 @@
       if (!isSoundEnabled()) return null;
       const graph = getAudioGraph();
       if (!graph?.context || !graph.destination) return null;
-      if (
-        audioBus?.context !== graph.context ||
-        audioBus?.destination !== graph.destination
-      ) {
+      if (audioBus?.context !== graph.context || audioBus?.destination !== graph.destination) {
         const bus = graph.context.createGain();
         analyser = graph.context.createAnalyser();
         analyser.fftSize = 64;
@@ -66,11 +55,7 @@
         spectrum = new Uint8Array(analyser.frequencyBinCount);
         bus.connect(analyser);
         analyser.connect(graph.destination);
-        audioBus = {
-          context: graph.context,
-          destination: graph.destination,
-          bus,
-        };
+        audioBus = { context: graph.context, destination: graph.destination, bus };
       }
       return audioBus;
     }
@@ -91,11 +76,7 @@
       oscillator.connect(gain);
       gain.connect(bus);
       activeVoices += 1;
-      oscillator.onended = () => {
-        activeVoices -= 1;
-        oscillator.disconnect();
-        gain.disconnect();
-      };
+      oscillator.onended = () => { activeVoices -= 1; oscillator.disconnect(); gain.disconnect(); };
       oscillator.start(now);
       oscillator.stop(now + 0.7);
     }
@@ -106,11 +87,7 @@
       const { context: audioContext, bus } = graph;
       const now = audioContext.currentTime;
       const length = Math.ceil(audioContext.sampleRate * 0.55);
-      const buffer = audioContext.createBuffer(
-        1,
-        length,
-        audioContext.sampleRate,
-      );
+      const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
       const samples = buffer.getChannelData(0);
       for (let index = 0; index < length; index += 1) {
         samples[index] = (random() * 2 - 1) * (1 - index / length);
@@ -154,9 +131,7 @@
     }
 
     function addParticle(particle) {
-      const cap = Math.round(
-        320 + 420 * Math.max(0.2, Math.min(1, getEffectScale())),
-      );
+      const cap = Math.round(320 + 420 * Math.max(0.2, Math.min(1, getEffectScale())));
       if (particles.length < cap) particles.push(particle);
     }
 
@@ -170,8 +145,7 @@
         const velocity = (70 + random() * 310) * power;
         addParticle({
           kind: "spark",
-          x,
-          y,
+          x, y,
           vx: Math.cos(angle) * velocity,
           vy: Math.sin(angle) * velocity,
           gravity: 190,
@@ -183,17 +157,7 @@
           trail: [],
         });
       }
-      addParticle({
-        kind: "ring",
-        x,
-        y,
-        life: 0.65,
-        maxLife: 0.65,
-        size: 10,
-        color: "#fff1a8",
-        radius: 5,
-        growth: 460,
-      });
+      addParticle({ kind: "ring", x, y, life: 0.65, maxLife: 0.65, size: 10, color: "#fff1a8", radius: 5, growth: 460 });
     }
 
     function comet(fromLeft = true, meteor = false) {
@@ -202,8 +166,7 @@
       const velocity = meteor ? 720 : 560;
       addParticle({
         kind: meteor ? "meteor" : "comet",
-        x,
-        y,
+        x, y,
         vx: (fromLeft ? 1 : -1) * velocity * (0.75 + random() * 0.25),
         vy: velocity * (0.42 + random() * 0.28),
         gravity: meteor ? 95 : 20,
@@ -219,13 +182,8 @@
     }
 
     function firework() {
-      burst(
-        width * (0.12 + random() * 0.76),
-        height * (0.15 + random() * 0.45),
-        Math.round(42 + random() * 28),
-        colors(),
-        0.8 + random() * 0.35,
-      );
+      burst(width * (0.12 + random() * 0.76), height * (0.15 + random() * 0.45),
+        Math.round(42 + random() * 28), colors(), 0.8 + random() * 0.35);
       playExplosion(0.72);
     }
 
@@ -233,25 +191,13 @@
       events.push({ time, callback, fired: false });
     }
 
-    function triggerTakeover({
-      preset = "win",
-      intensity = 1,
-      durationMs,
-      seed: requestedSeed,
-    } = {}) {
-      const scale =
-        Math.max(0, Math.min(1, getEffectScale())) *
-        Math.max(0.2, Math.min(1.5, intensity));
+    function triggerTakeover({ preset = "win", intensity = 1, durationMs, seed: requestedSeed } = {}) {
+      const scale = Math.max(0, Math.min(1, getEffectScale())) * Math.max(0.2, Math.min(1.5, intensity));
       if (scale <= 0 || isReducedMotion()) return false;
       stop();
-      seed = Number.isFinite(requestedSeed)
-        ? requestedSeed >>> 0
-        : (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
+      seed = Number.isFinite(requestedSeed) ? requestedSeed >>> 0 : (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
       resize();
-      duration = Math.max(
-        1200,
-        Math.min(2800, durationMs ?? (preset === "bonus" ? 2300 : 1800)),
-      );
+      duration = Math.max(1800, Math.min(6000, durationMs ?? (preset === "bonus" ? 4800 : 3200)));
       startedAt = performance.now();
       lastFrame = startedAt;
       active = true;
@@ -268,24 +214,17 @@
         schedule(2400, () => firework());
         schedule(3000, () => {
           firework();
-          burst(
-            width / 2,
-            height * 0.68,
-            110,
-            ["#ffef9b", "#ffffff", "#ff5fbc"],
-            1.25,
-          );
+          burst(width / 2, height * 0.68, 110, ["#ffef9b", "#ffffff", "#ff5fbc"], 1.25);
           playExplosion(1);
         });
       } else {
         schedule(80, () => comet(random() > 0.5));
         schedule(650, () => firework());
         schedule(1350, () => firework());
-        if (preset === "jackpot")
-          schedule(2000, () => {
-            firework();
-            burst(width / 2, height * 0.4, 130, colors(), 1.35);
-          });
+        if (preset === "jackpot") schedule(2000, () => {
+          firework();
+          burst(width / 2, height * 0.4, 130, colors(), 1.35);
+        });
       }
       frameId = requestAnimationFrame(frame);
       return true;
@@ -329,36 +268,20 @@
         }
         if (particle.kind !== "ring") {
           particle.vx *= Math.pow(particle.drag ?? 1, dt * 60);
-          particle.vy =
-            particle.vy * Math.pow(particle.drag ?? 1, dt * 60) +
-            (particle.gravity || 0) * dt;
+          particle.vy = particle.vy * Math.pow(particle.drag ?? 1, dt * 60) + (particle.gravity || 0) * dt;
           particle.trail.push({ x: particle.x, y: particle.y });
-          if (particle.trail.length > (particle.kind === "meteor" ? 18 : 9))
-            particle.trail.shift();
+          if (particle.trail.length > (particle.kind === "meteor" ? 18 : 9)) particle.trail.shift();
           particle.x += particle.vx * dt;
           particle.y += particle.vy * dt;
-          if (
-            particle.kind === "meteor" &&
-            !particle.impact &&
-            particle.y > height * 0.82
-          ) {
+          if (particle.kind === "meteor" && !particle.impact && particle.y > height * 0.82) {
             particle.impact = 1;
-            burst(
-              particle.x,
-              height * 0.84,
-              32,
-              ["#ffb34f", "#ff5f39", "#fff0ac"],
-              1,
-            );
+            burst(particle.x, height * 0.84, 32, ["#ffb34f", "#ff5f39", "#fff0ac"], 1);
             playExplosion(0.85);
           }
         } else {
           particle.radius += particle.growth * dt;
         }
-        const alpha = Math.min(
-          1,
-          particle.life / Math.min(particle.maxLife, 0.45),
-        );
+        const alpha = Math.min(1, particle.life / Math.min(particle.maxLife, 0.45));
         context.globalAlpha = alpha;
         if (particle.kind === "ring") {
           context.strokeStyle = particle.color;
@@ -369,30 +292,21 @@
         } else {
           if (particle.trail.length > 1) {
             context.strokeStyle = particle.color;
-            context.lineWidth = Math.max(
-              1,
-              particle.size * (particle.kind === "meteor" ? 2.1 : 1.1),
-            );
+            context.lineWidth = Math.max(1, particle.size * (particle.kind === "meteor" ? 2.1 : 1.1));
             context.globalAlpha = alpha * 0.7;
             context.beginPath();
             context.moveTo(particle.trail[0].x, particle.trail[0].y);
-            for (const point of particle.trail)
-              context.lineTo(point.x, point.y);
+            for (const point of particle.trail) context.lineTo(point.x, point.y);
             context.stroke();
           }
           context.globalAlpha = alpha;
           context.fillStyle = particle.color;
           context.shadowColor = particle.color;
-          context.shadowBlur =
-            detailScale < 0.5 ? 0 : particle.size * (5 + energy * 10);
+          context.shadowBlur = detailScale < 0.5
+            ? 0
+            : particle.size * (5 + energy * 10);
           context.beginPath();
-          context.arc(
-            particle.x,
-            particle.y,
-            particle.size * (1 + energy * 0.45),
-            0,
-            TAU,
-          );
+          context.arc(particle.x, particle.y, particle.size * (1 + energy * 0.45), 0, TAU);
           context.fill();
           context.shadowBlur = 0;
         }
@@ -418,18 +332,12 @@
     }
 
     window.addEventListener("resize", resize, { passive: true });
-    window.addEventListener(
-      "pointerdown",
-      () => {
-        if (active) stop();
-      },
-      { passive: true },
-    );
     window.addEventListener("keydown", (event) => {
       if (event.key === "Escape") stop();
-      else if (!event.ctrlKey && !event.metaKey && !event.altKey && active)
-        stop();
     });
+    window.addEventListener("pointermove", () => {
+      if (active) stop();
+    }, { passive: true });
     resize();
 
     return {

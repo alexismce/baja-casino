@@ -1,5 +1,4 @@
-import React, { useEffect, useId, useState } from "react";
-import "./slots-layout.css";
+import React, { useEffect, useState } from "react";
 
 export type HandPhase = "betting" | "player-turn" | "dealer-turn" | "settled";
 
@@ -11,11 +10,11 @@ export interface TablePulseItem {
   highlighted?: boolean;
 }
 
-export interface PlayerHandSummary {
+export interface SplitHandSummary {
   total: number;
   bet: number;
   status: "playing" | "stood" | "bust" | "finished";
-  outcome?: "win" | "lose" | "push" | "bust" | "blackjack" | null;
+  outcome?: string | null;
 }
 
 export interface BlackjackTableProps {
@@ -24,12 +23,12 @@ export interface BlackjackTableProps {
   maxBet?: number;
   phase: HandPhase;
   playerTotal: number;
-  hands?: PlayerHandSummary[];
-  activeHandIndex?: number;
   dealerTotal: number | null;
-  statusMessage?: string;
+  hands?: SplitHandSummary[];
+  activeHandIndex?: number;
   canDouble: boolean;
   canSplit: boolean;
+  statusMessage?: string;
   pulses: TablePulseItem[];
   onDeal: () => void;
   onHit: () => void;
@@ -42,7 +41,7 @@ export interface BlackjackTableProps {
   children: React.ReactNode;
 }
 
-const QUICK_CHIPS = [5, 10, 25, 50, 100];
+const QUICK_BETS = [5, 10, 25, 50, 100] as const;
 
 export const BlackjackTable: React.FC<BlackjackTableProps> = ({
   balance,
@@ -50,12 +49,12 @@ export const BlackjackTable: React.FC<BlackjackTableProps> = ({
   maxBet = 100,
   phase,
   playerTotal,
-  hands = [],
-  activeHandIndex = 0,
   dealerTotal,
-  statusMessage,
+  hands,
+  activeHandIndex = 0,
   canDouble,
   canSplit,
+  statusMessage,
   pulses,
   onDeal,
   onHit,
@@ -68,19 +67,16 @@ export const BlackjackTable: React.FC<BlackjackTableProps> = ({
   children,
 }) => {
   const [muted, setMuted] = useState(false);
-  const wagerInputId = useId();
 
-  const isPlayerTurn = phase === "player-turn";
-  const isBusy = isPlayerTurn || phase === "dealer-turn";
-  const effectiveMaxBet = Math.max(1, Math.min(maxBet, Math.floor(balance)));
-  const totalActiveWager =
-    hands.length > 0
-      ? hands.reduce((sum, hand) => sum + hand.bet, 0)
-      : bet;
+  const isBusy = phase === "player-turn" || phase === "dealer-turn";
+  const effectiveMaxBet = Math.max(1, Math.min(maxBet, balance));
+  const clampedBet = Math.min(Math.max(1, Math.floor(bet)), effectiveMaxBet);
+  const canAffordDeal = !isBusy && balance >= 1 && clampedBet <= balance;
+  const canAffordExtraStake = balance >= clampedBet;
 
-  const clampBet = (raw: number) => {
-    if (!Number.isFinite(raw)) return 1;
-    return Math.min(effectiveMaxBet, Math.max(1, Math.round(raw)));
+  const setSafeBet = (next: number) => {
+    const normalized = Math.min(Math.max(1, Math.floor(next)), effectiveMaxBet);
+    onChangeBet(normalized);
   };
 
   const handleToggleAudio = () => {
@@ -91,47 +87,52 @@ export const BlackjackTable: React.FC<BlackjackTableProps> = ({
     });
   };
 
+  // Keyboard shortcuts (ignored when typing in inputs/selects)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (
         target &&
-        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
           target.isContentEditable)
       ) {
         return;
       }
 
       const key = event.key.toLowerCase();
-      if (isPlayerTurn) {
+      if (phase === "player-turn") {
         if (key === "h") {
           event.preventDefault();
           onHit();
         } else if (key === "s") {
           event.preventDefault();
           onStand();
-        } else if (key === "d" && canDouble && balance >= bet) {
+        } else if (key === "d" && canDouble && canAffordExtraStake) {
           event.preventDefault();
           onDoubleDown();
-        } else if (key === "p" && canSplit && balance >= bet) {
+        } else if (key === "p" && canSplit && canAffordExtraStake) {
           event.preventDefault();
           onSplit();
         }
-      } else if (!isBusy && key === "enter" && balance >= bet) {
-        event.preventDefault();
-        onDeal();
+      } else if (!isBusy && canAffordDeal && (key === " " || key === "enter")) {
+        if (document.activeElement?.tagName !== "BUTTON") {
+          event.preventDefault();
+          onDeal();
+        }
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
-    isPlayerTurn,
+    phase,
     isBusy,
     canDouble,
     canSplit,
-    balance,
-    bet,
+    canAffordDeal,
+    canAffordExtraStake,
     onHit,
     onStand,
     onDoubleDown,
@@ -139,210 +140,244 @@ export const BlackjackTable: React.FC<BlackjackTableProps> = ({
     onDeal,
   ]);
 
+  const phaseLabel: Record<HandPhase, string> = {
+    betting: "Place Wager",
+    "player-turn": "Your Turn",
+    "dealer-turn": "Dealer Drawing",
+    settled: "Round Complete",
+  };
+
   return (
     <main
-      className="slots-shell bj-shell"
-      aria-label="Blackjack virtual-credit table"
+      className="mx-auto flex w-full max-w-5xl flex-col gap-3 rounded-2xl border border-[#34443E] bg-[#0C1211] p-3 text-[#F4F1E8] shadow-2xl sm:gap-4 sm:p-5"
+      aria-label="Blackjack table interface"
     >
       {/* Top Status & Totals Bar */}
-      <header className="reel-bar bj-header">
-        <div className="bj-header__meta">
-          <span className="bj-phase-badge">
-            Blackjack · {phase.replace("-", " ")}
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#34443E] bg-[#151F1D] px-4 py-3">
+        <div className="flex flex-col">
+          <span className="text-xs font-medium uppercase tracking-wider text-[#D8B66D]">
+            Blackjack · {phaseLabel[phase]}
           </span>
-          <div className="bj-balance tabular-figures">
-            Balance: <strong>{Math.floor(balance).toLocaleString()}</strong>{" "}
-            <span className="bj-unit">credits</span>
+          <div className="text-lg font-semibold tabular-nums sm:text-xl">
+            {balance.toLocaleString()}{" "}
+            <span className="text-xs font-normal text-[#B7C5BD]">credits</span>
           </div>
         </div>
 
-        <div className="bj-scores tabular-figures" aria-label="Current hand totals">
-          {hands.length > 1 ? (
-            hands.map((hand, idx) => (
-              <span
-                key={idx}
-                className={`bj-score-pill ${
-                  idx === activeHandIndex && isPlayerTurn
-                    ? "bj-score-pill--active"
-                    : ""
-                }`}
-              >
-                Hand {idx + 1}: <strong>{hand.total}</strong>
-                {hand.outcome ? ` (${hand.outcome})` : ""}
-              </span>
-            ))
+        {/* Multi-hand / Single-hand Totals */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 tabular-nums">
+          {hands && hands.length > 1 ? (
+            hands.map((hand, idx) => {
+              const isActive = phase === "player-turn" && idx === activeHandIndex;
+              return (
+                <div
+                  key={idx}
+                  className={`rounded-lg border px-2.5 py-1 text-xs sm:text-sm ${
+                    isActive
+                      ? "border-[#D8B66D] bg-[#1B2926] text-[#F4F1E8]"
+                      : "border-[#34443E] bg-[#0C1211]/60 text-[#B7C5BD]"
+                  }`}
+                >
+                  Hand {idx + 1}: <strong>{hand.total}</strong>
+                </div>
+              );
+            })
           ) : (
-            <span className="bj-score-pill">
-              Player: <strong>{playerTotal}</strong>
-            </span>
+            <div className="rounded-lg border border-[#34443E] bg-[#1B2926] px-3 py-1.5 text-sm">
+              <span className="text-[#B7C5BD]">Player: </span>
+              <strong className="text-[#F4F1E8]">{playerTotal}</strong>
+            </div>
           )}
 
-          <span className="bj-score-pill">
-            Dealer:{" "}
-            <strong>{dealerTotal !== null ? dealerTotal : "Hidden"}</strong>
-          </span>
+          <div className="rounded-lg border border-[#34443E] bg-[#1B2926] px-3 py-1.5 text-sm">
+            <span className="text-[#B7C5BD]">Dealer: </span>
+            <strong className="text-[#F4F1E8]">
+              {dealerTotal !== null ? dealerTotal : "—"}
+            </strong>
+          </div>
         </div>
       </header>
 
-      {/* Main Felt Stage + Compact Pulse Strip */}
-      <section className="bj-stage-wrap">
-        <div className="reel-stage bj-felt-stage">{children}</div>
+      {/* Main Felt Stage + Live Status Banner */}
+      <section className="flex flex-col gap-3">
+        <div className="relative min-h-[240px] overflow-hidden rounded-2xl border border-[#34443E] bg-gradient-to-b from-[#17352C] to-[#10261F] p-3 shadow-inner sm:min-h-[300px] sm:p-5">
+          {children}
+        </div>
 
-        {statusMessage && (
-          <p className="bj-status-banner" role="status" aria-live="polite">
-            {statusMessage}
-          </p>
-        )}
+        {/* Accessible Live Announcement Region */}
+        <div
+          role="status"
+          aria-live="polite"
+          className="min-h-[2.25rem] rounded-xl border border-[#34443E] bg-[#151F1D] px-3.5 py-2 text-center text-sm text-[#F4F1E8]"
+        >
+          {statusMessage ||
+            (phase === "player-turn"
+              ? "Choose Hit (H), Stand (S), Double (D), or Split (P)."
+              : "Select your virtual-credit wager (1–100) and deal.")}
+        </div>
 
+        {/* Adaptive Pulse Strip (1 col mobile -> 2 col tablet -> 4 col desktop) */}
         {pulses.length > 0 && (
-          <div className="pulse-grid" aria-label="Table activity pulses">
+          <div
+            className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+            aria-label="Table activity metrics"
+          >
             {pulses.map((item) => (
               <article
                 key={item.id}
-                className={`pulse-card ${
-                  item.highlighted ? "pulse-card--active" : ""
+                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 transition-colors duration-200 ${
+                  item.highlighted
+                    ? "border-[#D8B66D] bg-[#1B2926]"
+                    : "border-[#34443E] bg-[#151F1D]"
                 }`}
               >
                 <div>
-                  <div className="bj-pulse-label">{item.label}</div>
-                  <div className="bj-pulse-metric tabular-figures">
+                  <div className="text-xs text-[#B7C5BD]">{item.label}</div>
+                  <div className="font-semibold tabular-nums text-[#F4F1E8]">
                     {item.metric}
                   </div>
                 </div>
-                <span className="bj-pulse-tag">{item.tag}</span>
+                <span className="rounded-md bg-[#0C1211]/70 px-2 py-0.5 text-xs text-[#B7C5BD]">
+                  {item.tag}
+                </span>
               </article>
             ))}
           </div>
         )}
       </section>
 
-      {/* Adaptive Action Dock */}
-      <section className="action-dock bj-dock" aria-label="Blackjack actions">
-        {isPlayerTurn ? (
-          <div className="bj-turn-controls">
+      {/* Responsive Action Dock (44px+ Touch Targets) */}
+      <section
+        className="flex flex-col gap-3 rounded-2xl border border-[#34443E] bg-[#151F1D] p-3 sm:p-4"
+        aria-label="Blackjack controls"
+      >
+        {phase === "player-turn" ? (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <button
               type="button"
               onClick={onHit}
-              className="bj-btn bj-btn--primary focus-ring"
-              aria-keyshortcuts="h"
+              className="min-h-[46px] rounded-xl bg-[#D8B66D] px-4 py-2.5 text-sm font-bold text-[#0C1211] transition-colors duration-200 hover:bg-[#F3D996] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B66D]"
             >
-              Hit <kbd className="bj-kbd">H</kbd>
+              HIT <span className="hidden text-xs font-normal opacity-75 sm:inline">(H)</span>
             </button>
+
             <button
               type="button"
               onClick={onStand}
-              className="bj-btn bj-btn--secondary focus-ring"
-              aria-keyshortcuts="s"
+              className="min-h-[46px] rounded-xl border border-[#D8B66D] bg-[#1B2926] px-4 py-2.5 text-sm font-bold text-[#F4F1E8] transition-colors duration-200 hover:bg-[#243632] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B66D]"
             >
-              Stand <kbd className="bj-kbd">S</kbd>
+              STAND <span className="hidden text-xs font-normal opacity-75 sm:inline">(S)</span>
             </button>
+
             <button
               type="button"
-              disabled={!canDouble || balance < bet}
+              disabled={!canDouble || !canAffordExtraStake}
               onClick={onDoubleDown}
-              className="bj-btn bj-btn--secondary focus-ring"
-              aria-keyshortcuts="d"
+              className="min-h-[46px] rounded-xl border border-[#34443E] bg-[#1B2926] px-4 py-2.5 text-sm font-semibold text-[#F4F1E8] transition-colors duration-200 hover:border-[#D8B66D] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B66D]"
             >
-              Double <kbd className="bj-kbd">D</kbd>
+              DOUBLE <span className="hidden text-xs font-normal opacity-75 sm:inline">(D)</span>
             </button>
+
             <button
               type="button"
-              disabled={!canSplit || balance < bet}
+              disabled={!canSplit || !canAffordExtraStake}
               onClick={onSplit}
-              className="bj-btn bj-btn--secondary focus-ring"
-              aria-keyshortcuts="p"
+              className="min-h-[46px] rounded-xl border border-[#34443E] bg-[#1B2926] px-4 py-2.5 text-sm font-semibold text-[#F4F1E8] transition-colors duration-200 hover:border-[#D8B66D] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B66D]"
             >
-              Split <kbd className="bj-kbd">P</kbd>
+              SPLIT <span className="hidden text-xs font-normal opacity-75 sm:inline">(P)</span>
             </button>
           </div>
         ) : (
-          <div className="bj-bet-controls">
-            <div className="bj-wager-group">
-              <div className="bj-stepper" role="group" aria-label="Adjust wager">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            {/* Stepper + Quick-Bet Presets */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center rounded-xl border border-[#34443E] bg-[#0C1211] p-1">
                 <button
                   type="button"
-                  disabled={isBusy || bet <= 1}
-                  onClick={() => onChangeBet(clampBet(bet - 1))}
-                  className="bj-btn bj-btn--icon focus-ring"
+                  disabled={isBusy || clampedBet <= 1}
+                  onClick={() => setSafeBet(clampedBet - 1)}
+                  className="min-h-[40px] min-w-[40px] rounded-lg bg-[#1B2926] text-base font-bold text-[#F4F1E8] transition-colors hover:bg-[#263834] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B66D]"
                   aria-label="Decrease wager by 1 credit"
                 >
                   −
                 </button>
 
-                <label htmlFor={wagerInputId} className="sr-only">
+                <label className="sr-only" htmlFor="blackjack-wager-input">
                   Wager in virtual credits
                 </label>
                 <input
-                  id={wagerInputId}
+                  id="blackjack-wager-input"
                   type="number"
                   inputMode="numeric"
                   min={1}
                   max={effectiveMaxBet}
-                  step={1}
                   disabled={isBusy}
-                  value={bet}
-                  onChange={(e) => onChangeBet(clampBet(Number(e.target.value)))}
-                  className="bj-wager-input tabular-figures focus-ring"
+                  value={clampedBet}
+                  onChange={(e) => setSafeBet(Number(e.target.value) || 1)}
+                  className="w-20 bg-transparent text-center text-sm font-semibold tabular-nums text-[#F4F1E8] focus:outline-none"
                 />
 
                 <button
                   type="button"
-                  disabled={isBusy || bet >= effectiveMaxBet}
-                  onClick={() => onChangeBet(clampBet(bet + 1))}
-                  className="bj-btn bj-btn--icon focus-ring"
+                  disabled={isBusy || clampedBet >= effectiveMaxBet}
+                  onClick={() => setSafeBet(clampedBet + 1)}
+                  className="min-h-[40px] min-w-[40px] rounded-lg bg-[#1B2926] text-base font-bold text-[#F4F1E8] transition-colors hover:bg-[#263834] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B66D]"
                   aria-label="Increase wager by 1 credit"
                 >
                   +
                 </button>
               </div>
 
-              <div className="bj-chips" role="group" aria-label="Quick bet presets">
-                {QUICK_CHIPS.filter((chip) => chip <= maxBet).map((chip) => (
+              {/* Quick-select chips */}
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick wager presets">
+                {QUICK_BETS.map((preset) => (
                   <button
-                    key={chip}
+                    key={preset}
                     type="button"
-                    disabled={isBusy || balance < chip}
-                    onClick={() => onChangeBet(clampBet(chip))}
-                    className={`bj-chip focus-ring ${
-                      bet === chip ? "bj-chip--selected" : ""
+                    disabled={isBusy || balance < preset || preset > maxBet}
+                    onClick={() => setSafeBet(preset)}
+                    className={`min-h-[40px] rounded-lg border px-2.5 text-xs font-semibold tabular-nums transition-colors disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B66D] ${
+                      clampedBet === preset
+                        ? "border-[#D8B66D] bg-[#D8B66D]/20 text-[#F3D996]"
+                        : "border-[#34443E] bg-[#1B2926] text-[#B7C5BD] hover:border-[#D8B66D]"
                     }`}
                   >
-                    {chip}
+                    {preset}
                   </button>
                 ))}
                 <button
                   type="button"
                   disabled={isBusy || balance < 1}
                   onClick={onMaxBet}
-                  className="bj-chip bj-chip--max focus-ring"
+                  className="min-h-[40px] rounded-lg border border-[#34443E] bg-[#1B2926] px-3 text-xs font-bold text-[#D8B66D] transition-colors hover:border-[#D8B66D] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B66D]"
                 >
-                  Max
+                  MAX
                 </button>
               </div>
             </div>
 
+            {/* Primary Deal Action */}
             <button
               type="button"
-              disabled={isBusy || balance < bet || bet < 1}
+              disabled={!canAffordDeal}
               onClick={onDeal}
-              className="bj-btn bj-btn--primary bj-btn--deal focus-ring"
+              className="min-h-[48px] w-full rounded-xl bg-[#D8B66D] px-6 py-3 text-sm font-bold tracking-wide text-[#0C1211] transition-colors duration-200 hover:bg-[#F3D996] disabled:cursor-not-allowed disabled:opacity-40 lg:w-auto lg:min-w-[180px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B66D]"
             >
-              {phase === "dealer-turn" ? "Dealer Turn…" : "Deal Hand"}
+              {phase === "dealer-turn"
+                ? "DEALER DRAWING..."
+                : `DEAL HAND (${clampedBet} CR)`}
             </button>
           </div>
         )}
       </section>
 
-      {/* Footer with Virtual-Credit Notice & Audio Toggle */}
-      <footer className="audio-footer bj-footer">
-        <span className="bj-disclaimer">
-          Active Wager: <strong>{totalActiveWager}</strong> credits · Virtual
-          credits only (no cash value)
-        </span>
+      {/* Footer: Virtual Credit Disclaimer & Audio Toggle */}
+      <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#B7C5BD]">
+        <span>Virtual credits only · No cash value · Dealer stands on all 17s</span>
         <button
           type="button"
           onClick={handleToggleAudio}
-          className="bj-btn bj-btn--secondary bj-btn--sm focus-ring"
+          className="min-h-[38px] rounded-lg border border-[#34443E] bg-[#151F1D] px-3 py-1.5 text-[#F4F1E8] transition-colors hover:border-[#D8B66D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8B66D]"
           aria-pressed={muted}
         >
           {muted ? "Unmute Audio" : "Mute Audio"}

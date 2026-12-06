@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080e0c" />
+    <meta name="description" content="Sign in or create a Lucky Lounge virtual-credit account to sync your demo balance, daily grants, and achievements across every table." />
+    <title>Lucky Lounge — Account &amp; Sign In</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/lounge-theme.css" />
+    <link rel="stylesheet" href="/shared-nav.css" />
+    <link rel="stylesheet" href="/login.css" />
+    <script src="/lounge-shell.js" defer></script>
+    <script src="/login.js" defer></script>
+  </head>
+  <body class="ll-theme">
+    <header class="route-topbar">
+      <a class="route-brand" href="/">
+        <span class="route-brand-mark" aria-hidden="true">L</span>
+        <span>Lucky Lounge</span>
+      </a>
+      <nav class="lounge-route-nav" aria-label="Primary sections">
+        <a class="lounge-route-link" href="/">Lounge</a>
+        <a class="lounge-route-link" href="/slots-club">Slots Club</a>
+        <a class="lounge-route-link" href="/table-room">Table Room</a>
+        <a class="lounge-route-link" href="/wallet" data-nav-wallet>Wallet</a>
+        <a class="lounge-route-link" href="/login" data-nav-account aria-current="page">Account</a>
+        <a class="lounge-route-link" href="/architecture">Architecture</a>
+      </nav>
+      <div class="route-action-zone">
+        <div class="currency-switch" role="group" aria-label="Bankroll display currency">
+          <button type="button" class="currency-btn" data-global-currency="credits" aria-pressed="false">Credits</button>
+          <button type="button" class="currency-btn active" data-global-currency="USD" aria-pressed="true">USD</button>
+          <button type="button" class="currency-btn" data-global-currency="MXN" aria-pressed="false">MXN</button>
+        </div>
+        <div class="route-balance-readout" aria-live="polite">
+          <span>BANKROLL</span>
+          <strong id="nav-balance" data-global-balance>Loading…</strong>
+        </div>
+        <a class="route-balance-action" href="/wallet">+ Wallet</a>
+      </div>
+    </header>
+
+    <main class="login-shell">
+      <section id="auth-view" class="auth-layout" aria-labelledby="login-heading">
+        <aside class="auth-showcase">
+          <p class="eyebrow">VIRTUAL-CREDIT PLAYER ACCOUNT</p>
+          <h1 id="login-heading">Keep your bankroll across every room.</h1>
+          <p class="lead">
+            Sign in once to synchronize your virtual credits, achievements, and daily rewards across the Lounge, Table Room, and Unified Slots Club.
+          </p>
+          <ul class="benefit-list">
+            <li>
+              <strong>Cross-room bankroll sync</strong>
+              <span>Guest credits transfer automatically when you create a new account.</span>
+            </li>
+            <li>
+              <strong>Daily 100-credit UTC grant</strong>
+              <span>Claim once per UTC day with zero streaks or rollover rules.</span>
+            </li>
+            <li>
+              <strong>Cashier Wallet refills &amp; payouts</strong>
+              <span>Top up with +5% to +15% bonus chips and withdraw to saved cards or bank accounts.</span>
+            </li>
+          </ul>
+        </aside>
+
+        <section class="auth-card" aria-label="Sign in or create an account">
+          <div class="auth-tabs" role="tablist" aria-label="Account mode">
+            <button id="tab-login" class="auth-tab active" type="button" role="tab" aria-selected="true">Sign in</button>
+            <button id="tab-register" class="auth-tab" type="button" role="tab" aria-selected="false">Create account</button>
+          </div>
+
+          <h2 id="form-heading">Welcome back</h2>
+          <p id="form-subtitle" class="muted">Enter your email and password to resume your saved session.</p>
+
+          <form id="login-form" novalidate>
+            <label class="field">
+              <span>Email</span>
+              <input id="login-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required />
+            </label>
+
+            <label id="field-display-name" class="field" hidden>
+              <span>Display name</span>
+              <input id="login-display-name" name="displayName" type="text" minlength="3" maxlength="20" autocomplete="nickname" placeholder="3–20 letters or numbers" disabled />
+            </label>
+
+            <label class="field">
+              <span>Password</span>
+              <div class="password-wrap">
+                <input id="login-password" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="Enter your password" required />
+                <button id="toggle-password" class="password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+              <small id="password-hint" class="field-hint" hidden>Use at least 12 characters for new accounts.</small>
+            </label>
+
+            <label id="field-leaderboard" class="checkbox-row" hidden>
+              <input id="login-leaderboard" name="leaderboardOptIn" type="checkbox" disabled />
+              <span>Show my display name and best balance on the public leaderboard</span>
+            </label>
+
+            <p id="auth-feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+
+            <button id="auth-submit-btn" class="primary-btn" type="submit">Sign in</button>
+          </form>
+
+          <aside class="demo-box" aria-label="Demo player credentials">
+            <div>
+              <strong>Quick demo player login (non-admin)</strong>
+              <p><code>player@luckylounge.demo</code> · <code>DemoPlayer!2026</code></p>
+            </div>
+            <button id="fill-demo-btn" class="secondary-btn" type="button">Use demo account</button>
+          </aside>
+
+          <p class="privacy-caption">Local virtual-credit demo only. Emails are never verified or mailed; keep your passcode safe.</p>
+        </section>
+      </section>
+
+      <section id="profile-view" class="profile-layout" hidden aria-labelledby="profile-heading">
+        <div class="profile-header">
+          <div>
+            <p class="eyebrow">SIGNED IN PLAYER SESSION</p>
+            <h1 id="profile-heading">Welcome back</h1>
+            <p id="profile-email" class="muted"></p>
+          </div>
+          <div class="profile-header-actions">
+            <a class="secondary-btn" href="/wallet">Open Wallet</a>
+            <a class="secondary-btn" href="/">Back to Lounge</a>
+            <button id="sign-out-btn" class="danger-btn" type="button">Sign out</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span>Current balance</span>
+            <strong id="stat-balance">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>Best balance</span>
+            <strong id="stat-best">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>Games played</span>
+            <strong id="stat-games">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>Total wins</span>
+            <strong id="stat-wins">0</strong>
+          </div>
+        </div>
+
+        <div class="profile-columns">
+          <section class="panel-card" aria-labelledby="edit-profile-heading">
+            <h2 id="edit-profile-heading">Profile &amp; daily grant</h2>
+            <form id="profile-form">
+              <label class="field">
+                <span>Display name</span>
+                <input id="profile-display-name" name="displayName" type="text" minlength="3" maxlength="20" required />
+              </label>
+              <label class="checkbox-row">
+                <input id="profile-leaderboard" name="leaderboardOptIn" type="checkbox" />
+                <span>Appear on the public top-balance leaderboard</span>
+              </label>
+              <p id="profile-feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+              <div class="inline-actions">
+                <button id="save-profile-btn" class="primary-btn" type="submit">Save profile</button>
+                <button id="claim-daily-btn" class="secondary-btn" type="button">Claim 100 daily credits</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel-card" aria-labelledby="achievements-heading">
+            <h2 id="achievements-heading">Unlocked badges</h2>
+            <ul id="badges-list" class="badges-list"></ul>
+            <div class="room-shortcuts">
+              <a class="room-link-card" href="/wallet">
+                <strong>Cashier Wallet &amp; Payouts</strong>
+                <span>Add refill packs (+up to 15% bonus) or cash out to card or bank →</span>
+              </a>
+              <a class="room-link-card" href="/table-room">
+                <strong>Table Room</strong>
+                <span>Blackjack, Roulette, Craps, Baccarat &amp; Poker →</span>
+              </a>
+              <a class="room-link-card" href="/slots-club">
+                <strong>Unified Slots Club</strong>
+                <span>6 themed cabinets, tap-to-stop reels &amp; USD/MXN display →</span>
+              </a>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

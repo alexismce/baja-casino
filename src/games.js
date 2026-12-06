@@ -1,9 +1,16 @@
 import { getSecureRandomNumber } from "./rng/fairness.js";
-import { spinFortuneReels, spinReels } from "./rng/slots.js";
-
-const ROULETTE_RED_NUMBERS = new Set([
-  1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
-]);
+import {
+  THEMED_SLOT_IDS,
+  spinFortuneReels,
+  spinReels,
+  spinThemedSlotMachine,
+} from "./rng/slots.js";
+import {
+  playBaccarat,
+  playCraps,
+  playRouletteChoice,
+  playThreeCardPoker,
+} from "./table-games.js";
 
 function cardValue(rank) {
   if (rank === "A") return 11;
@@ -28,25 +35,7 @@ function playSlots(randomInt, bet, theme) {
 }
 
 function playRoulette(randomInt, bet, choice) {
-  const number = randomInt(37);
-  const won = number === choice;
-
-  return {
-    payout: won ? bet * 36 : 0,
-    result: {
-      number,
-      color:
-        number === 0
-          ? "green"
-          : ROULETTE_RED_NUMBERS.has(number)
-            ? "red"
-            : "black",
-      choice,
-      message: won
-        ? `Exact hit! Number ${number} pays 35:1.`
-        : `The ball landed on ${number}.`,
-    },
-  };
+  return playRouletteChoice(randomInt, bet, choice);
 }
 
 function playCoinFlip(randomInt, bet, choice) {
@@ -87,8 +76,9 @@ const PLINKO_PAYOUTS = Object.freeze({
 
 function playPlinko(randomInt, bet, choice) {
   const risk = typeof choice === "string" ? choice : choice?.risk;
-  if (!PLINKO_PAYOUTS[risk])
+  if (!PLINKO_PAYOUTS[risk]) {
     throw new RangeError("Choose low, medium, or high risk.");
+  }
   if (!Number.isSafeInteger(bet) || bet < 1 || bet > 100) {
     throw new RangeError("Bet must be a whole number from 1 to 100 credits.");
   }
@@ -137,26 +127,32 @@ function playCrash(randomInt, bet, choice) {
       crashPointBps,
       won,
       payout,
-      net: payout - bet,
+      net: Math.round((payout - bet) * 100) / 100,
       message: won
-        ? `Cashed out at ${(targetBps / 100).toFixed(2)}× before the ${(crashPointBps / 100).toFixed(2)}× crash.`
-        : `The round crashed at ${(crashPointBps / 100).toFixed(2)}× before your ${(targetBps / 100).toFixed(2)}× target.`,
+        ? `Cashed out at ${(targetBps / 100).toFixed(2)}× before the ${(crashPointBps / 100).toFixed(2)}× crash!`
+        : `Crashed at ${(crashPointBps / 100).toFixed(2)}× before your ${(targetBps / 100).toFixed(2)}× target.`,
     },
   };
 }
 
-export function playGame(
-  { game, bet, choice, theme },
-  randomInt = (max) => getSecureRandomNumber(0, max - 1),
-) {
-  const slotTheme = theme ?? (typeof choice === "object" ? choice?.theme : undefined);
+export function playGame({ game, bet, choice, fortune, streak = 0, theme }, randomInt = (max) => getSecureRandomNumber(0, max - 1)) {
+  const resolvedTheme = theme ?? (typeof choice === "object" ? choice?.theme : undefined);
+  if (THEMED_SLOT_IDS.includes(game)) {
+    return spinThemedSlotMachine(game, bet, { fortune: Boolean(fortune), streak }, randomInt);
+  }
   switch (game) {
     case "slots":
-      return playSlots(randomInt, bet, slotTheme);
+      return playSlots(randomInt, bet, resolvedTheme);
     case "fortune-slots":
-      return spinFortuneReels(bet, randomInt, slotTheme);
+      return spinFortuneReels(bet, randomInt, resolvedTheme);
     case "roulette":
       return playRoulette(randomInt, bet, choice);
+    case "baccarat":
+      return playBaccarat(randomInt, bet, choice);
+    case "craps":
+      return playCraps(randomInt, bet, choice);
+    case "threecard":
+      return playThreeCardPoker(randomInt, bet, choice);
     case "coin":
       return playCoinFlip(randomInt, bet, choice);
     case "dice":

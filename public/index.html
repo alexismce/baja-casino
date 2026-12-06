@@ -1,204 +1,109 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="ll-theme">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#101914" />
-    <meta
-      name="description"
-      content="A polished casino-inspired game lounge with responsive tables, tactile animations, and virtual credits only."
-    />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080e0c">
+    <meta name="description" content="A polished casino-inspired game lounge with responsive tables, tactile animations, and virtual credits only.">
     <title>Lucky Lounge — Demo Games</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/loading.css" />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preload" as="image" href="/assets/casino-entrance.jpg">
+    <link rel="preload" as="image" href="/assets/aistudio/baja-casino-bg_0c940577.jpg">
+    <link rel="stylesheet" href="/loading.css">
+    <link rel="stylesheet" href="/lounge-theme.css">
+    <link rel="stylesheet" href="/shared-nav.css">
+    <link rel="stylesheet" href="/styles.css?v=adventure-tables-1">
+    <script src="/lounge-shell.js" defer></script>
     <script src="/socket.io/socket.io.js" defer></script>
     <script src="/soundtracks.js" defer></script>
+    <script src="/lobby-ambience.js" defer></script>
+    <script src="/i18n.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body class="premium-theme auth-loading">
-    <div class="baja-dynamic-bg" aria-hidden="true">
-      <img
-        src="/assets/baja-casino-bg.jpg"
-        alt=""
-        class="baja-dynamic-bg__img"
-        id="baja-dynamic-bg-img"
-      />
-      <div class="baja-dynamic-bg__vignette"></div>
-    </div>
-    <div
-      id="app-loader"
-      class="app-loader"
-      role="status"
-      aria-live="polite"
-      aria-label="Loading Lucky Lounge"
-    >
+    <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Lucky Lounge">
       <div class="app-loader-content">
         <div class="app-loader-mark" aria-hidden="true">L</div>
         <p class="app-loader-kicker">Lucky Lounge</p>
         <h2>Opening the lounge</h2>
-        <p id="app-loader-status" class="app-loader-status">
-          Preparing your virtual-credit session…
-        </p>
-        <div class="app-loader-track" aria-hidden="true">
-          <span id="app-loader-progress" class="app-loader-progress"></span>
-        </div>
-        <p class="app-loader-hint">
-          Loading the catalog, account and live server connection
-        </p>
-        <button
-          id="app-loader-retry"
-          class="app-loader-retry"
-          type="button"
-          hidden
-        >
-          Try again
-        </button>
+        <p id="app-loader-status" class="app-loader-status">Preparing your virtual-credit session…</p>
+        <div class="app-loader-track" aria-hidden="true"><span id="app-loader-progress" class="app-loader-progress"></span></div>
+        <p class="app-loader-hint">Loading the catalog, account and live server connection</p>
+        <button id="app-loader-retry" class="app-loader-retry" type="button" hidden>Try again</button>
       </div>
     </div>
     <a class="skip-link" href="#games">Skip to games</a>
     <div class="page-shell">
+      <div id="lobby-warning-banner" class="lobby-banner" role="status" aria-live="polite" hidden></div>
       <header class="topbar">
         <a class="brand" href="/" aria-label="Lucky Lounge home">
           <span class="brand-mark glint-effect">L</span>
-          <span class="brand-text"
-            >Lucky Lounge <sup class="demo-badge">DEMO</sup></span
-          >
+          <span class="brand-text">Lucky Lounge <sup class="demo-badge">DEMO</sup></span>
         </a>
+        <nav class="lounge-route-nav" aria-label="Primary sections">
+          <a class="lounge-route-link" href="/" aria-current="page">Lounge</a>
+          <a class="lounge-route-link" href="/slots-club">Slots Club</a>
+          <a class="lounge-route-link" href="/table-room">Table Room</a>
+          <a class="lounge-route-link" href="/wallet" data-nav-wallet>Wallet</a>
+          <a class="lounge-route-link" href="/login" data-nav-account>Account</a>
+          <a class="lounge-route-link" href="/architecture">Architecture</a>
+        </nav>
         <div class="header-actions">
-          <div class="balance-card premium-glow" aria-live="polite">
-            <span class="balance-label">DEMO CREDITS</span>
-            <strong id="balance" class="font-display gold-foil-text"
-              >Loading…</strong
-            >
+          <div class="currency-switch" role="group" aria-label="Bankroll display currency">
+            <button type="button" class="currency-btn" data-global-currency="credits" aria-pressed="false">Credits</button>
+            <button type="button" class="currency-btn active" data-global-currency="USD" aria-pressed="true">USD</button>
+            <button type="button" class="currency-btn" data-global-currency="MXN" aria-pressed="false">MXN</button>
           </div>
-          <button
-            id="account-open"
-            class="header-button auth-state-control"
-            type="button"
-            hidden
-          >
-            Sign in
-          </button>
-          <button
-            id="account-create"
-            class="header-button primary auth-state-control"
-            type="button"
-            hidden
-          >
-            Create account
-          </button>
-          <button id="account-menu" class="header-button" type="button" hidden>
-            My lounge
-          </button>
+          <div class="balance-card premium-glow" aria-live="polite">
+            <span class="balance-label" data-i18n="demoCreditsLabel">BANKROLL</span>
+            <strong id="balance" class="font-display gold-foil-text" data-global-balance>Loading…</strong>
+          </div>
+          <a class="header-button primary" href="/wallet">+ Wallet</a>
+          <button id="account-open" class="header-button auth-state-control" type="button" hidden>Sign in</button>
+          <button id="account-create" class="header-button primary auth-state-control" type="button" hidden>Create account</button>
+          <button id="account-menu" class="header-button" type="button" hidden>My lounge</button>
         </div>
       </header>
 
       <main>
         <section class="hero">
           <div class="hero-copy">
-            <p class="eyebrow">
-              <span class="status-dot" id="connection-dot"></span>
-              <span id="connection-status">CONNECTING TO GAME SERVER</span>
-            </p>
-            <h1 class="font-display">
-              A little luck.<br /><span class="gold-foil-text"
-                >A lot of atmosphere.</span
-              >
-            </h1>
-            <p class="hero-description">
-              A polished, casino-inspired game lounge with responsive tables,
-              tactile animations, and optional synthesized music — always using
-              demo credits.
-            </p>
-            <div class="demo-note">
-              <span aria-hidden="true">ⓘ</span> Demo only — credits have no cash
-              value. No deposits or withdrawals.
-            </div>
+            <p class="eyebrow"><span class="status-dot" id="connection-dot"></span> <span id="connection-status">CONNECTING TO GAME SERVER</span></p>
+            <h1 class="font-display">A little luck.<br><span class="gold-foil-text">A lot of atmosphere.</span></h1>
+            <p class="hero-description">A polished, casino-inspired game lounge with responsive tables, tactile animations, and optional synthesized music — always using virtual credits.</p>
+            <div class="demo-note"><span aria-hidden="true">ⓘ</span> Virtual credits only — Cashier refills and card or bank cashouts use simulated funds with zero real-money risk.</div>
             <div class="hero-actions">
-              <a class="hero-button arcade-style" href="#games"
-                >Explore games <span>↓</span></a
-              >
-              <button id="hero-signup" class="hero-link" type="button">
-                Save your progress <span>→</span>
-              </button>
-              <button
-                id="sound-toggle"
-                class="hero-link"
-                type="button"
-                aria-label="Disable interface sounds and lounge music"
-                title="Disables synthesized interface sounds and lounge music"
-                aria-pressed="true"
-              >
-                Sound: on
-              </button>
-              <label class="lobby-theme-control" for="lobby-theme"
-                >Lobby
-                <select id="lobby-theme" aria-label="Choose lobby theme">
-                  <option value="neon">Neon Lounge</option>
-                  <option value="cyber">Cyber Vault</option>
-                  <option value="classic">Classic Brass</option>
-                </select>
+              <a class="hero-button arcade-style" href="#games">Explore games <span>↓</span></a>
+              <a class="hero-link" href="/wallet">Cashier &amp; Refill Packs <span>→</span></a>
+              <a class="hero-link" href="/slots-club">VIP Slots Club <span>→</span></a>
+              <button id="hero-signup" class="hero-link" type="button">Save your progress <span>→</span></button>
+              <button id="sound-toggle" class="hero-link" type="button" aria-label="Disable interface sounds and lounge music" title="Disables synthesized interface sounds and lounge music" aria-pressed="true">Sound: on</button>
+              <button id="lang-toggle" class="hero-link" type="button" aria-label="Switch language to Spanish" aria-pressed="false">ES</button>
+              <label class="hero-volume-control" for="sound-volume">Volume <output id="sound-volume-value" for="sound-volume">70%</output>
+                <input id="sound-volume" type="range" min="0" max="100" step="5" value="70" aria-label="Interface sound and music volume">
               </label>
-              <label class="hero-volume-control" for="sound-volume"
-                >Volume
-                <output id="sound-volume-value" for="sound-volume">70%</output>
-                <input
-                  id="sound-volume"
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  value="70"
-                  aria-label="Interface sound and music volume"
-                />
-              </label>
-              <label class="music-track-control" for="music-track"
-                >Music
-                <select id="music-track">
-                  <option value="lounge">Gold Lounge</option>
-                  <option value="velvet">Velvet Night</option>
-                  <option value="midnight">Midnight Keys</option>
-                  <option value="arcade">Arcade Lights</option>
-                  <option value="neon">Neon Nights</option>
-                </select>
+              <label class="music-track-control" for="music-track">Music
+                <select id="music-track"><option value="lounge">Gold Lounge</option><option value="velvet">Velvet Night</option><option value="midnight">Midnight Keys</option><option value="arcade">Arcade Lights</option><option value="neon">Neon Nights</option></select>
               </label>
             </div>
           </div>
-          <div class="hero-art table-preview" aria-hidden="true">
-            <div class="preview-glow"></div>
-            <div class="preview-window">
-              <div class="preview-window-bar">
-                <span class="preview-dots"><i></i><i></i><i></i></span>
-                <span class="preview-live"><i></i>LIVE DEMO</span>
-              </div>
-              <div class="preview-reels">
-                <span class="preview-reel">7</span>
-                <span class="preview-reel is-hot">♦</span>
-                <span class="preview-reel">★</span>
-              </div>
-              <div class="preview-payline"><span></span></div>
-              <div class="preview-window-foot">
-                <div class="preview-bet"><small>BET</small><strong>10</strong></div>
-                <span class="preview-spin">Spin</span>
-              </div>
-            </div>
-            <div class="preview-chip preview-chip-gold"><span>25</span></div>
-            <div class="preview-chip preview-chip-mint"><span>100</span></div>
-            <div class="preview-toast">
-              <span class="preview-toast-icon">↑</span>
-              <div><strong>+240</strong><small>credits won</small></div>
-            </div>
-            <div class="preview-badge"><strong>08</strong><small>games open</small></div>
+          <div class="hero-art hero-artwork-frame" aria-hidden="true">
+            <img
+              class="hero-artwork-img"
+              src="/src/assets/images/lounge_hero_artwork_1796376654223.jpg"
+              alt=""
+              referrerPolicy="no-referrer"
+            >
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="hero-chip">♠</div>
+            <span class="spark spark-one">✦</span><span class="spark spark-two">✧</span>
           </div>
         </section>
 
         <section class="games-section" id="games" aria-labelledby="games-title">
           <div class="section-heading">
-            <div>
-              <p class="eyebrow">EXPLORE THE LOUNGE</p>
-              <h2 class="font-display" id="games-title">Find your next game</h2>
-            </div>
+            <div><p class="eyebrow">EXPLORE THE LOUNGE</p><h2 class="font-display" id="games-title" data-i18n="gamesTitle">Find your next game</h2></div>
             <span class="table-count">09 GAMES OPEN</span>
           </div>
 
@@ -206,620 +111,301 @@
             <label class="game-search">
               <span class="visually-hidden">Search games</span>
               <span class="search-icon" aria-hidden="true">⌕</span>
-              <input
-                id="game-search"
-                type="search"
-                placeholder="Search games"
-                autocomplete="off"
-              />
+              <input id="game-search" type="search" placeholder="Search games" data-i18n-placeholder="searchPlaceholder" autocomplete="off">
               <kbd aria-hidden="true">/</kbd>
             </label>
-            <div
-              class="game-filters"
-              role="group"
-              aria-label="Filter games by category"
-            >
-              <button
-                class="game-filter active"
-                type="button"
-                data-game-filter="all"
-                aria-pressed="true"
-              >
-                <span aria-hidden="true">✦</span> All games
-              </button>
-              <button
-                class="game-filter"
-                type="button"
-                data-game-filter="slots"
-                aria-pressed="false"
-              >
-                <span aria-hidden="true">▤</span> Slots
-              </button>
-              <button
-                class="game-filter"
-                type="button"
-                data-game-filter="tables"
-                aria-pressed="false"
-              >
-                <span aria-hidden="true">♠</span> Tables
-              </button>
-              <button
-                class="game-filter"
-                type="button"
-                data-game-filter="quick"
-                aria-pressed="false"
-              >
-                <span aria-hidden="true">◉</span> Quick play
-              </button>
+            <div class="game-filters" role="group" aria-label="Filter games by category">
+              <button class="game-filter active" type="button" data-game-filter="all" aria-pressed="true"><span aria-hidden="true">✦</span> All games</button>
+              <button class="game-filter" type="button" data-game-filter="slots" aria-pressed="false"><span aria-hidden="true">▤</span> Slots</button>
+              <button class="game-filter" type="button" data-game-filter="tables" aria-pressed="false"><span aria-hidden="true">♠</span> Tables</button>
+              <button class="game-filter" type="button" data-game-filter="quick" aria-pressed="false"><span aria-hidden="true">◉</span> Quick play</button>
             </div>
           </div>
 
           <div class="game-grid" id="game-grid">
-            <article
-              class="game-card slots-card premium-card"
-              data-game-category="slots"
-            >
+            <article class="game-card slots-card premium-card" data-game-category="slots">
               <div class="game-art slot-art" aria-hidden="true">
-                <img src="/client/assets/slots/cherry.svg" alt="" /><img
-                  src="/client/assets/slots/watermelon.svg"
-                  alt=""
-                /><img src="/client/assets/slots/seven.svg" alt="" />
+                <img class="card-bg-art" src="/src/assets/images/art_slots_cabinet_1796376653017.jpg" alt="" referrerPolicy="no-referrer">
+                <img src="/client/assets/slots/cherry.svg" alt=""><img src="/client/assets/slots/watermelon.svg" alt=""><img src="/client/assets/slots/seven.svg" alt="">
                 <span class="art-kicker">LUCKY LOUNGE ORIGINAL</span>
-                <span class="art-title">Lucky<br />Slots</span>
-                <span class="art-caption"
-                  >5 REELS · 10 LINES · CROSSWORD BONUS</span
-                >
+                <span class="art-title">Lucky<br>Slots</span>
+                <span class="art-caption">5 REELS · 10 LINES · CROSSWORD BONUS</span>
               </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Lucky Slots</h3>
-                  <span class="tag feature-tag">5 × 3 · 10 LINES</span>
-                </div>
-                <p>
-                  One machine with modern, classic and 3D reels, a pattern
-                  puzzle and an optional Fortune Wheel bonus.
-                </p>
-                <a class="play-button" href="/client?game=slots"
-                  >Play slots <span>→</span></a
-                >
-              </div>
+              <div class="game-info"><div class="game-title-row"><h3 class="font-display">Lucky Slots</h3><span class="tag feature-tag">5 × 3 · 10 LINES</span></div><p>One machine with modern, classic and 3D reels, touch-to-stop columns, a pattern puzzle and Fortune Wheel bonus.</p><a class="play-button" href="/table-room?game=slots">Play slots <span>→</span></a></div>
             </article>
-            <article
-              class="game-card suite-card premium-card"
-              data-game-category="slots"
-            >
-              <div class="game-art suite-art" aria-hidden="true">
-                <div class="suite-reels">
-                  <span>7</span><span>🌞</span><span>⚡</span>
-                </div>
-                <span class="art-kicker">3 THEMES · 1 CABINET</span>
-                <span class="art-title">Themed<br />Slots</span>
-                <span class="art-caption"
-                  >ROARING · AZTEC · CYBER · BONUS MODES</span
-                >
-              </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Lucky Lounge Suite</h3>
-                  <span class="tag feature-tag">3 TEMAS · 40 LÍNEAS</span>
-                </div>
-                <p>
-                  Three themed slot machines in one cabinet: Roaring Forties,
-                  Aztec Sun Temple, and Cyber Neon Vault with animated bonuses.
-                </p>
-                <a class="play-button" href="/lucky-lounge-suite"
-                  >Play suite <span>→</span></a
-                >
-              </div>
-            </article>
-            <article
-              class="game-card roaring-card premium-card"
-              data-game="roaring"
-            >
-              <div class="game-art slot-art" aria-hidden="true">
-                <img src="/client/assets/slots/cherry.svg" alt="" /><img
-                  src="/client/assets/slots/watermelon.svg"
-                  alt=""
-                /><img src="/client/assets/slots/seven.svg" alt="" />
-                <span class="art-kicker">ROARING</span>
-                <span class="art-title">Forties</span>
-                <span class="art-caption"
-                  >Modern reels, stacked WILD, 1-3 credits per line</span
-                >
-              </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Roaring Forties</h3>
-                  <span class="tag feature-tag">Modern Reels</span>
-                </div>
-                <p>
-                  Modern 5×3 reels with stacked Wild symbols, pattern bonus,
-                  and Solar Multiplier feature. Bet 1–3 credits per line.
-                </p>
-                <a class="play-button" href="/client?game=slots&theme=roaring"
-                  >Play <span>→</span></a
-                >
-              </div>
-            </article>
-            <article
-              class="game-card aztec-card premium-card"
-              data-game="aztec"
-            >
-              <div class="game-art slot-art" aria-hidden="true">
-                <img src="/client/assets/slots/cherry.svg" alt="" /><img
-                  src="/client/assets/slots/watermelon.svg"
-                  alt=""
-                /><img src="/client/assets/slots/seven.svg" alt="" />
-                <span class="art-kicker">AZTEC</span>
-                <span class="art-title">Sun Temple</span>
-                <span class="art-caption"
-                  >Classic reels, Solar Multiplier bonus, 4-7 credits per line</span
-                >
-              </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Aztec Sun Temple</h3>
-                  <span class="tag feature-tag">Classic Reels</span>
-                </div>
-                <p>
-                  Classic 5×3 reels with Sun Wild, pattern bonus, and
-                  Solar Multiplier feature. Bet 4–7 credits per line.
-                </p>
-                <a class="play-button" href="/client?game=slots&theme=aztec"
-                  >Play <span>→</span></a
-                >
-              </div>
-            </article>
-            <article
-              class="game-card cyber-card premium-card"
-              data-game="cyber"
-            >
-              <div class="game-art slot-art" aria-hidden="true">
-                <img src="/client/assets/slots/cherry.svg" alt="" /><img
-                  src="/client/assets/slots/watermelon.svg"
-                  alt=""
-                /><img src="/client/assets/slots/seven.svg" alt="" />
-                <span class="art-kicker">CYBER</span>
-                <span class="art-title">Vault</span>
-                <span class="art-caption"
-                  >3D WebGL reels, Vault Hack bonus, 8-10 credits per line</span
-                >
-              </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Cyber Neon Vault</h3>
-                  <span class="tag feature-tag">3D WebGL</span>
-                </div>
-                <p>
-                  5×3 reels with neon symbols, pattern bonus, and Vault
-                  Hack feature. Bet 8–10 credits per line.
-                </p>
-                <a class="play-button" href="/client?game=slots&theme=cyber"
-                  >Play <span>→</span></a
-                >
-              </div>
-            </article>
-            <article
-              class="game-card blackjack-card premium-card"
-              data-game-category="tables"
-            >
+            <article class="game-card blackjack-card premium-card" data-game-category="tables">
               <div class="game-art card-art" aria-hidden="true">
-                <span class="playing-card red-card">♥<small>A</small></span
-                ><span class="playing-card">♠<small>K</small></span>
+                <img class="card-bg-art" src="/src/assets/images/art_blackjack_felt_1796376654523.jpg" alt="" referrerPolicy="no-referrer">
+                <span class="playing-card red-card">♥<small>A</small></span><span class="playing-card">♠<small>K</small></span>
                 <span class="art-kicker">AT THE FELT</span>
                 <span class="art-title">Blackjack</span>
-                <span class="art-caption"
-                  >PLAY YOUR HAND · BEAT THE DEALER</span
-                >
+                <span class="art-caption">PLAY YOUR HAND · BEAT THE DEALER</span>
               </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Blackjack</h3>
-                  <span class="tag feature-tag">SPLIT &amp; DOUBLE</span>
-                </div>
-                <p>
-                  Get closer to 21 than the dealer, with hit, stand, split, and
-                  double-down actions.
-                </p>
-                <a class="play-button" href="/client?game=blackjack"
-                  >Play blackjack <span>→</span></a
-                >
-              </div>
+              <div class="game-info"><div class="game-title-row"><h3 class="font-display">Blackjack</h3><span class="tag feature-tag">SPLIT &amp; DOUBLE</span></div><p>Get closer to 21 than the dealer, with hit, stand, split, and double-down actions.</p><a class="play-button" href="/table-room?game=blackjack">Play blackjack <span>→</span></a></div>
             </article>
-            <article
-              class="game-card poker-card premium-card"
-              data-game-category="tables"
-            >
+            <article class="game-card baccarat-card premium-card" data-game-category="tables">
+              <div class="game-art baccarat-art" aria-hidden="true">
+                <span class="playing-card">♠<small>9</small></span><span class="playing-card red-card">♥<small>8</small></span>
+                <span class="art-kicker">PUNTO BANCO</span>
+                <span class="art-title">Baccarat</span>
+                <span class="art-caption">PLAYER · BANKER · 8:1 TIE</span>
+              </div>
+              <div class="game-info"><div class="game-title-row"><h3 class="font-display">Baccarat</h3><span class="tag feature-tag">PUNTO BANCO</span></div><p>Back Player, Banker, or Tie with authentic third-card drawing rules and natural 8 or 9 showdowns.</p><a class="play-button" href="/table-room?game=baccarat">Play baccarat <span>→</span></a></div>
+            </article>
+            <article class="game-card poker-card premium-card" data-game-category="tables">
               <div class="game-art poker-art" aria-hidden="true">
-                <span class="playing-card red-card">♥<small>A</small></span
-                ><span class="playing-card">♦<small>K</small></span>
+                <img class="card-bg-art" src="/src/assets/images/art_poker_hand_1796376654691.jpg" alt="" referrerPolicy="no-referrer">
+                <span class="playing-card red-card">♥<small>A</small></span><span class="playing-card">♦<small>K</small></span>
                 <span class="art-kicker">DRAW A BETTER HAND</span>
                 <span class="art-title">Video Poker</span>
-                <span class="art-caption"
-                  >FIVE CARDS · YOUR CHOICE TO HOLD</span
-                >
+                <span class="art-caption">FIVE CARDS · YOUR CHOICE TO HOLD</span>
               </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Video Poker</h3>
-                  <span class="tag feature-tag">FIVE-CARD DRAW</span>
-                </div>
-                <p>
-                  Choose which cards to hold, draw replacements, and see how
-                  your hand matches the paytable.
-                </p>
-                <a class="play-button" href="/client?game=poker"
-                  >Play video poker <span>→</span></a
-                >
-              </div>
+              <div class="game-info"><div class="game-title-row"><h3 class="font-display">Video Poker</h3><span class="tag feature-tag">FIVE-CARD DRAW</span></div><p>Choose which cards to hold, draw replacements, and see how your hand matches the paytable.</p><a class="play-button" href="/table-room?game=poker">Play video poker <span>→</span></a></div>
             </article>
-            <article
-              class="game-card roulette-card premium-card"
-              data-game-category="tables"
-            >
+            <article class="game-card threecard-card premium-card" data-game-category="tables">
+              <div class="game-art threecard-art" aria-hidden="true">
+                <span class="playing-card red-card">♦<small>Q</small></span><span class="playing-card">♣<small>J</small></span><span class="playing-card red-card">♥<small>10</small></span>
+                <span class="art-kicker">ANTE &amp; PAIR PLUS</span>
+                <span class="art-title">3-Card Poker</span>
+                <span class="art-caption">Q-HIGH QUALIFIER · UP TO 40:1</span>
+              </div>
+              <div class="game-info"><div class="game-title-row"><h3 class="font-display">Three Card Poker</h3><span class="tag feature-tag">PAIR PLUS 40:1</span></div><p>Challenge the dealer with Ante + Ante Bonus payouts or chase straight flushes with Pair Plus.</p><a class="play-button" href="/table-room?game=threecard">Play 3-card poker <span>→</span></a></div>
+            </article>
+            <article class="game-card roulette-card premium-card" data-game-category="tables">
               <div class="game-art roulette-art" aria-hidden="true">
-                <div class="roulette-wheel">
-                  <span>0</span><span>7</span><span>18</span>
-                </div>
-                <span class="art-kicker">PLACE YOUR NUMBER</span>
+                <img class="card-bg-art" src="/src/assets/images/art_roulette_wheel_1796376655135.jpg" alt="" referrerPolicy="no-referrer">
+                <div class="roulette-wheel"><span>0</span><span>7</span><span>18</span></div>
+                <span class="art-kicker">PLACE YOUR BET</span>
                 <span class="art-title">Roulette</span>
-                <span class="art-caption">EUROPEAN WHEEL · 0–36</span>
+                <span class="art-caption">STRAIGHT 35:1 · RED/BLACK · DOZENS</span>
               </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Roulette</h3>
-                  <span class="tag">TABLE</span>
-                </div>
-                <p>Choose a number from 0 to 36; an exact hit pays 35:1.</p>
-                <a class="play-button" href="/client?game=roulette"
-                  >Play roulette <span>→</span></a
-                >
-              </div>
+              <div class="game-info"><div class="game-title-row"><h3 class="font-display">Roulette</h3><span class="tag">TABLE</span></div><p>Choose straight-up pockets 0–36 (35:1) or outside Red/Black, Even/Odd, High/Low, and Dozens.</p><a class="play-button" href="/table-room?game=roulette">Play roulette <span>→</span></a></div>
             </article>
-            <article
-              class="game-card coin-card premium-card"
-              data-game-category="quick"
-            >
+            <article class="game-card craps-card premium-card" data-game-category="tables">
+              <div class="game-art craps-art" aria-hidden="true">
+                <div class="dice-face dice-left"><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="dice-face dice-right"><i></i><i></i><i></i></div>
+                <span class="art-kicker">SHOOTER'S PIT</span>
+                <span class="art-title">Craps</span>
+                <span class="art-caption">PASS LINE · FIELD · 30:1 PROPS</span>
+              </div>
+              <div class="game-info"><div class="game-title-row"><h3 class="font-display">Craps</h3><span class="tag feature-tag">COME-OUT &amp; POINT</span></div><p>Roll twin dice on Pass Line with full point progression, Field doubles/triples, Any 7, Yo 11, or Snake Eyes.</p><a class="play-button" href="/table-room?game=craps">Play craps <span>→</span></a></div>
+            </article>
+            <article class="game-card coin-card premium-card" data-game-category="quick">
               <div class="game-art coin-art" aria-hidden="true">
-                <div class="coin">✦</div>
-                <span class="coin-spark">✧</span>
+                <div class="coin">✦</div><span class="coin-spark">✧</span>
                 <span class="art-kicker">CALL IT IN THE AIR</span>
                 <span class="art-title">Coin Toss</span>
                 <span class="art-caption">HEADS OR TAILS · QUICK ROUND</span>
               </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Coin Toss</h3>
-                  <span class="tag">QUICK PLAY</span>
-                </div>
-                <p>
-                  Call heads or tails. A correct call returns 2× your demo bet,
-                  including the stake.
-                </p>
-                <a class="play-button" href="/client?game=coin"
-                  >Play coin toss <span>→</span></a
-                >
-              </div>
+              <div class="game-info"><div class="game-title-row"><h3 class="font-display">Coin Toss</h3><span class="tag">QUICK PLAY</span></div><p>Call heads or tails. A correct call returns 2× your demo bet, including the stake.</p><a class="play-button" href="/table-room?game=coin">Play coin toss <span>→</span></a></div>
             </article>
-            <article
-              class="game-card crash-card premium-card"
-              data-game-category="quick"
-            >
-              <div class="game-art crash-art" aria-hidden="true">
-                <div class="crash-graph"><i></i><strong>4.2×</strong></div>
-                <span class="art-kicker">WATCH THE CURVE</span>
-                <span class="art-title">Crash</span>
-                <span class="art-caption"
-                  >SET A TARGET · CASH OUT BEFORE THE CRASH</span
-                >
-              </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Crash</h3>
-                  <span class="tag">QUICK PLAY</span>
-                </div>
-                <p>
-                  Choose a target from 1.00× to 10.00×. Win only if the server
-                  round travels beyond your target.
-                </p>
-                <a class="play-button" href="/client?game=crash"
-                  >Play Crash <span>→</span></a
-                >
-              </div>
-            </article>
-            <article
-              class="game-card plinko-card premium-card"
-              data-game-category="quick"
-            >
-              <div class="game-art plinko-art" aria-hidden="true">
-                <div class="plinko-board">
-                  <i></i><i></i><i></i><i></i><i></i><i></i><b></b>
-                </div>
-                <span class="art-kicker">DROP THE BALL</span>
-                <span class="art-title">Plinko</span>
-                <span class="art-caption">LOW · MEDIUM · HIGH RISK</span>
-              </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Plinko</h3>
-                  <span class="tag">QUICK PLAY</span>
-                </div>
-                <p>
-                  Choose low, medium, or high risk. The server selects a 12-step
-                  ball path and payout bin.
-                </p>
-                <a class="play-button" href="/client?game=plinko"
-                  >Play Plinko <span>→</span></a
-                >
-              </div>
-            </article>
-            <article
-              class="game-card dice-card premium-card"
-              data-game-category="quick"
-            >
+            <article class="game-card dice-card premium-card" data-game-category="quick">
               <div class="game-art dice-art" aria-hidden="true">
                 <div class="dice-face"><i></i><i></i><i></i><i></i><i></i></div>
                 <span class="art-kicker">ONE ROLL · ONE PICK</span>
                 <span class="art-title">Dice Roll</span>
                 <span class="art-caption">PICK A FACE FROM 1 TO 6</span>
               </div>
-              <div class="game-info">
-                <div class="game-title-row">
-                  <h3 class="font-display">Dice Roll</h3>
-                  <span class="tag">QUICK PLAY</span>
-                </div>
-                <p>
-                  Pick one face. An exact hit returns 5× your demo bet,
-                  including the stake.
-                </p>
-                <a class="play-button" href="/client?game=dice"
-                  >Play dice roll <span>→</span></a
-                >
+              <div class="game-info"><div class="game-title-row"><h3 class="font-display">Dice Roll</h3><span class="tag">QUICK PLAY</span></div><p>Pick one face. An exact hit returns 5× your demo bet, including the stake.</p><a class="play-button" href="/table-room?game=dice">Play dice roll <span>→</span></a></div>
+            </article>
+          </div>
+          <p id="game-empty-state" class="game-empty-state" hidden>No games match that search. Try another name or category.</p>
+          <p id="game-search-status" class="visually-hidden" aria-live="polite"></p>
+        </section>
+
+        <section class="destinations-section" aria-labelledby="destinations-title">
+          <div class="section-heading">
+            <div><p class="eyebrow">BEYOND THE MAIN FLOOR</p><h2 class="font-display" id="destinations-title">Explore Interactive Studios &amp; Relics</h2></div>
+            <span class="table-count">ARCADE · ARCHITECTURE · ARTIFACTS</span>
+          </div>
+          <div class="destinations-grid">
+            <article class="destination-card">
+              <img src="/src/assets/images/art_slots_cabinet_1796376653017.jpg" alt="Multi-theme slot cabinet vault" referrerPolicy="no-referrer">
+              <div class="destination-copy">
+                <p class="eyebrow">6 CABINETS · TAP-TO-STOP</p>
+                <h3 class="font-display">Unified Slots Club</h3>
+                <p>Switch between Cosmic Fortune, Pharaoh's Tomb, Imperial Dragon, Cyber Vault, Corsair Kraken, and Outlaw Gold Rush with tap-to-stop reels and Fever Respins.</p>
+                <a class="play-button" href="/slots-club">Open Slots Club <span>→</span></a>
+              </div>
+            </article>
+            <article class="destination-card">
+              <img src="/src/assets/images/art_relic_artifacts_1796376655513.jpg" alt="Collector brass medallion, crystal die, and gold coin artifacts" referrerPolicy="no-referrer">
+              <div class="destination-copy">
+                <p class="eyebrow">COLLECTIBLE RELICS</p>
+                <h3 class="font-display">Artifacts &amp; Vault</h3>
+                <p>Unlock six illustrated lounge relics across your sessions by landing win streaks, pattern bonuses, and table victories.</p>
+                <a class="play-button" href="/table-room#artifacts-vault">View Relic Case <span>→</span></a>
+              </div>
+            </article>
+            <article class="destination-card">
+              <img src="/src/assets/images/art_roulette_wheel_1796376655135.jpg" alt="Precision roulette wheel and architecture explorer" referrerPolicy="no-referrer">
+              <div class="destination-copy">
+                <p class="eyebrow">LIVE SYSTEM BLUEPRINT</p>
+                <h3 class="font-display">Architecture Studio</h3>
+                <p>Trace live idempotent receipts, inspect the 10-payline matrix, simulate the 3×3 bonus grid, and inspect server RNG weights.</p>
+                <a class="play-button" href="/architecture">Inspect Architecture <span>→</span></a>
               </div>
             </article>
           </div>
-          <p id="game-empty-state" class="game-empty-state" hidden>
-            No games match that search. Try another name or category.
-          </p>
-          <p
-            id="game-search-status"
-            class="visually-hidden"
-            aria-live="polite"
-          ></p>
         </section>
 
-        <section
-          class="community-section"
-          id="community"
-          aria-labelledby="community-title"
-        >
+        <section class="slot-showcase-section" aria-labelledby="slot-showcase-title">
+          <div class="section-heading">
+            <div><p class="eyebrow">THEMED SLOT FLOOR</p><h2 class="font-display" id="slot-showcase-title">Six Physical Slot Cabinets</h2></div>
+            <span class="table-count">COSMIC · PHARAOH · DRAGON · CYBER · CORSAIR · WESTERN</span>
+          </div>
+          <div class="slot-showcase-grid">
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_machine_cosmic_1796377263400.jpg" alt="Cosmic Fortune slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">STARLIGHT CROWN 2×</p>
+                <h3 class="font-display">Cosmic Fortune</h3>
+                <p>5×3 reels · 10 paylines · 2× Star Crown payline multiplier.</p>
+                <a class="play-button" href="/slots-club?theme=cosmic">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_machine_pharaoh_1796377265325.jpg" alt="Pharaoh's Golden Tomb slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">TOMB RELIC 2×</p>
+                <h3 class="font-display">Pharaoh's Golden Tomb</h3>
+                <p>5×3 reels · 10 paylines · Double 3×3 Tomb Relic pattern payouts.</p>
+                <a class="play-button" href="/slots-club?theme=pharaoh">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_machine_dragon_1796377264602.jpg" alt="Imperial Dragon Dynasty slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">DRAGON DYNASTY 3×</p>
+                <h3 class="font-display">Imperial Dragon Dynasty</h3>
+                <p>5×3 reels · 10 paylines · 3× Dragon paylines &amp; 1/18 Dynasty Wheel.</p>
+                <a class="play-button" href="/slots-club?theme=dragon">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_machine_cyber_1796377270648.jpg" alt="Cyber Vault 2099 slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">OVERCLOCK 1/10 WHEEL</p>
+                <h3 class="font-display">Cyber Vault 2099</h3>
+                <p>5×3 reels · 10 paylines · High-frequency 1-in-10 Vault Wheel.</p>
+                <a class="play-button" href="/slots-club?theme=cyber">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_machine_pirate_1796377265321.jpg" alt="Corsair Kraken Plunder slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">KRAKEN CHEST SCATTER</p>
+                <h3 class="font-display">Corsair Kraken Plunder</h3>
+                <p>5×3 reels · 10 paylines · 3+ Treasure Chests anywhere pay +3×.</p>
+                <a class="play-button" href="/slots-club?theme=pirate">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_machine_western_1796377265438.jpg" alt="Outlaw Gold Rush slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">SHERIFF 2× · 1/12 BOUNTY</p>
+                <h3 class="font-display">Outlaw Gold Rush</h3>
+                <p>5×3 reels · 10 paylines · 2× Sheriff lines &amp; 1/12 Bounty Wheel.</p>
+                <a class="play-button" href="/slots-club?theme=western">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="community-section" id="community" aria-labelledby="community-title">
           <div class="community-intro">
             <p class="eyebrow">YOUR PROGRESS, YOUR PACE</p>
-            <h2 class="font-display" id="community-title">
-              A lounge that remembers you
-            </h2>
-            <p>
-              Make an account to save virtual credits, collect low-pressure
-              achievements, and choose whether to appear on the leaderboard.
-            </p>
-            <p class="privacy-note">
-              Email is used as your sign-in name only. This local demo does not
-              send verification or recovery emails.
-            </p>
-            <button
-              id="community-signup"
-              class="play-button arcade-style"
-              type="button"
-            >
-              Create a free account <span>→</span>
-            </button>
+            <h2 class="font-display" id="community-title" data-i18n="communityTitle">A lounge that remembers you</h2>
+            <p>Make an account to save virtual credits, collect low-pressure achievements, and choose whether to appear on the leaderboard.</p>
+            <p class="privacy-note">Email is used as your sign-in name only. This local demo does not send verification or recovery emails.</p>
+            <button id="community-signup" class="play-button arcade-style" type="button">Create a free account <span>→</span></button>
           </div>
           <div class="community-panels">
             <section class="info-panel" aria-labelledby="bonus-title">
-              <div class="panel-heading">
-                <span class="panel-icon">✦</span>
-                <div>
-                  <p class="eyebrow">NO STREAKS, NO PRESSURE</p>
-                  <h3 class="font-display" id="bonus-title">
-                    Daily demo grant
-                  </h3>
-                </div>
-              </div>
-              <p>
-                Claim 100 virtual credits once per UTC day. Miss a day? Nothing
-                resets and nothing is lost.
-              </p>
-              <div id="reward-area">
-                <button id="daily-reward" class="panel-button" type="button">
-                  Sign in to claim</button
-                ><span
-                  id="reward-status"
-                  class="panel-status"
-                  aria-live="polite"
-                ></span>
-              </div>
+              <div class="panel-heading"><span class="panel-icon">✦</span><div><p class="eyebrow">NO STREAKS, NO PRESSURE</p><h3 class="font-display" id="bonus-title" data-i18n="bonusTitle">Daily demo grant</h3></div></div>
+              <p>Claim 100 virtual credits once per UTC day, or open the Cashier Wallet to refill with up to +15% bonus chips and withdraw to saved cards or bank accounts.</p>
+              <div id="reward-area"><button id="daily-reward" class="panel-button" type="button">Sign in to claim</button><a class="share-button" href="/wallet">Open Cashier Wallet <span>→</span></a><span id="reward-status" class="panel-status" aria-live="polite"></span></div>
             </section>
-            <section
-              class="info-panel leaderboard-panel"
-              aria-labelledby="leaderboard-title"
-            >
-              <div class="panel-heading">
-                <span class="panel-icon">♛</span>
-                <div>
-                  <p class="eyebrow">OPT-IN ONLY</p>
-                  <h3 class="font-display" id="leaderboard-title">
-                    Top lounge scores
-                  </h3>
-                </div>
-              </div>
-              <p>
-                Ranked by best virtual-credit balance, not by wagers placed.
-              </p>
-              <ol id="leaderboard-list" class="leaderboard-list">
-                <li class="empty-state">Loading the leaderboard…</li>
-              </ol>
-              <button id="share-lounge" class="share-button" type="button">
-                Share the lounge <span>↗</span>
-              </button>
+            <section class="info-panel leaderboard-panel" aria-labelledby="leaderboard-title">
+              <div class="panel-heading"><span class="panel-icon">♛</span><div><p class="eyebrow">OPT-IN ONLY</p><h3 class="font-display" id="leaderboard-title" data-i18n="leaderboardTitle">Top lounge scores</h3></div></div>
+              <p>Ranked by best virtual-credit balance, not by wagers placed.</p>
+              <ol id="leaderboard-list" class="leaderboard-list"><li class="empty-state">Loading the leaderboard…</li></ol>
+              <button id="share-lounge" class="share-button" type="button">Share the lounge <span>↗</span></button>
             </section>
           </div>
         </section>
 
         <section class="how-section" aria-labelledby="how-title">
           <p class="eyebrow">HOW IT WORKS</p>
-          <h2 class="font-display" id="how-title">
-            Simple, transparent, just for fun
-          </h2>
+          <h2 class="font-display" id="how-title" data-i18n="howTitle">Simple, transparent, just for fun</h2>
           <div class="how-grid">
-            <article>
-              <span>01</span>
-              <h3 class="font-display">Pick a table</h3>
-              <p>
-                Try slots, blackjack, Video Poker, roulette, coin toss, Dice
-                Roll, Crash, or Plinko.
-              </p>
-            </article>
-            <article>
-              <span>02</span>
-              <h3 class="font-display">Play with demo credits</h3>
-              <p>Outcomes and balances are handled by the local game server.</p>
-            </article>
-            <article>
-              <span>03</span>
-              <h3 class="font-display">Save progress if you like</h3>
-              <p>Create an account to keep your demo balance between visits.</p>
-            </article>
+            <article><span>01</span><h3 class="font-display">Pick a table</h3><p>Try Slots, Blackjack, Baccarat, Video Poker, Three Card Poker, Roulette, Craps, Dice Roll, or Coin Toss.</p></article>
+            <article><span>02</span><h3 class="font-display">Play with demo credits</h3><p>Outcomes and balances are handled by the local game server.</p></article>
+            <article><span>03</span><h3 class="font-display">Save progress if you like</h3><p>Create an account to keep your demo balance between visits.</p></article>
           </div>
         </section>
       </main>
-      <footer>
-        <span>LUCKY LOUNGE</span
-        ><span
-          >Just for fun · Virtual credits only · Take a break whenever you
-          want</span
-        >
-      </footer>
+      <div id="lobby-deals-bar" class="deals-bar" hidden></div>
+      <section id="lobby-event-feed" class="lobby-feed" aria-label="Live lobby updates" hidden><ul id="lobby-event-list" role="log" aria-live="polite"></ul></section>
+      <section id="lobby-support-section" class="support-section" aria-labelledby="lobby-support-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">PLAYER SUPPORT</p><h2 class="font-display" id="lobby-support-title" data-i18n="supportTitle">Submit a support ticket</h2></div>
+        </div>
+        <form id="lobby-support-form" class="support-form">
+          <label>Email <span class="muted">(optional)</span><input id="ticket-email" name="email" type="email" maxlength="120" autocomplete="email"></label>
+          <label>Subject<input id="ticket-subject" name="subject" type="text" maxlength="120" required></label>
+          <label>Message<textarea id="ticket-message" name="message" rows="3" maxlength="600" required></textarea></label>
+          <button id="ticket-submit" type="submit" class="panel-button" data-i18n="ticketSubmit">Submit ticket</button>
+          <p id="ticket-status" class="panel-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <footer><span>LUCKY LOUNGE</span><span>Just for fun · Virtual credits only · <a class="footer-operator-link" href="/admin">Operator Console</a></span></footer>
     </div>
 
     <dialog id="account-dialog" aria-labelledby="account-dialog-title">
-      <form method="dialog" class="dialog-close-form">
-        <button class="close-button" aria-label="Close account dialog">
-          ×
-        </button>
-      </form>
+      <form method="dialog" class="dialog-close-form"><button class="close-button" aria-label="Close account dialog">×</button></form>
       <p class="eyebrow">YOUR LUCKY LOUNGE ACCOUNT</p>
       <h2 class="font-display" id="account-dialog-title">Welcome back</h2>
       <div id="account-auth">
         <div class="auth-tabs" role="group" aria-label="Account action">
-          <button
-            id="login-tab"
-            class="auth-tab active"
-            type="button"
-            aria-selected="true"
-          >
-            Sign in
-          </button>
-          <button
-            id="register-tab"
-            class="auth-tab"
-            type="button"
-            aria-selected="false"
-          >
-            Create account
-          </button>
+          <button id="login-tab" class="auth-tab active" type="button" aria-selected="true">Sign in</button>
+          <button id="register-tab" class="auth-tab" type="button" aria-selected="false">Create account</button>
         </div>
         <form id="auth-form">
-          <label class="auth-field"
-            ><span>Email</span
-            ><input
-              name="email"
-              type="email"
-              maxlength="254"
-              autocomplete="email"
-              required
-          /></label>
-          <label id="display-name-field" class="auth-field" hidden
-            ><span>Display name (new accounts only)</span
-            ><input
-              name="displayName"
-              minlength="3"
-              maxlength="20"
-              autocomplete="nickname"
-              disabled
-          /></label>
-          <label class="auth-field"
-            ><span>Password</span
-            ><input
-              name="password"
-              type="password"
-              minlength="12"
-              maxlength="128"
-              autocomplete="current-password"
-              required
-          /></label>
-          <label id="leaderboard-opt-in-field" class="checkbox-field" hidden
-            ><input name="leaderboardOptIn" type="checkbox" disabled /><span
-              >Show my display name on the public leaderboard</span
-            ></label
-          >
-          <p id="auth-note" class="privacy-note">
-            Email is unverified in this local demo. Password recovery is not
-            available; use a unique password.
-          </p>
-          <aside class="demo-credentials" aria-label="Demo account credentials">
-            <strong>Demo admin account</strong>
+          <label class="auth-field"><span>Email</span><input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+          <label id="display-name-field" class="auth-field" hidden><span>Display name (new accounts only)</span><input name="displayName" minlength="3" maxlength="20" autocomplete="nickname" disabled></label>
+          <label class="auth-field"><span>Password</span><span class="password-input-row"><input name="password" type="password" maxlength="128" autocomplete="current-password" required><button id="toggle-auth-password" class="password-toggle-btn" type="button" aria-label="Show password" aria-pressed="false">Show</button></span><small id="auth-password-hint" class="privacy-note" hidden>New accounts require at least 12 characters.</small></label>
+          <label id="leaderboard-opt-in-field" class="checkbox-field" hidden><input name="leaderboardOptIn" type="checkbox" disabled><span>Show my display name on the public leaderboard</span></label>
+          <p id="auth-note" class="privacy-note">Email is unverified in this local demo. Password recovery is not available; use a unique password.</p>
+          <aside class="demo-credentials" aria-label="Demo player credentials">
+            <strong>Sample player account (non-admin)</strong>
             <span>Email: <code>admin@luckylounge.demo</code></span>
             <span>Password: <code>DemoAdmin!2026</code></span>
-            <button id="fill-demo-account" type="button">
-              Use demo credentials
-            </button>
-            <small
-              >Local player demo only; this does not unlock the operator
-              console.</small
-            >
+            <button id="fill-demo-account" type="button">Use demo credentials</button>
           </aside>
           <p id="auth-message" class="form-message" aria-live="polite"></p>
-          <button id="auth-submit" class="submit-button" type="submit">
-            Sign in
-          </button>
+          <button id="auth-submit" class="submit-button" type="submit">Sign in</button>
+          <p class="auth-page-switch"><a href="/login">Open full account page →</a></p>
         </form>
       </div>
       <section id="account-profile" hidden>
         <p id="account-welcome" class="profile-welcome"></p>
-        <div class="profile-stats">
-          <span>Best balance<strong id="profile-best">0</strong></span
-          ><span>Games played<strong id="profile-games">0</strong></span
-          ><span>Wins<strong id="profile-wins">0</strong></span>
-        </div>
+        <div class="profile-stats"><span>Best balance<strong id="profile-best">0</strong></span><span>Games played<strong id="profile-games">0</strong></span><span>Wins<strong id="profile-wins">0</strong></span></div>
         <form id="profile-form">
-          <label class="auth-field"
-            ><span>Display name</span
-            ><input name="displayName" minlength="3" maxlength="20" required
-          /></label>
-          <label class="checkbox-field"
-            ><input name="leaderboardOptIn" type="checkbox" /><span
-              >Opt in to the public balance leaderboard</span
-            ></label
-          >
+          <label class="auth-field"><span>Display name</span><input name="displayName" minlength="3" maxlength="20" required></label>
+          <label class="checkbox-field"><input name="leaderboardOptIn" type="checkbox"><span>Opt in to the public balance leaderboard</span></label>
           <button class="panel-button" type="submit">Save profile</button>
         </form>
         <h3 class="font-display achievement-heading">Achievements</h3>
         <ul id="achievement-list" class="achievement-list"></ul>
         <div class="profile-actions">
-          <button id="share-achievements" class="share-button" type="button">
-            Share achievements ↗
-          </button>
-          <button id="sign-out" class="text-button" type="button">
-            Sign out
-          </button>
+          <button id="share-achievements" class="share-button" type="button">Share achievements ↗</button>
+          <button id="sign-out" class="text-button" type="button">Sign out</button>
         </div>
-        <p class="privacy-note">
-          This local demo has no email verification or password reset. Keep your
-          password safe.
-        </p>
+        <p class="privacy-note">This local demo has no email verification or password reset. Keep your password safe.</p>
         <p id="profile-message" class="form-message" aria-live="polite"></p>
       </section>
     </dialog>
-    <script src="/dynamic-bg.js" defer></script>
-</body>
+  </body>
 </html>
