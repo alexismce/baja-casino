@@ -375,6 +375,7 @@
     }
 
     window.addEventListener("keydown", (event) => {
+      if (document.body.dataset.roomView === "gallery") return;
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       const tabMap = {

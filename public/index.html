@@ -42,6 +42,7 @@
         </a>
         <nav class="lounge-route-nav" aria-label="Primary sections">
           <a class="lounge-route-link" href="/" aria-current="page">Lounge</a>
+          <a class="lounge-route-link" href="/welcome" data-guest-only>VIP Welcome</a>
           <a class="lounge-route-link" href="/slots-club">Slots Club</a>
           <a class="lounge-route-link" href="/table-room">Table Room</a>
           <a class="lounge-route-link" href="/wallet" data-nav-wallet>Wallet</a>
@@ -49,19 +50,11 @@
           <a class="lounge-route-link" href="/architecture">Architecture</a>
         </nav>
         <div class="header-actions">
-          <div class="currency-switch" role="group" aria-label="Bankroll display currency">
-            <button type="button" class="currency-btn" data-global-currency="credits" aria-pressed="false">Credits</button>
-            <button type="button" class="currency-btn active" data-global-currency="USD" aria-pressed="true">USD</button>
-            <button type="button" class="currency-btn" data-global-currency="MXN" aria-pressed="false">MXN</button>
-          </div>
           <div class="balance-card premium-glow" aria-live="polite">
             <span class="balance-label" data-i18n="demoCreditsLabel">BANKROLL</span>
             <strong id="balance" class="font-display gold-foil-text" data-global-balance>Loading…</strong>
           </div>
           <a class="header-button primary" href="/wallet">+ Wallet</a>
-          <button id="account-open" class="header-button auth-state-control" type="button" hidden>Sign in</button>
-          <button id="account-create" class="header-button primary auth-state-control" type="button" hidden>Create account</button>
-          <button id="account-menu" class="header-button" type="button" hidden>My lounge</button>
         </div>
       </header>
 
@@ -98,6 +91,18 @@
             <div class="orbit orbit-two"></div>
             <div class="hero-chip">♠</div>
             <span class="spark spark-one">✦</span><span class="spark spark-two">✧</span>
+          </div>
+        </section>
+
+        <section id="guest-welcome-spotlight" class="guest-promo-banner" data-guest-only aria-labelledby="guest-promo-title">
+          <div class="guest-promo-copy">
+            <p class="eyebrow">NEW VISITOR ADVANTAGE · GUEST PASS ONLY</p>
+            <h2 id="guest-promo-title" class="font-display">Keep more back on every session — 3:2 Blackjack, 2.70% Roulette &amp; up to +15% Refill Matches</h2>
+            <p>See how our live table odds, 100 daily UTC check-in credits, and automatic guest-stack carryover beat typical casino sites — then lock in your free account in seconds.</p>
+          </div>
+          <div class="guest-promo-actions">
+            <a class="hero-button arcade-style" href="/welcome">See VIP Welcome Perks <span>→</span></a>
+            <a class="hero-link" href="/welcome#register-section">Claim Free Account <span>→</span></a>
           </div>
         </section>
 
@@ -380,8 +385,8 @@
           <p id="auth-note" class="privacy-note">Email is unverified in this local demo. Password recovery is not available; use a unique password.</p>
           <aside class="demo-credentials" aria-label="Demo player credentials">
             <strong>Sample player account (non-admin)</strong>
-            <span>Email: <code>admin@luckylounge.demo</code></span>
-            <span>Password: <code>DemoAdmin!2026</code></span>
+            <span>Email: <code>player@luckylounge.demo</code></span>
+            <span>Password: <code>DemoPlayer!2026</code></span>
             <button id="fill-demo-account" type="button">Use demo credentials</button>
           </aside>
           <p id="auth-message" class="form-message" aria-live="polite"></p>

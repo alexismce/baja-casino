@@ -67,6 +67,8 @@ export function createSessionStore(database = openDatabase()) {
   if (!userColumns.has("baccarat_played")) database.exec("ALTER TABLE users ADD COLUMN baccarat_played INTEGER NOT NULL DEFAULT 0");
   if (!userColumns.has("craps_played")) database.exec("ALTER TABLE users ADD COLUMN craps_played INTEGER NOT NULL DEFAULT 0");
   if (!userColumns.has("threecard_played")) database.exec("ALTER TABLE users ADD COLUMN threecard_played INTEGER NOT NULL DEFAULT 0");
+  if (!userColumns.has("country")) database.exec("ALTER TABLE users ADD COLUMN country TEXT NOT NULL DEFAULT 'US'");
+  if (!userColumns.has("preferred_currency")) database.exec("ALTER TABLE users ADD COLUMN preferred_currency TEXT");
   database.exec("CREATE INDEX IF NOT EXISTS users_leaderboard_idx ON users (leaderboard_opt_in, best_balance DESC)");
   database.exec(`
     CREATE TABLE IF NOT EXISTS user_achievements (
@@ -176,7 +178,9 @@ export function createSessionStore(database = openDatabase()) {
       u.threecard_played,
       u.poker_state AS user_poker_state,
       u.leaderboard_opt_in,
-      u.last_daily_reward_day
+      u.last_daily_reward_day,
+      u.country,
+      u.preferred_currency
     FROM sessions s
     LEFT JOIN users u ON u.id = s.user_id
     WHERE s.id = ?
@@ -191,13 +195,13 @@ export function createSessionStore(database = openDatabase()) {
   `);
   const deleteSession = database.prepare("DELETE FROM sessions WHERE id = ?");
   const getUserByEmail = database.prepare(`
-    SELECT id, email, password_salt, password_hash
+    SELECT id, email, password_salt, password_hash, country, preferred_currency
     FROM users
     WHERE email = ?
   `);
   const insertUser = database.prepare(`
-    INSERT INTO users (id, email, password_salt, password_hash, display_name, balance, best_balance, leaderboard_opt_in, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO users (id, email, password_salt, password_hash, display_name, balance, best_balance, leaderboard_opt_in, country, preferred_currency, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const insertDemoAdmin = database.prepare(`
     INSERT OR IGNORE INTO users (
@@ -269,8 +273,11 @@ export function createSessionStore(database = openDatabase()) {
     LIMIT ?
   `);
   const updateProfileStatement = database.prepare(`
-    UPDATE users SET display_name = ?, leaderboard_opt_in = ?
+    UPDATE users SET display_name = ?, leaderboard_opt_in = ?, country = ?, preferred_currency = ?
     WHERE id = ?
+  `);
+  const updateCountryStatement = database.prepare(`
+    UPDATE users SET country = ? WHERE id = ?
   `);
   const claimDailyRewardStatement = database.prepare(`
     UPDATE users
@@ -487,6 +494,8 @@ export function createSessionStore(database = openDatabase()) {
         },
         leaderboardOptIn: Boolean(row.leaderboard_opt_in),
         lastDailyRewardDay: row.last_daily_reward_day,
+        country: row.country || "US",
+        preferredCurrency: row.preferred_currency ?? null,
         achievements: selectAchievements.all(row.user_id).map((achievement) => achievement.achievement_id),
       } : null,
     };
@@ -516,7 +525,7 @@ export function createSessionStore(database = openDatabase()) {
       balance,
       completed,
       gameResult?.won ? 1 : 0,
-      (gameResult?.game === "slots" || gameResult?.game === "fortune-slots" || String(gameResult?.game || "").endsWith("-slots")) ? 1 : 0,
+      (gameResult?.game === "slots" || gameResult?.game === "fortune-slots" || gameResult?.game === "roaring-forties" || gameResult?.game === "aztec-temple" || gameResult?.game === "cyber-vault" || String(gameResult?.game || "").endsWith("-slots")) ? 1 : 0,
       gameResult?.game === "blackjack" ? 1 : 0,
       gameResult?.game === "roulette" ? 1 : 0,
       gameResult?.game === "coin" ? 1 : 0,
@@ -568,11 +577,11 @@ export function createSessionStore(database = openDatabase()) {
       insertSession.run(id, balance, createdAt);
       return get(id);
     },
-    register({ anonymousSessionId, sessionId, userId, email, passwordSalt, passwordHash, displayName, leaderboardOptIn, createdAt }) {
+    register({ anonymousSessionId, sessionId, userId, email, passwordSalt, passwordHash, displayName, leaderboardOptIn, country = "US", preferredCurrency = null, createdAt }) {
       return database.transaction(() => {
         const anonymous = get(anonymousSessionId);
         if (!anonymous || anonymous.userId) throw new Error("A guest session is required to create an account.");
-        insertUser.run(userId, email, passwordSalt, passwordHash, displayName, anonymous.balance, anonymous.balance, leaderboardOptIn ? 1 : 0, createdAt);
+        insertUser.run(userId, email, passwordSalt, passwordHash, displayName, anonymous.balance, anonymous.balance, leaderboardOptIn ? 1 : 0, country, preferredCurrency, createdAt);
         insertAccountSession.run(sessionId, createdAt, userId);
         database.prepare(`
           INSERT OR IGNORE INTO game_receipts (
@@ -587,9 +596,12 @@ export function createSessionStore(database = openDatabase()) {
         return get(sessionId);
       })();
     },
-    createLoginSession({ currentSessionId, sessionId, userId, createdAt }) {
+    createLoginSession({ currentSessionId, sessionId, userId, country = null, createdAt }) {
       return database.transaction(() => {
         const current = get(currentSessionId);
+        if (country) {
+          updateCountryStatement.run(country, userId);
+        }
         insertAccountSession.run(sessionId, createdAt, userId);
         if (current && !current.userId) deleteSession.run(currentSessionId);
         return get(sessionId);
@@ -600,6 +612,19 @@ export function createSessionStore(database = openDatabase()) {
         deleteSession.run(currentSessionId);
         insertSession.run(sessionId, balance, createdAt);
         return get(sessionId);
+      })();
+    },
+    resetGuestBalance(id, balance) {
+      return database.transaction(() => {
+        const session = get(id);
+        if (!session || session.userId) return null;
+        updateGuest.run(
+          balance,
+          session.blackjack ? JSON.stringify(session.blackjack) : null,
+          session.poker ? JSON.stringify(session.poker) : null,
+          id,
+        );
+        return get(id);
       })();
     },
     update(id, changes) {
@@ -630,10 +655,20 @@ export function createSessionStore(database = openDatabase()) {
         createdAt,
       );
     },
-    updateProfile(id, { displayName, leaderboardOptIn }) {
+    updateProfile(id, { displayName, leaderboardOptIn, country, preferredCurrency }) {
       const session = get(id);
       if (!session?.userId) throw new Error("An account is required to update a profile.");
-      const result = updateProfileStatement.run(displayName, leaderboardOptIn ? 1 : 0, session.userId);
+      const nextCountry = country ?? session.account?.country ?? "US";
+      const nextPreferred = preferredCurrency === undefined
+        ? (session.account?.preferredCurrency ?? null)
+        : preferredCurrency;
+      const result = updateProfileStatement.run(
+        displayName,
+        leaderboardOptIn ? 1 : 0,
+        nextCountry,
+        nextPreferred,
+        session.userId,
+      );
       if (result.changes !== 1) throw new Error("Cannot update this account profile.");
       return get(id);
     },

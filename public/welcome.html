@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en" class="ll-theme">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080e0c" />
+    <meta
+      name="description"
+      content="First-time visitor pass for Lucky Lounge: 1,000 starting credits, 3:2 Blackjack, single-zero European Roulette, up to 15% pack bonuses, and 100 daily credits with zero rollover."
+    />
+    <title>Lucky Lounge — VIP Welcome & Player Returns</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href="/src/assets/images/vip_welcome_vault_1796670832507.jpg" />
+    <link rel="stylesheet" href="/lounge-theme.css" />
+    <link rel="stylesheet" href="/shared-nav.css" />
+    <link rel="stylesheet" href="/welcome.css" />
+    <script src="/lounge-shell.js" defer></script>
+    <script src="/welcome.js" defer></script>
+  </head>
+  <body>
+    <header class="route-topbar">
+      <a class="route-brand" href="/">
+        <span class="route-brand-mark">L</span>
+        <span class="route-brand-text">Lucky Lounge <sup class="route-demo-badge">DEMO</sup></span>
+      </a>
+      <nav class="lounge-route-nav" aria-label="Primary sections">
+        <a class="lounge-route-link" href="/">Lounge</a>
+        <a class="lounge-route-link" href="/welcome" data-guest-only aria-current="page">VIP Welcome</a>
+        <a class="lounge-route-link" href="/slots-club">Slots Club</a>
+        <a class="lounge-route-link" href="/table-room">Table Room</a>
+        <a class="lounge-route-link" href="/wallet" data-nav-wallet>Wallet</a>
+        <a class="lounge-route-link" href="/login" data-nav-account>Sign In</a>
+        <a class="lounge-route-link" href="/architecture">Architecture</a>
+      </nav>
+      <div class="route-balance-wrap">
+        <div class="route-balance-chip" aria-live="polite">
+          <span>Guest Stack</span>
+          <strong id="welcome-nav-balance" data-global-balance>Loading…</strong>
+        </div>
+        <a class="route-balance-action" href="#register-section">Claim Account</a>
+      </div>
+    </header>
+
+    <div id="welcome-redirect-notice" class="redirect-notice" role="status" aria-live="polite" hidden>
+      <p>You are already signed in. Returning to Lucky Lounge…</p>
+      <a class="btn-secondary" href="/">Go to Lounge →</a>
+    </div>
+
+    <main id="welcome-main" class="welcome-shell">
+      <section class="hero-stage" aria-labelledby="welcome-hero-title">
+        <div class="hero-editorial">
+          <p class="eyebrow">FIRST-TIME VISITOR PASS · VIRTUAL CREDITS ONLY</p>
+          <h1 id="welcome-hero-title" class="font-display">
+            Keep more of every hand.<br />
+            <span class="gold-text">More value back than standard casinos.</span>
+          </h1>
+          <p class="hero-lead">
+            Most casino sites trim Blackjack payouts to 6:5, spin double-zero roulette wheels, and lock bonus chips behind 40x rollover traps. Lucky Lounge opens every rule book in your favor — and carries your current <strong id="hero-guest-stack" class="inline-gold">1,000-credit</strong> guest stack straight into your free account.
+          </p>
+
+          <div class="hero-metrics" aria-label="Headline player return advantages">
+            <div class="metric-cell">
+              <span class="metric-kicker">NATURAL BLACKJACK</span>
+              <strong class="metric-value">3:2</strong>
+              <span class="metric-note">Full 1.5x payout vs. 6:5</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-kicker">REFILL PACK MATCH</span>
+              <strong class="metric-value">+15%</strong>
+              <span class="metric-note">Instant bonus chips, 0x lock</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-kicker">DAILY CHECK-IN</span>
+              <strong class="metric-value">+100</strong>
+              <span class="metric-note">Free credits every UTC day</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-kicker">EUROPEAN WHEEL</span>
+              <strong class="metric-value">2.70%</strong>
+              <span class="metric-note">Single-zero vs. 5.26% edge</span>
+            </div>
+          </div>
+
+          <div class="hero-cta-row">
+            <a class="btn-primary" href="#register-section">Create Free Account</a>
+            <a class="btn-secondary" href="/table-room">Try Live Games as Guest →</a>
+            <a class="btn-text" href="/login">Already registered? Sign in</a>
+          </div>
+          <p class="demo-disclaimer">
+            Demo only. Virtual credits carry no cash value, with zero real-money deposits or financial risk.
+          </p>
+        </div>
+
+        <figure class="hero-visual">
+          <img
+            src="/src/assets/images/vip_welcome_vault_1796670832507.jpg"
+            alt="Lucky Lounge private emerald blackjack table beside an illuminated brushed-gold vault"
+            referrerPolicy="no-referrer"
+          />
+          <figcaption class="visual-caption">
+            <span>EMERALD VAULT · PRIVATE TABLE RULES</span>
+            <strong>1,000 starter credits active now</strong>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="section-block" aria-labelledby="advantages-heading">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">01 · WHY PLAYERS REGISTER</p>
+            <h2 id="advantages-heading" class="font-display">Four structural edges built into every session</h2>
+          </div>
+          <p class="section-summary">
+            Every percentage and multiplier below reflects live rules running on our table and slot servers right now.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-wide">
+            <div class="bento-copy">
+              <p class="card-index">01 · TABLE PAYOUTS</p>
+              <h3 class="font-display">Player-first table rules across all 8 rooms</h3>
+              <p>
+                Blackjack pays true <strong>3:2</strong> on naturals with Split &amp; Double Down enabled. European Roulette runs a <strong>single-zero 37-pocket wheel</strong> paying <strong>35:1</strong> straight-up, cutting house edge nearly in half compared to double-zero American layouts.
+              </p>
+              <ul class="bento-specs">
+                <li><span>Blackjack Natural</span><strong>3:2 (+20% more than 6:5)</strong></li>
+                <li><span>Punto Banco Banker</span><strong>0.95:1 · 8:1 Tie</strong></li>
+                <li><span>Video Poker Royal</span><strong>250× Stake</strong></li>
+              </ul>
+            </div>
+            <div class="bento-media">
+              <img
+                src="/src/assets/images/emerald_vip_table_1796670831843.jpg"
+                alt="Brushed-gold 1,000-credit chips beside Ace of Spades, King of Hearts, and a mahogany single-zero roulette wheel"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <p class="card-index">02 · ZERO-ROLLOVER GRANTS</p>
+            <h3 class="font-display">100 Daily Check-In Credits + Up to +15% Pack Matches</h3>
+            <p>
+              Claim <strong>100 free credits</strong> every UTC day in one click and unlock Cashier packs that add <strong>+5% to +15%</strong> instant bonus chips with no wagering lockouts.
+            </p>
+            <div class="card-stat-row">
+              <span>7-Day Daily Grants</span>
+              <strong>+700 cr</strong>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <p class="card-index">03 · SLOTS &amp; MYSTERY DROPS</p>
+            <h3 class="font-display">6 Themed Cabinets · 10 Paylines · 3× Streak &amp; Jackpots</h3>
+            <p>
+              Spin across Cosmic, Pharaoh, Dragon, Cyber, Pirate, and Western cabinets with <strong>10 paylines</strong>, <strong>3×3 pattern bonuses</strong>, up to <strong>3× Hot Streak</strong> multipliers, and <strong>15× / 40× / 100×</strong> Mystery Jackpots.
+            </p>
+            <div class="card-stat-row">
+              <span>Grand Mystery Tier</span>
+              <strong>100× Stake</strong>
+            </div>
+          </article>
+
+          <article class="bento-card bento-wide-slim">
+            <div class="carryover-strip">
+              <div>
+                <p class="card-index">04 · INSTANT SESSION CARRYOVER</p>
+                <h3 class="font-display">Keep every chip you win right now</h3>
+                <p>
+                  Play as a guest first with zero sign-up wall. When you register below, your exact guest balance (<strong id="carryover-balance">1,000 credits</strong>) moves straight into your saved profile alongside achievements and full Cashier history.
+                </p>
+              </div>
+              <a class="btn-secondary" href="#register-section">Lock In Current Stack →</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-block comparison-layout" aria-labelledby="calculator-heading">
+        <div class="calc-panel">
+          <p class="eyebrow">02 · INTERACTIVE RETURN CALCULATOR</p>
+          <h2 id="calculator-heading" class="font-display">See how much more goes back into your stack</h2>
+          <p class="muted">
+            Select a Cashier refill tier and weekly check-in cadence to preview Lucky Lounge’s live bonus returns in your active display currency.
+          </p>
+
+          <div class="calc-group">
+            <span class="calc-label">Cashier refill pack tier</span>
+            <div class="calc-options" role="group" aria-label="Select refill pack tier">
+              <button type="button" class="calc-btn" data-pack="100" data-bonus-pct="0">100 cr · 0%</button>
+              <button type="button" class="calc-btn" data-pack="500" data-bonus-pct="0.05">500 cr · +5%</button>
+              <button type="button" class="calc-btn active" data-pack="2000" data-bonus-pct="0.10" aria-pressed="true">2,000 cr · +10%</button>
+              <button type="button" class="calc-btn" data-pack="5000" data-bonus-pct="0.15">5,000 cr · +15%</button>
+            </div>
+          </div>
+
+          <div class="calc-group">
+            <span class="calc-label">Weekly check-in schedule</span>
+            <div class="calc-options" role="group" aria-label="Select weekly check-in frequency">
+              <button type="button" class="calc-btn" data-days="3">3 days / wk</button>
+              <button type="button" class="calc-btn active" data-days="5" aria-pressed="true">5 days / wk</button>
+              <button type="button" class="calc-btn" data-days="7">7 days / wk</button>
+            </div>
+          </div>
+
+          <div class="calc-results" aria-live="polite">
+            <div class="calc-row">
+              <span>Starting Guest Stack (Kept on Signup)</span>
+              <strong id="calc-starter">1,000 cr</strong>
+            </div>
+            <div class="calc-row">
+              <span>Instant Pack Match Bonus (<span id="calc-bonus-rate">+10%</span>)</span>
+              <strong id="calc-pack-bonus">+200 cr</strong>
+            </div>
+            <div class="calc-row">
+              <span>Daily UTC Check-In Credits (<span id="calc-days-label">5 days</span>)</span>
+              <strong id="calc-daily-bonus">+500 cr</strong>
+            </div>
+            <div class="calc-row">
+              <span>Est. 3:2 vs 6:5 Blackjack Edge Saved (20 naturals)</span>
+              <strong id="calc-blackjack-edge">+120 cr</strong>
+            </div>
+            <div class="calc-total">
+              <div>
+                <span>Total Extra Value Returned</span>
+                <small id="calc-total-money">Equivalent to $455.00 USD</small>
+              </div>
+              <strong id="calc-total-credits">+1,820 cr</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="compare-panel">
+          <p class="eyebrow">03 · SIDE-BY-SIDE BENCHMARK</p>
+          <h2 class="font-display">Lucky Lounge vs. typical casino sites</h2>
+          <p class="muted">
+            Transparent virtual rules with zero hidden wagering multipliers.
+          </p>
+
+          <div class="table-wrap">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th scope="col">Player Advantage</th>
+                  <th scope="col" class="col-ll">Lucky Lounge</th>
+                  <th scope="col">Typical Sites</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Natural Blackjack Payout</td>
+                  <td class="col-ll"><strong>3:2 (1.5×)</strong></td>
+                  <td>6:5 (1.2×)</td>
+                </tr>
+                <tr>
+                  <td>Roulette House Edge</td>
+                  <td class="col-ll"><strong>2.70% (Single-Zero)</strong></td>
+                  <td>5.26% (Double-Zero)</td>
+                </tr>
+                <tr>
+                  <td>Pack Match Bonus</td>
+                  <td class="col-ll"><strong>Up to +15% instant</strong></td>
+                  <td>35×–40× wagering lock</td>
+                </tr>
+                <tr>
+                  <td>Daily Free Credits</td>
+                  <td class="col-ll"><strong>100 / UTC day</strong></td>
+                  <td>VIP tiers only</td>
+                </tr>
+                <tr>
+                  <td>Guest Play Before Signup</td>
+                  <td class="col-ll"><strong>Full access + Carryover</strong></td>
+                  <td>Forced registration wall</td>
+                </tr>
+                <tr>
+                  <td>Slot Jackpot &amp; Streak Boost</td>
+                  <td class="col-ll"><strong>Up to 3× + 100× Drop</strong></td>
+                  <td>Flat base lines</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="register-section" class="register-band" aria-labelledby="register-heading">
+        <div class="register-pitch">
+          <p class="eyebrow">04 · CLAIM YOUR FREE VIP ACCOUNT</p>
+          <h2 id="register-heading" class="font-display">Save your balance &amp; unlock Wallet + Daily Grants in 20 seconds</h2>
+          <p class="lead">
+            Registering preserves your current guest credits (<strong id="register-guest-stack">1,000 credits</strong>), unlocks your first <strong>+100 Daily UTC Grant</strong> immediately, and opens the Cashier Wallet with up to <strong>+15% match packs</strong>.
+          </p>
+          <ol class="register-steps">
+            <li>
+              <span>01</span>
+              <div>
+                <strong>Guest Credits Transfer Automatically</strong>
+                <p>Zero lost progress — your active table &amp; slot stack moves with you.</p>
+              </div>
+            </li>
+            <li>
+              <span>02</span>
+              <div>
+                <strong>Claim 100 Credits Today &amp; Every Day</strong>
+                <p>Daily rewards unlock immediately upon account creation.</p>
+              </div>
+            </li>
+            <li>
+              <span>03</span>
+              <div>
+                <strong>Full Cashier Wallet &amp; Badges</strong>
+                <p>Track ledger receipts, refill bonus tiers, and unlock lounge badges.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="register-card" id="register-card">
+          <div id="register-form-wrap">
+            <h3 class="font-display">Create free account</h3>
+            <p class="form-sub">No card required. Virtual credits only.</p>
+
+            <form id="welcome-register-form" novalidate>
+              <label class="field">
+                <span>Email address</span>
+                <input id="welcome-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+              </label>
+
+              <label class="field">
+                <span>Display name (shown at tables &amp; leaderboard)</span>
+                <input
+                  id="welcome-display-name"
+                  name="displayName"
+                  type="text"
+                  minlength="3"
+                  maxlength="20"
+                  autocomplete="nickname"
+                  placeholder="3–20 characters"
+                  required
+                />
+              </label>
+
+              <label class="field">
+                <span>Password</span>
+                <div class="password-wrap">
+                  <input
+                    id="welcome-password"
+                    name="password"
+                    type="password"
+                    minlength="12"
+                    maxlength="128"
+                    autocomplete="new-password"
+                    placeholder="At least 12 characters"
+                    required
+                  />
+                  <button
+                    id="welcome-toggle-password"
+                    class="password-toggle"
+                    type="button"
+                    aria-pressed="false"
+                    aria-label="Show password"
+                  >
+                    Show
+                  </button>
+                </div>
+                <small id="welcome-password-hint" class="field-hint">Use at least 12 characters (0/12).</small>
+              </label>
+
+              <label class="field">
+                <span>Country / Currency Region</span>
+                <select id="welcome-country" name="country">
+                  <option value="US">United States (USD / DLL)</option>
+                  <option value="MX">Mexico (MXN — Pesos)</option>
+                  <option value="CA">Canada (USD / DLL)</option>
+                  <option value="OTHER">Other Region (USD / DLL)</option>
+                </select>
+              </label>
+
+              <label class="checkbox-row">
+                <input id="welcome-leaderboard" name="leaderboardOptIn" type="checkbox" checked />
+                <span>Show my display name on the public leaderboard</span>
+              </label>
+
+              <p id="welcome-feedback" class="feedback" role="alert" hidden></p>
+
+              <button id="welcome-submit-btn" class="btn-primary btn-full" type="submit">
+                Create Free Account &amp; Keep My Stack
+              </button>
+            </form>
+
+            <p class="switch-login">
+              Already have an account? <a href="/login">Sign in here →</a>
+            </p>
+          </div>
+
+          <div id="register-success-wrap" class="success-panel" hidden>
+            <p class="eyebrow">WELCOME TO LUCKY LOUNGE</p>
+            <h3 id="success-heading" class="font-display">Your VIP account is active</h3>
+            <p id="success-detail" class="lead"></p>
+            <div class="success-actions">
+              <a class="btn-primary" href="/wallet">Claim Daily Grant &amp; Open Wallet →</a>
+              <a class="btn-secondary" href="/">Enter the Lounge →</a>
+              <a class="btn-secondary" href="/slots-club">Play Slots Club</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="welcome-footer">
+        <span>LUCKY LOUNGE · VIP WELCOME</span>
+        <span>Demo only. Credits have no cash value. · <a href="/">Back to Lounge</a></span>
+      </footer>
+    </main>
+  </body>
+</html>

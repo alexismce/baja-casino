@@ -1410,4 +1410,50 @@ body.premium-theme {
   border-radius: 6px;
 }
 
+.guest-promo-banner {
+  margin-top: 22px;
+  padding: 22px 24px;
+  border: 1px solid var(--ll-border-brass, rgba(232, 201, 129, 0.36));
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at right center, rgba(232, 201, 129, 0.1), transparent 48%),
+    var(--ll-surface-translucent, rgba(17, 27, 24, 0.92));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
 
+.guest-promo-copy {
+  flex: 1 1 480px;
+}
+
+.guest-promo-copy .eyebrow {
+  margin: 0 0 6px;
+  color: var(--ll-brass, #e8c981);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.guest-promo-copy h2 {
+  margin: 0 0 8px;
+  font-size: clamp(18px, 2vw, 23px);
+  color: var(--ll-cream, #f4f1e8);
+  line-height: 1.25;
+}
+
+.guest-promo-copy p {
+  margin: 0;
+  color: var(--ll-muted, #a9b8af);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.guest-promo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

@@ -11,10 +11,13 @@
 
   const subscribers = new Set();
   let lastBalance = null;
+  let inFlightRefresh = null;
   let authState = {
     known: false,
     authenticated: false,
     displayName: null,
+    country: null,
+    preferredCurrency: null,
   };
 
   function normalizeMode(value) {
@@ -23,6 +26,16 @@
     if (raw === "usd") return "USD";
     if (raw === "credits") return "credits";
     return null;
+  }
+
+  function localeDefaultCurrency() {
+    try {
+      const lang = String(navigator.language || "").toLowerCase();
+      if (lang.startsWith("es-mx")) return "MXN";
+    } catch {
+      // Ignore navigator restrictions.
+    }
+    return "USD";
   }
 
   function readInitialCurrency() {
@@ -36,7 +49,7 @@
     } catch {
       // Ignore storage access restrictions.
     }
-    return "USD";
+    return localeDefaultCurrency();
   }
 
   let activeCurrency = readInitialCurrency();
@@ -159,6 +172,8 @@
           balance: lastBalance,
           authenticated: authState.authenticated,
           displayName: authState.displayName,
+          country: authState.country,
+          preferredCurrency: authState.preferredCurrency,
           authKnown: authState.known,
           authChanged,
         });
@@ -204,12 +219,35 @@
     const nextName = nextAuth && typeof next.displayName === "string" && next.displayName.trim()
       ? next.displayName.trim()
       : null;
-    const authChanged = !authState.known || authState.authenticated !== nextAuth || authState.displayName !== nextName;
+    const nextCountry = nextAuth && typeof next.country === "string" && next.country.trim()
+      ? next.country.trim().toUpperCase()
+      : null;
+    const nextPreferredCurrency = nextAuth && next.preferredCurrency !== undefined
+      ? normalizeMode(next.preferredCurrency)
+      : null;
+    const authChanged =
+      authState.known &&
+      (authState.authenticated !== nextAuth ||
+        authState.displayName !== nextName ||
+        authState.country !== nextCountry ||
+        authState.preferredCurrency !== nextPreferredCurrency);
+
+    const serverCurrency = nextAuth ? normalizeMode(next.currency) : null;
+    if (serverCurrency && serverCurrency !== activeCurrency) {
+      activeCurrency = serverCurrency;
+      persistCurrency(serverCurrency);
+    } else if (authChanged && !nextAuth) {
+      const guestMode = localeDefaultCurrency();
+      activeCurrency = guestMode;
+      persistCurrency(guestMode);
+    }
 
     authState = {
       known: true,
       authenticated: nextAuth,
       displayName: nextName,
+      country: nextCountry,
+      preferredCurrency: nextPreferredCurrency,
     };
 
     if (typeof next.balance === "number" && Number.isFinite(next.balance)) {
@@ -224,34 +262,66 @@
   }
 
   async function refreshBalance() {
-    try {
-      const response = await fetch("/api/state", {
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      if (!response.ok) return null;
-      const state = await response.json();
-      const prevAuth = authState.authenticated;
-      const prevKnown = authState.known;
-      const nextAuth = Boolean(state.authenticated);
-      const nextName = nextAuth && typeof state.displayName === "string" && state.displayName.trim()
-        ? state.displayName.trim()
-        : null;
-      const authChanged = !prevKnown || prevAuth !== nextAuth || authState.displayName !== nextName;
+    if (inFlightRefresh) return inFlightRefresh;
+    inFlightRefresh = (async () => {
+      try {
+        const response = await fetch("/api/state", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (!response.ok) return null;
+        const state = await response.json();
+        const prevAuth = authState.authenticated;
+        const prevName = authState.displayName;
+        const prevCountry = authState.country;
+        const prevPref = authState.preferredCurrency;
+        const prevKnown = authState.known;
+        const nextAuth = Boolean(state.authenticated);
+        const nextName = nextAuth && typeof state.displayName === "string" && state.displayName.trim()
+          ? state.displayName.trim()
+          : null;
+        const nextCountry = nextAuth && typeof state.country === "string" && state.country.trim()
+          ? state.country.trim().toUpperCase()
+          : null;
+        const nextPref = nextAuth && state.preferredCurrency !== undefined
+          ? normalizeMode(state.preferredCurrency)
+          : null;
+        const authChanged =
+          prevKnown &&
+          (prevAuth !== nextAuth ||
+            prevName !== nextName ||
+            prevCountry !== nextCountry ||
+            prevPref !== nextPref);
 
-      if (typeof state.balance === "number") {
-        lastBalance = state.balance;
+        const serverCurrency = nextAuth ? normalizeMode(state.currency) : null;
+        if (serverCurrency && serverCurrency !== activeCurrency) {
+          activeCurrency = serverCurrency;
+          persistCurrency(serverCurrency);
+        } else if (authChanged && !nextAuth) {
+          const guestMode = localeDefaultCurrency();
+          activeCurrency = guestMode;
+          persistCurrency(guestMode);
+        }
+
+        if (typeof state.balance === "number") {
+          lastBalance = state.balance;
+        }
+        authState = {
+          known: true,
+          authenticated: nextAuth,
+          displayName: nextName,
+          country: nextCountry,
+          preferredCurrency: nextPref,
+        };
+        emitChange(authChanged);
+        return state;
+      } catch {
+        return null;
+      } finally {
+        inFlightRefresh = null;
       }
-      authState = {
-        known: true,
-        authenticated: nextAuth,
-        displayName: nextName,
-      };
-      emitChange(authChanged);
-      return state;
-    } catch {
-      return null;
-    }
+    })();
+    return inFlightRefresh;
   }
 
   async function signOut() {

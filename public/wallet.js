@@ -15,6 +15,7 @@ const guestNameInput = document.querySelector("#guest-display-name");
 const guestPasswordInput = document.querySelector("#guest-password");
 const guestTogglePwBtn = document.querySelector("#guest-toggle-pw");
 const guestPwHint = document.querySelector("#guest-pw-hint");
+const guestCountrySelect = document.querySelector("#guest-country");
 const guestAuthFeedback = document.querySelector("#guest-auth-feedback");
 const guestAuthSubmit = document.querySelector("#guest-auth-submit");
 const guestFillDemoBtn = document.querySelector("#guest-fill-demo");
@@ -87,6 +88,7 @@ let activeCurrency = window.LuckyLoungeShell?.getCurrency() === "MXN" ? "MXN" : 
 let transferKind = "deposit";
 let methodFormType = "card";
 let ledgerFilter = "all";
+let isLoadingWallet = false;
 let selectedMethodChoice = { mode: "fallback", type: "card", id: null, label: "Instant Card" };
 let walletState = {
   balance: 0,
@@ -164,6 +166,18 @@ function setGuestAuthMode(mode) {
   guestNameInput.disabled = !registering;
   guestNameInput.required = registering;
   guestPwHint.hidden = !registering;
+  if (guestCountrySelect) {
+    const savedOpt = guestCountrySelect.querySelector('option[value=""]');
+    if (savedOpt) {
+      savedOpt.hidden = registering;
+      savedOpt.disabled = registering;
+    }
+    if (registering && !guestCountrySelect.value) {
+      guestCountrySelect.value = navigator.language?.toLowerCase().startsWith("es-mx") ? "MX" : "US";
+    } else if (!registering) {
+      guestCountrySelect.value = "";
+    }
+  }
   if (registering) {
     guestPasswordInput.setAttribute("minlength", "12");
     guestPasswordInput.autocomplete = "new-password";
@@ -181,7 +195,8 @@ function setGuestAuthMode(mode) {
 }
 
 function setActiveCurrency(currency, { fromShell = false } = {}) {
-  const normalizedFiat = currency === "MXN" ? "MXN" : "USD";
+  const accountCountryFiat = walletState.account?.country === "MX" ? "MXN" : "USD";
+  const normalizedFiat = currency === "MXN" ? "MXN" : currency === "USD" ? "USD" : accountCountryFiat;
   activeCurrency = normalizedFiat;
   if (!fromShell && window.LuckyLoungeShell) {
     window.LuckyLoungeShell.setCurrency(currency === "credits" ? "credits" : normalizedFiat);
@@ -637,6 +652,8 @@ function setMethodFormType(type) {
 }
 
 async function loadWallet({ broadcast = false } = {}) {
+  if (isLoadingWallet) return;
+  isLoadingWallet = true;
   try {
     const state = await apiRequest("/api/state");
     const bal = Number(state.balance ?? 0);
@@ -659,13 +676,18 @@ async function loadWallet({ broadcast = false } = {}) {
       {
         authenticated: true,
         displayName: data.account?.displayName ?? state.displayName ?? null,
+        country: data.account?.country ?? state.country ?? null,
+        preferredCurrency: data.account?.preferredCurrency ?? state.preferredCurrency ?? null,
+        currency: data.account?.currency ?? state.currency ?? null,
         balance: Number(data.balance ?? bal),
       },
       { broadcast },
     );
+    const resolvedWalletCurrency = data.account?.currency ?? state.currency ?? "USD";
+    setActiveCurrency(resolvedWalletCurrency, { fromShell: true });
     guestView.hidden = true;
     workspace.hidden = false;
-    walletOwnerMeta.textContent = `${data.account.displayName} (${data.account.email}) · 1 credit = $0.25 USD / $5.00 MXN`;
+    walletOwnerMeta.textContent = `${data.account.displayName} (${data.account.email}) · ${data.account.country || "US"} · Display ${resolvedWalletCurrency}`;
     selectedMethodChoice = getDefaultMethodChoice();
     renderKpis();
     renderSavedMethods();
@@ -680,6 +702,8 @@ async function loadWallet({ broadcast = false } = {}) {
       return;
     }
     navBalance.textContent = "Offline";
+  } finally {
+    isLoadingWallet = false;
   }
 }
 
@@ -723,9 +747,13 @@ guestAuthForm.addEventListener("submit", async (event) => {
   showFeedback(guestAuthFeedback, "");
   try {
     const payload = { email, password };
+    const selectedCountry = guestCountrySelect?.value || "";
     if (guestMode === "register") {
       payload.displayName = guestNameInput.value.trim();
       payload.leaderboardOptIn = false;
+      payload.country = selectedCountry || "US";
+    } else if (selectedCountry) {
+      payload.country = selectedCountry;
     }
     const authResult = await apiRequest(guestMode === "register" ? "/api/auth/register" : "/api/auth/login", {
       method: "POST",
@@ -736,6 +764,9 @@ guestAuthForm.addEventListener("submit", async (event) => {
       {
         authenticated: Boolean(authResult.account),
         displayName: authResult.account?.displayName ?? null,
+        country: authResult.account?.country ?? null,
+        preferredCurrency: authResult.account?.preferredCurrency ?? null,
+        currency: authResult.currency ?? authResult.account?.currency ?? null,
         balance: authResult.balance,
       },
       { broadcast: true },
@@ -767,7 +798,7 @@ walletSignOutBtn?.addEventListener("click", async () => {
 // Currency & daily grant handlers
 window.LuckyLoungeShell?.onChange(({ currency, authChanged }) => {
   setActiveCurrency(currency, { fromShell: true });
-  if (authChanged) {
+  if (authChanged && !isLoadingWallet) {
     void loadWallet();
   }
 });

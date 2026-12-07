@@ -70,3 +70,7 @@ html.ll-theme > body {
 .ll-tabular {
   font-variant-numeric: tabular-nums;
 }
+
+[hidden] {
+  display: none !important;
+}

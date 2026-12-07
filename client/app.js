@@ -112,9 +112,17 @@ const betDecButton = document.querySelector("#bet-dec");
 const betIncButton = document.querySelector("#bet-inc");
 const roomDrawerToggle = document.querySelector("#room-drawer-toggle");
 const roomDrawerPanel = document.querySelector("#room-drawer-panel");
+const tableGalleryView = document.querySelector("#table-gallery-view");
+const tableStageView = document.querySelector("#table-stage-view");
+const tableGalleryStatus = document.querySelector("#table-gallery-status");
+const tableGalleryCards = [...document.querySelectorAll("[data-gallery-game]")];
+const tableFilterTabs = [...document.querySelectorAll("[data-table-filter]")];
+const backToGalleryBtn = document.querySelector("#back-to-gallery-btn");
+const boardGalleryLink = document.querySelector("#board-gallery-link");
 const rouletteQuickPicks = document.querySelector("#roulette-quick-picks");
 const currencyModeToggle = document.querySelector("#currency-mode-toggle");
 const roomNavBalance = document.querySelector("#room-nav-balance");
+const guestRefillBtn = document.querySelector("#guest-refill-btn");
 const musicTrackSelect = document.querySelector("#music-track");
 const selectedRouletteNumbers = new Set([0]);
 const selectedRouletteOutsides = new Set();
@@ -138,6 +146,8 @@ let loungeScene;
 let currentMode = "blackjack";
 let blackjackActive = false;
 let pokerActive = false;
+const disabledLobbyGames = new Set();
+let activeGalleryFilter = "all";
 let storedSoundPreference = "on";
 try {
   storedSoundPreference =
@@ -217,6 +227,11 @@ let slotWheelEnabled =
   requestedMode === "fortune-slots" ||
   (isSlotMode(requestedMode) && requestedParams.get("wheel") === "1");
 if (GAME_MODES.includes(requestedMode)) currentMode = requestedMode;
+const wantsArtifactsAnchor = window.location.hash === "#artifacts-vault";
+let roomView =
+  GAME_MODES.includes(requestedMode) || wantsArtifactsAnchor
+    ? "stage"
+    : "gallery";
 let lastSlotMode = isSlotMode(currentMode) ? currentMode : "slots";
 const gameTabs = [
   slotsTab,
@@ -789,11 +804,22 @@ const takeoverFx = window.LuckyTakeoverFX.create({
       : null,
 });
 
+function syncGuestRefillVisibility() {
+  if (!guestRefillBtn) return;
+  const isGuest = !window.LuckyLoungeShell?.isAuthenticated?.();
+  guestRefillBtn.hidden = !(
+    isGuest &&
+    typeof lastKnownBalance === "number" &&
+    lastKnownBalance < 100
+  );
+}
+
 function updateBalanceDisplay(balance) {
   const numeric = Number(balance);
   if (!Number.isFinite(numeric)) return;
   lastKnownBalance = numeric;
   window.LuckyLoungeShell?.setBalance(numeric);
+  syncGuestRefillVisibility();
   const nextBalance =
     currencyMode === "credits"
       ? `${numeric.toLocaleString()} credits`
@@ -814,6 +840,30 @@ function updateBalanceDisplay(balance) {
     balanceDisplay.classList.add("balance-update");
   }
 }
+
+guestRefillBtn?.addEventListener("click", async () => {
+  if (pendingRequestId) return;
+  guestRefillBtn.disabled = true;
+  try {
+    const res = await fetch("/api/guest/refill", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Could not reset demo credits.");
+    updateBalanceDisplay(data.balance);
+    resultDisplay.className = "result win";
+    resultDisplay.textContent = "Demo credits reset to 1,000. Place your wager when ready!";
+    void playCue("ui");
+  } catch (error) {
+    resultDisplay.className = "result loss";
+    resultDisplay.textContent = error.message || "Could not reset demo credits.";
+  } finally {
+    guestRefillBtn.disabled = false;
+  }
+});
 
 updateCurrencyButtonLabel();
 currencyModeToggle?.addEventListener("click", () => {
@@ -844,6 +894,8 @@ window.LuckyLoungeShell?.onChange(({ currency, balance, authChanged }) => {
     updateBalanceDisplay(balance);
   } else if (lastKnownBalance !== undefined) {
     updateBalanceDisplay(lastKnownBalance);
+  } else {
+    syncGuestRefillVisibility();
   }
   updateBetPresets();
   if (authChanged && socket.connected) {
@@ -2475,6 +2527,21 @@ class LoungeScene extends Phaser.Scene {
     updateAppLoader("Canvas ready. Connecting to the live server…", 60);
     this.drawMode();
     syncGameModeUI(this.mode);
+    if (typeof syncRoomView === "function" && typeof roomView !== "undefined") {
+      syncRoomView(roomView, { updateUrl: false });
+    }
+    if (
+      typeof wantsArtifactsAnchor !== "undefined" &&
+      wantsArtifactsAnchor &&
+      typeof roomDrawerPanel !== "undefined" &&
+      roomDrawerPanel &&
+      typeof roomDrawerToggle !== "undefined" &&
+      roomDrawerToggle
+    ) {
+      roomDrawerPanel.hidden = false;
+      roomDrawerToggle.setAttribute("aria-expanded", "true");
+      roomDrawerToggle.textContent = "Hide Info";
+    }
     updateConnection(socket.connected);
     maybeFinishAppLoading();
   }
@@ -5337,6 +5404,131 @@ function finishPendingRequest() {
   updateConnection(socket.connected);
 }
 
+function syncGalleryCards() {
+  for (const card of tableGalleryCards) {
+    const game = card.dataset.galleryGame;
+    const category = card.dataset.tableCategory;
+    const matchesFilter =
+      activeGalleryFilter === "all" || category === activeGalleryFilter;
+    card.hidden = !matchesFilter;
+    const paused = disabledLobbyGames.has(game);
+    const activeHand =
+      (game === "blackjack" && blackjackActive) ||
+      (game === "poker" && pokerActive);
+    card.classList.toggle("is-paused", paused);
+    card.classList.toggle("is-active-hand", activeHand);
+    card.disabled = paused;
+    const cta = card.querySelector(".table-card-cta");
+    if (cta) {
+      cta.textContent = paused
+        ? "Paused"
+        : activeHand
+          ? "Resume Hand →"
+          : "Enter Table →";
+    }
+  }
+  if (tableGalleryStatus) {
+    if (disabledLobbyGames.size > 0) {
+      tableGalleryStatus.textContent =
+        "Some tables are temporarily paused by the operator";
+    } else if (blackjackActive || pokerActive) {
+      tableGalleryStatus.textContent =
+        "Active hand in play · Select your table to resume";
+    } else {
+      tableGalleryStatus.textContent =
+        "Server-settled demo play · 1–100 cr limits";
+    }
+  }
+}
+
+function setGalleryFilter(filter) {
+  activeGalleryFilter = filter || "all";
+  for (const tab of tableFilterTabs) {
+    const active = tab.dataset.tableFilter === activeGalleryFilter;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  }
+  syncGalleryCards();
+}
+
+function syncRoomView(view, { pushHistory = false, updateUrl = true } = {}) {
+  roomView = view === "stage" ? "stage" : "gallery";
+  document.body.dataset.roomView = roomView;
+  if (tableGalleryView) tableGalleryView.hidden = roomView !== "gallery";
+  if (tableStageView) tableStageView.hidden = roomView !== "stage";
+  syncGalleryCards();
+  if (roomView === "stage") {
+    syncGameModeUI(currentMode);
+    updateConnection(socket.connected);
+    window.requestAnimationFrame(() => {
+      loungeScene?.scale?.refresh();
+      window.dispatchEvent(new Event("resize"));
+    });
+    window.setTimeout(() => loungeScene?.scale?.refresh(), 80);
+  }
+  if (updateUrl) {
+    updateGameUrl({ push: pushHistory });
+  }
+}
+
+function enterTableGame(mode, { pushHistory = true } = {}) {
+  if (!GAME_MODES.includes(mode) || pendingRequestId) return;
+  if (disabledLobbyGames.has(mode)) {
+    if (tableGalleryStatus) {
+      tableGalleryStatus.textContent =
+        "This table is currently paused by the operator.";
+    }
+    return;
+  }
+  if (
+    (blackjackActive && mode !== "blackjack") ||
+    (pokerActive && mode !== "poker")
+  ) {
+    const activeTable = blackjackActive ? "blackjack" : "poker";
+    if (loungeScene) {
+      if (currentMode !== activeTable) setMode(activeTable);
+      else syncGameModeUI(activeTable);
+    }
+    syncRoomView("stage", { pushHistory });
+    resultDisplay.className = "result loss";
+    resultDisplay.textContent =
+      "Finish your active hand before switching to another table.";
+    return;
+  }
+  const switching = mode !== currentMode;
+  currentMode = mode;
+  if (isSlotMode(mode)) lastSlotMode = mode;
+  if (loungeScene) {
+    if (switching) {
+      bonusDisplay.hidden = true;
+      bonusMusicUntil = 0;
+      loungeScene.setMode(mode);
+    }
+    betInput.disabled =
+      (blackjackActive && mode === "blackjack") ||
+      (pokerActive && mode === "poker");
+  }
+  syncRoomView("stage", { pushHistory });
+  if (blackjackActive && mode === "blackjack") {
+    resultDisplay.className = "result";
+    resultDisplay.textContent = "Your turn. Choose an available action.";
+    spinLabel.textContent = "Hand in play";
+  } else if (pokerActive && mode === "poker") {
+    resultDisplay.className = "result";
+    resultDisplay.textContent = "Choose cards to hold, then draw.";
+    spinLabel.textContent = "Draw";
+  }
+  window.scrollTo({ top: 0, behavior: REDUCE_MOTION ? "auto" : "smooth" });
+  void playCue("ui");
+}
+
+function returnToTableGallery({ pushHistory = true } = {}) {
+  if (pendingRequestId) return;
+  syncRoomView("gallery", { pushHistory });
+  window.scrollTo({ top: 0, behavior: REDUCE_MOTION ? "auto" : "smooth" });
+  void playCue("ui");
+}
+
 function setMode(mode) {
   if (
     !GAME_MODES.includes(mode) ||
@@ -5358,13 +5550,23 @@ function setMode(mode) {
   updateGameUrl();
 }
 
-function updateGameUrl() {
+function updateGameUrl({ push = false } = {}) {
   const url = new URL(window.location.href);
-  url.searchParams.set("game", isSlotMode(currentMode) ? "slots" : currentMode);
-  if (isSlotMode(currentMode) && slotWheelEnabled)
-    url.searchParams.set("wheel", "1");
-  else url.searchParams.delete("wheel");
-  window.history.replaceState(window.history.state, "", url);
+  if (typeof roomView !== "undefined" && roomView === "gallery") {
+    url.searchParams.delete("game");
+    url.searchParams.delete("wheel");
+    url.hash = "";
+  } else {
+    url.searchParams.set("game", isSlotMode(currentMode) ? "slots" : currentMode);
+    if (isSlotMode(currentMode) && slotWheelEnabled)
+      url.searchParams.set("wheel", "1");
+    else url.searchParams.delete("wheel");
+  }
+  if (push) {
+    window.history.pushState({ roomView: typeof roomView !== "undefined" ? roomView : "stage", game: currentMode }, "", url);
+  } else {
+    window.history.replaceState(window.history.state, "", url);
+  }
 }
 
 function requestBlackjackAction(action) {
@@ -5405,6 +5607,7 @@ function applyVideoPokerStart(response) {
   spinLabel.textContent = "Draw";
   betInput.disabled = true;
   updateConnection(socket.connected);
+  syncGalleryCards();
 }
 
 function applyVideoPokerResult(response) {
@@ -5434,6 +5637,7 @@ function applyVideoPokerResult(response) {
   spinLabel.textContent = "Deal";
   betInput.disabled = false;
   updateConnection(socket.connected);
+  syncGalleryCards();
 }
 
 function applyBlackjackResponse(response, finished) {
@@ -5441,6 +5645,7 @@ function applyBlackjackResponse(response, finished) {
   if (currentMode !== "blackjack") setMode("blackjack");
   pendingRequestId = undefined;
   blackjackActive = !finished;
+  syncGalleryCards();
   loungeScene.showBlackjackState(response.state, finished);
   if (finished) {
     const messages = {
@@ -5672,6 +5877,48 @@ threecardTab?.addEventListener("click", () => setMode("threecard"));
 crapsTab?.addEventListener("click", () => setMode("craps"));
 diceTab.addEventListener("click", () => setMode("dice"));
 coinTab.addEventListener("click", () => setMode("coin"));
+tableGalleryCards.forEach((card) => {
+  card.addEventListener("click", () => {
+    const game = card.dataset.galleryGame;
+    if (game) enterTableGame(game, { pushHistory: true });
+  });
+});
+tableFilterTabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    setGalleryFilter(tab.dataset.tableFilter || "all");
+    void playCue("ui");
+  });
+});
+backToGalleryBtn?.addEventListener("click", () => {
+  returnToTableGallery({ pushHistory: true });
+});
+boardGalleryLink?.addEventListener("click", () => {
+  returnToTableGallery({ pushHistory: true });
+});
+window.addEventListener("popstate", () => {
+  const params = new URLSearchParams(window.location.search);
+  const paramGame = params.get("game");
+  if (GAME_MODES.includes(paramGame)) {
+    enterTableGame(paramGame, { pushHistory: false });
+  } else {
+    returnToTableGallery({ pushHistory: false });
+  }
+});
+fetch("/api/lobby-config", { cache: "no-store" })
+  .then((res) => (res.ok ? res.json() : null))
+  .then((cfg) => {
+    disabledLobbyGames.clear();
+    for (const item of cfg?.disabledGames ?? []) {
+      disabledLobbyGames.add(item);
+    }
+    syncGalleryCards();
+    if (roomView === "stage" && disabledLobbyGames.has(currentMode)) {
+      resultDisplay.className = "result loss";
+      resultDisplay.textContent =
+        "This table is currently paused by the operator. Choose another table from the gallery.";
+    }
+  })
+  .catch(() => {});
 blackjackActionButtons.forEach((button) => {
   button.addEventListener("click", () => {
     void playCue("ui");
@@ -5816,11 +6063,18 @@ socket.on("connect_error", (error) => {
   const message = String(error?.message ?? "connection error");
   if (/session is missing or invalid/i.test(message) && !sessionRefreshInFlight) {
     sessionRefreshInFlight = true;
-    fetch("/api/state", { credentials: "same-origin", cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) return;
-        const state = await response.json();
-        updateBalanceDisplay(state.balance);
+    const refresh = window.LuckyLoungeShell?.refreshBalance
+      ? window.LuckyLoungeShell.refreshBalance()
+      : fetch("/api/state", { credentials: "same-origin", cache: "no-store" })
+          .then((response) => (response.ok ? response.json() : null));
+    Promise.resolve(refresh)
+      .then((state) => {
+        if (state && typeof state.balance === "number") {
+          updateBalanceDisplay(state.balance);
+        }
+        if (!socket.connected) {
+          socket.connect();
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -5997,11 +6251,24 @@ socket.on("blackjack_over", (response) =>
 socket.on("video_poker_start", applyVideoPokerStart);
 socket.on("video_poker_result", applyVideoPokerResult);
 
-fetch("/api/state", { credentials: "same-origin", cache: "no-store" })
-  .then(async (response) => {
-    const state = await response.json();
-    if (!response.ok)
-      throw new Error(state.error ?? "Could not initialize the game.");
+const initRoomSession = window.LuckyLoungeShell?.refreshBalance
+  ? window.LuckyLoungeShell.refreshBalance().then((state) => {
+      if (!state || typeof state.balance !== "number") {
+        throw new Error("Could not initialize the game.");
+      }
+      return state;
+    })
+  : fetch("/api/state", { credentials: "same-origin", cache: "no-store" }).then(
+      async (response) => {
+        const state = await response.json();
+        if (!response.ok)
+          throw new Error(state.error ?? "Could not initialize the game.");
+        return state;
+      },
+    );
+
+initRoomSession
+  .then((state) => {
     updateBalanceDisplay(state.balance);
     socket.connect();
   })

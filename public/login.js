@@ -14,6 +14,7 @@ const togglePasswordBtn = document.querySelector("#toggle-password");
 const passwordHint = document.querySelector("#password-hint");
 const leaderboardField = document.querySelector("#field-leaderboard");
 const leaderboardCheckbox = document.querySelector("#login-leaderboard");
+const loginCountrySelect = document.querySelector("#login-country");
 const authFeedback = document.querySelector("#auth-feedback");
 const authSubmitBtn = document.querySelector("#auth-submit-btn");
 const fillDemoBtn = document.querySelector("#fill-demo-btn");
@@ -26,6 +27,8 @@ const statGames = document.querySelector("#stat-games");
 const statWins = document.querySelector("#stat-wins");
 const profileForm = document.querySelector("#profile-form");
 const profileDisplayName = document.querySelector("#profile-display-name");
+const profileCountrySelect = document.querySelector("#profile-country");
+const profileCurrencySelect = document.querySelector("#profile-currency");
 const profileLeaderboard = document.querySelector("#profile-leaderboard");
 const profileFeedback = document.querySelector("#profile-feedback");
 const claimDailyBtn = document.querySelector("#claim-daily-btn");
@@ -101,6 +104,19 @@ function setMode(mode) {
   leaderboardField.hidden = !registering;
   leaderboardCheckbox.disabled = !registering;
 
+  if (loginCountrySelect) {
+    const savedOpt = loginCountrySelect.querySelector('option[value=""]');
+    if (savedOpt) {
+      savedOpt.hidden = registering;
+      savedOpt.disabled = registering;
+    }
+    if (registering && !loginCountrySelect.value) {
+      loginCountrySelect.value = navigator.language?.toLowerCase().startsWith("es-mx") ? "MX" : "US";
+    } else if (!registering) {
+      loginCountrySelect.value = "";
+    }
+  }
+
   if (registering) {
     passwordInput.setAttribute("minlength", "12");
     passwordInput.autocomplete = "new-password";
@@ -141,6 +157,9 @@ function renderSignedInView(data, { broadcast = false, syncShell = true } = {}) 
       {
         authenticated: Boolean(account),
         displayName: account?.displayName ?? null,
+        country: account?.country ?? null,
+        preferredCurrency: account?.preferredCurrency ?? null,
+        currency: account?.currency ?? data.currency ?? null,
         balance: typeof balance === "number" ? balance : undefined,
       },
       { broadcast },
@@ -160,6 +179,8 @@ function renderSignedInView(data, { broadcast = false, syncShell = true } = {}) 
   statGames.textContent = Number(account.gamesPlayed ?? 0).toLocaleString();
   statWins.textContent = Number(account.wins ?? 0).toLocaleString();
   profileDisplayName.value = account.displayName;
+  if (profileCountrySelect) profileCountrySelect.value = account.country || "US";
+  if (profileCurrencySelect) profileCurrencySelect.value = account.preferredCurrency || "";
   profileLeaderboard.checked = Boolean(account.leaderboardOptIn);
   claimDailyBtn.disabled = !dailyRewardAvailable;
   claimDailyBtn.textContent = dailyRewardAvailable ? "Claim 100 daily credits" : "Today's grant claimed";
@@ -252,9 +273,13 @@ loginForm.addEventListener("submit", async (event) => {
   showFeedback(authFeedback, "");
   try {
     const payload = { email, password };
+    const selectedCountry = loginCountrySelect?.value || "";
     if (authMode === "register") {
       payload.displayName = displayNameInput.value.trim();
       payload.leaderboardOptIn = leaderboardCheckbox.checked;
+      payload.country = selectedCountry || "US";
+    } else if (selectedCountry) {
+      payload.country = selectedCountry;
     }
     const result = await apiRequest(
       authMode === "register" ? "/api/auth/register" : "/api/auth/login",
@@ -276,13 +301,18 @@ profileForm.addEventListener("submit", async (event) => {
   saveBtn.disabled = true;
   showFeedback(profileFeedback, "");
   try {
-    await apiRequest("/api/account/profile", {
+    const res = await apiRequest("/api/account/profile", {
       method: "POST",
       body: JSON.stringify({
         displayName: profileDisplayName.value.trim(),
         leaderboardOptIn: profileLeaderboard.checked,
+        country: profileCountrySelect?.value || "US",
+        preferredCurrency: profileCurrencySelect?.value || "",
       }),
     });
+    if (res.currency) {
+      window.LuckyLoungeShell?.setCurrency(res.currency);
+    }
     await refreshAccountState();
     showFeedback(profileFeedback, "Profile updated.", "success");
   } catch (error) {

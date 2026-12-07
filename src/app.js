@@ -37,6 +37,7 @@ import {
   THEMED_SLOT_IDS,
   formatRewardMoney,
   getSlotConfiguration,
+  getSlotPaylineCount,
   isSlotGameId,
   normalizeCurrency,
   updateSlotWeights,
@@ -108,6 +109,14 @@ const staticFiles = new Map([
     ["../src/assets/images/lounge_hero_artwork_1796376654223.jpg", "image/jpeg"],
   ],
   [
+    "/src/assets/images/vip_welcome_vault_1796670832507.jpg",
+    ["../src/assets/images/vip_welcome_vault_1796670832507.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/emerald_vip_table_1796670831843.jpg",
+    ["../src/assets/images/emerald_vip_table_1796670831843.jpg", "image/jpeg"],
+  ],
+  [
     "/src/assets/images/art_slots_cabinet_1796376653017.jpg",
     ["../src/assets/images/art_slots_cabinet_1796376653017.jpg", "image/jpeg"],
   ],
@@ -151,14 +160,18 @@ const staticFiles = new Map([
     "/src/assets/images/slot_machine_western_1796377265438.jpg",
     ["../src/assets/images/slot_machine_western_1796377265438.jpg", "image/jpeg"],
   ],
+  ["/welcome", ["../public/welcome.html", "text/html; charset=utf-8"]],
+  ["/welcome/", ["../public/welcome.html", "text/html; charset=utf-8"]],
+  ["/join", ["../public/welcome.html", "text/html; charset=utf-8"]],
+  ["/join/", ["../public/welcome.html", "text/html; charset=utf-8"]],
+  ["/welcome.css", ["../public/welcome.css", "text/css; charset=utf-8"]],
+  ["/welcome.js", ["../public/welcome.js", "text/javascript; charset=utf-8"]],
   ["/architecture", ["../public/architecture.html", "text/html; charset=utf-8"]],
   ["/architecture/", ["../public/architecture.html", "text/html; charset=utf-8"]],
   ["/architecture.css", ["../public/architecture.css", "text/css; charset=utf-8"]],
   ["/architecture.js", ["../public/architecture.js", "text/javascript; charset=utf-8"]],
   ["/arcade", ["../public/slots-club.html", "text/html; charset=utf-8"]],
   ["/arcade/", ["../public/slots-club.html", "text/html; charset=utf-8"]],
-  ["/arcade.css", ["../public/arcade.css", "text/css; charset=utf-8"]],
-  ["/arcade.js", ["../public/arcade.js", "text/javascript; charset=utf-8"]],
   ["/slots-sfx.js", ["../public/slots-sfx.js", "text/javascript; charset=utf-8"]],
   ["/slots-club", ["../public/slots-club.html", "text/html; charset=utf-8"]],
   ["/slots-club/", ["../public/slots-club.html", "text/html; charset=utf-8"]],
@@ -636,6 +649,7 @@ function validatePlayRequest(input, balance, freeSpins = 0) {
   }
 
   const isSlots = isSlotGameId(input.game);
+  const slotPaylineCount = isSlots ? getSlotPaylineCount(input.game) : 0;
   const maximumBet = isSlots ? 10 : MAX_BET;
   if (
     !Number.isSafeInteger(input.bet) ||
@@ -664,13 +678,13 @@ function validatePlayRequest(input, balance, freeSpins = 0) {
     }
   } else {
     const totalBet = isSlots
-      ? input.bet * getSlotConfiguration().paylineCount
+      ? input.bet * slotPaylineCount
       : input.game === "roulette"
         ? input.bet * roulettePickCount
         : input.bet;
     if (totalBet > balance) {
       return isSlots
-        ? "Your total slot wager across 10 paylines cannot exceed your balance."
+        ? `Your total slot wager across ${slotPaylineCount} paylines cannot exceed your balance.`
         : input.game === "roulette" && roulettePickCount > 1
           ? `Your total roulette wager (${input.bet} × ${roulettePickCount} = ${totalBet} credits) cannot exceed your balance.`
           : "Your bet cannot exceed your balance.";
@@ -774,7 +788,7 @@ function playForSession(store, sessionId, input) {
         ? input.choice.length
         : 1;
     const nominalBet = isSlots
-      ? input.bet * getSlotConfiguration().paylineCount
+      ? input.bet * getSlotPaylineCount(input.game)
       : input.game === "roulette"
         ? input.bet * rouletteCount
         : input.bet;
@@ -842,11 +856,61 @@ function playForSession(store, sessionId, input) {
   });
 }
 
+const SUPPORTED_COUNTRIES = new Set(["US", "MX", "CA", "OTHER"]);
+
+function normalizeCountry(value, fallback = "US") {
+  if (value === undefined || value === null || String(value).trim() === "") {
+    return fallback;
+  }
+  const code = String(value).trim().toUpperCase();
+  if (!SUPPORTED_COUNTRIES.has(code)) {
+    throw Object.assign(new Error("Choose a supported country (US, MX, CA, or OTHER)."), { status: 400 });
+  }
+  return code;
+}
+
+function countryToCurrency(country) {
+  return normalizeCountry(country, "US") === "MX" ? "MXN" : "USD";
+}
+
+function normalizePreferredCurrency(value) {
+  if (
+    value === undefined ||
+    value === null ||
+    String(value).trim() === "" ||
+    String(value).trim().toLowerCase() === "auto"
+  ) {
+    return null;
+  }
+  const raw = String(value).trim();
+  const upper = raw.toUpperCase();
+  if (upper === "USD" || upper === "MXN") return upper;
+  if (raw.toLowerCase() === "credits") return "credits";
+  throw Object.assign(new Error("Choose Auto, USD, MXN, or Credits for display currency."), { status: 400 });
+}
+
+function resolveAccountCurrency(account) {
+  if (!account) return "USD";
+  if (
+    account.preferredCurrency === "USD" ||
+    account.preferredCurrency === "MXN" ||
+    account.preferredCurrency === "credits"
+  ) {
+    return account.preferredCurrency;
+  }
+  return countryToCurrency(account.country);
+}
+
 function publicAccount(session) {
   if (!session?.account) return null;
+  const country = session.account.country || "US";
+  const preferredCurrency = session.account.preferredCurrency ?? null;
   return {
     displayName: session.account.displayName,
     email: session.account.email,
+    country,
+    preferredCurrency,
+    currency: resolveAccountCurrency({ country, preferredCurrency }),
     bestBalance: session.account.bestBalance,
     gamesPlayed: session.account.gamesPlayed,
     wins: session.account.wins,
@@ -867,8 +931,15 @@ function safeUserError(error) {
   throw error;
 }
 
+function clientIpKey(request) {
+  const forwarded = String(request.headers["x-forwarded-for"] ?? "")
+    .split(",")[0]
+    .trim();
+  return forwarded || request.socket.remoteAddress || "unknown";
+}
+
 function loginRateLimitKey(request) {
-  return `login:${request.socket.remoteAddress ?? "unknown"}`;
+  return `login:${clientIpKey(request)}`;
 }
 
 function validDisplayName(value) {
@@ -1345,6 +1416,20 @@ async function serveStatic(pathname, response) {
 }
 
 export function createApp(store = sessionStore) {
+  function broadcastLobbyEvent(type, text, severity = "info") {
+    const targetIo = globalThis.__luckyLoungeIo;
+    if (!targetIo || typeof targetIo.emit !== "function") return;
+    const eventPayload = {
+      id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      type,
+      text,
+      severity,
+      timestamp: new Date().toISOString(),
+    };
+    targetIo.emit("lobby_event", eventPayload);
+    targetIo.emit("lobby_config_updated", getPublicLobbyConfig());
+  }
+
   return async (request, response) => {
     setSecurityHeaders(response);
 
@@ -1376,11 +1461,7 @@ export function createApp(store = sessionStore) {
             });
             return;
           }
-          if (
-            !checkRateLimit(
-              `admin:${request.socket.remoteAddress ?? "unknown"}`,
-            )
-          ) {
+          if (!checkRateLimit(`admin:${clientIpKey(request)}`)) {
             sendJson(response, 429, {
               error: "Too many admin requests. Please wait a moment.",
             });
@@ -1481,20 +1562,6 @@ export function createApp(store = sessionStore) {
             }
             return;
           }
-  function broadcastLobbyEvent(type, text, severity = "info") {
-    const targetIo = typeof io !== "undefined" ? io : globalThis.__luckyLoungeIo;
-    if (!targetIo || typeof targetIo.emit !== "function") return;
-    const eventPayload = {
-      id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      type,
-      text,
-      severity,
-      timestamp: new Date().toISOString(),
-    };
-    targetIo.emit("lobby_event", eventPayload);
-    targetIo.emit("lobby_config_updated", getPublicLobbyConfig());
-  }
-
           if (request.method === "GET" && url.pathname === "/api/admin/controls") {
             sendJson(response, 200, getAdminConfig());
             return;
@@ -1663,8 +1730,13 @@ export function createApp(store = sessionStore) {
             maxBet: MAX_BET,
             authenticated: Boolean(session.account),
           };
-          if (session.account?.displayName) {
-            statePayload.displayName = session.account.displayName;
+          if (session.account) {
+            if (session.account.displayName) {
+              statePayload.displayName = session.account.displayName;
+            }
+            statePayload.country = session.account.country || "US";
+            statePayload.preferredCurrency = session.account.preferredCurrency ?? null;
+            statePayload.currency = resolveAccountCurrency(session.account);
           }
           sendJson(response, 200, statePayload);
           return;
@@ -1682,6 +1754,12 @@ export function createApp(store = sessionStore) {
           sendJson(response, 200, {
             balance: session.balance,
             currencies: CURRENCY_CONFIG,
+            ...(session.account
+              ? {
+                  country: session.account.country || "US",
+                  currency: resolveAccountCurrency(session.account),
+                }
+              : {}),
             slotProgress: slotHeatByScope.get(scopeId) ?? { streak: 0, freeSpins: 0 },
           });
           return;
@@ -2011,6 +2089,12 @@ export function createApp(store = sessionStore) {
             return;
           }
 
+          const country = normalizeCountry(input.country, "US");
+          const preferredCurrency =
+            input.preferredCurrency !== undefined
+              ? normalizePreferredCurrency(input.preferredCurrency)
+              : null;
+
           const password = await hashPassword(input.password);
           const sessionId = randomBytes(32).toString("base64url");
           let session;
@@ -2024,6 +2108,8 @@ export function createApp(store = sessionStore) {
               passwordHash: password.hash,
               displayName: input.displayName.trim(),
               leaderboardOptIn: input.leaderboardOptIn === true,
+              country,
+              preferredCurrency,
               createdAt: Date.now(),
             });
           } catch (error) {
@@ -2036,6 +2122,7 @@ export function createApp(store = sessionStore) {
             authenticated: true,
             account: publicAccount(session),
             balance: session.balance,
+            currency: resolveAccountCurrency(session.account),
             dailyRewardAvailable: true,
             emailVerified: false,
           });
@@ -2063,6 +2150,7 @@ export function createApp(store = sessionStore) {
             });
             return;
           }
+          const loginCountry = normalizeCountry(input.country, null);
           const user = store.getByEmail(normalizeEmail(input.email));
           if (
             !user ||
@@ -2084,6 +2172,7 @@ export function createApp(store = sessionStore) {
             currentSessionId: currentSession.id,
             sessionId,
             userId: user.id,
+            country: loginCountry,
             createdAt: Date.now(),
           });
           setSessionCookie(request, response, sessionId);
@@ -2091,6 +2180,7 @@ export function createApp(store = sessionStore) {
             authenticated: true,
             account: publicAccount(session),
             balance: session.balance,
+            currency: resolveAccountCurrency(session.account),
             dailyRewardAvailable:
               session.account.lastDailyRewardDay !==
               new Date().toISOString().slice(0, 10),
@@ -2145,12 +2235,25 @@ export function createApp(store = sessionStore) {
             });
             return;
           }
+          const country =
+            input.country !== undefined
+              ? normalizeCountry(input.country, currentSession.account.country || "US")
+              : undefined;
+          const preferredCurrency =
+            input.preferredCurrency !== undefined
+              ? normalizePreferredCurrency(input.preferredCurrency)
+              : undefined;
           try {
             const updated = store.updateProfile(currentSession.id, {
               displayName: input.displayName.trim(),
               leaderboardOptIn: input.leaderboardOptIn,
+              country,
+              preferredCurrency,
             });
-            sendJson(response, 200, { account: publicAccount(updated) });
+            sendJson(response, 200, {
+              account: publicAccount(updated),
+              currency: resolveAccountCurrency(updated.account),
+            });
           } catch (error) {
             const message = safeUserError(error);
             sendJson(response, 409, { error: message });
@@ -2184,6 +2287,34 @@ export function createApp(store = sessionStore) {
             balance: reward.session.balance,
             account: publicAccount(reward.session),
             dailyRewardAvailable: false,
+          });
+          return;
+        }
+
+        if (request.method === "POST" && url.pathname === "/api/guest/refill") {
+          const session = getOrCreateSession(request, response, store);
+          if (!checkRateLimit(`guest-refill:${session.id}`)) {
+            sendJson(response, 429, {
+              error: "Too many demo refill requests. Please wait a moment.",
+            });
+            return;
+          }
+          if (session.account) {
+            sendJson(response, 400, {
+              error: "Signed-in players use Cashier Wallet or Daily Rewards to add credits.",
+            });
+            return;
+          }
+          if (session.balance >= 100) {
+            sendJson(response, 409, {
+              error: "Guest demo refills unlock once your demo credits drop below 100.",
+            });
+            return;
+          }
+          const updated = store.resetGuestBalance(session.id, STARTING_BALANCE);
+          sendJson(response, 200, {
+            balance: updated?.balance ?? STARTING_BALANCE,
+            authenticated: false,
           });
           return;
         }

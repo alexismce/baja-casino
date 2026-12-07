@@ -31,6 +31,7 @@
       </a>
       <nav class="lounge-route-nav" aria-label="Primary sections">
         <a class="lounge-route-link" href="/">Lounge</a>
+        <a class="lounge-route-link" href="/welcome" data-guest-only>VIP Welcome</a>
         <a class="lounge-route-link" href="/slots-club" aria-current="page">Slots Club</a>
         <a class="lounge-route-link" href="/table-room">Table Room</a>
         <a class="lounge-route-link" href="/wallet" data-nav-wallet>Wallet</a>
@@ -38,11 +39,6 @@
         <a class="lounge-route-link" href="/architecture">Architecture</a>
       </nav>
       <div class="route-action-zone club-action-zone">
-        <div class="currency-switch" role="group" aria-label="Bankroll display currency">
-          <button type="button" class="currency-btn" data-global-currency="credits" aria-pressed="false">Credits</button>
-          <button type="button" class="currency-btn active" data-global-currency="USD" aria-pressed="true">USD</button>
-          <button type="button" class="currency-btn" data-global-currency="MXN" aria-label="MXN (Pesos)" aria-pressed="false">MXN</button>
-        </div>
         <div class="route-balance-readout club-balance-box" aria-live="polite">
           <span id="club-currency-label">BANKROLL · USD</span>
           <strong id="club-balance-money" data-global-balance>Loading…</strong>
@@ -57,14 +53,32 @@
 
       <section class="club-stage-header" aria-labelledby="club-heading">
         <div class="club-title-block">
-          <p class="club-kicker">UNIFIED VIP SLOTS CLUB · 6 CABINETS · 5×3 REELS · 10 PAYLINES</p>
-          <h1 id="club-heading">Six Signature Machines. Tap-to-Stop Reels.</h1>
+          <p class="club-kicker">UNIFIED VIP SLOTS CLUB · 5×4 VARIANCE &amp; 5×3 SIGNATURE CABINETS</p>
+          <h1 id="club-heading">Nine Signature Machines. Tap-to-Stop Reels.</h1>
           <p class="club-subtitle">
-            Play every themed cabinet in one Emerald &amp; Brushed Gold hall—complete with Fever Lock Respins, Bonus Wheels, Mystery Jackpots, and collectible Lounge Relics.
+            Play 40-line 5×4 high-variance cabinets with Stacked Wilds alongside six Emerald &amp; Brushed Gold 5×3 machines—with bankroll payouts formatted automatically by your profile country in USD (DLL) or MXN (Pesos).
           </p>
+          <div class="club-quick-actions" role="toolbar" aria-label="Cabinet presentation and widget menus">
+            <button id="club-fullscreen-btn" type="button" class="club-fs-trigger" aria-pressed="false">
+              <span aria-hidden="true">⛶</span> Full Screen Arcade
+            </button>
+            <button id="club-inline-machines-btn" type="button" class="club-widget-trigger" data-panel-toggle="machines" aria-expanded="false" aria-controls="club-machines-dropdown">
+              Machines (9) <span aria-hidden="true">▾</span>
+            </button>
+            <button id="club-inline-widgets-btn" type="button" class="club-widget-trigger" data-panel-toggle="widgets" aria-expanded="false" aria-controls="club-sidebar-drawer">
+              Paytable &amp; Widgets <span aria-hidden="true">▾</span>
+            </button>
+            <button id="club-inline-audio-btn" type="button" class="club-widget-trigger" data-panel-toggle="audio" aria-expanded="false" aria-controls="club-jukebox-panel">
+              Sound &amp; Options <span aria-hidden="true">▾</span>
+            </button>
+          </div>
         </div>
 
-        <aside class="jukebox-panel" aria-label="Soundtrack and audio controls">
+        <aside id="club-jukebox-panel" class="jukebox-panel" aria-label="Soundtrack and audio controls">
+          <div class="panel-popover-head">
+            <strong>Soundtrack &amp; Cabinet Options</strong>
+            <button type="button" class="panel-close-btn" data-panel-close aria-label="Close options menu">✕</button>
+          </div>
           <div class="jukebox-row">
             <label class="jukebox-label" for="club-track">
               <span>SOUNDTRACK</span>
@@ -86,8 +100,67 @@
             <input id="club-volume" type="range" min="0" max="100" step="5" value="72" />
             <output id="club-volume-out" for="club-volume">72%</output>
           </label>
+          <div class="popover-extra-switches">
+            <button id="fs-turbo-sync" type="button" class="club-util-btn" aria-pressed="false">Turbo: Off</button>
+            <button id="fs-wheel-sync" type="button" class="club-util-btn active" aria-pressed="true">Bonus Wheel: +Odds</button>
+          </div>
         </aside>
       </section>
+
+      <div id="club-fs-hud" class="club-fs-hud" aria-label="Full screen slot arcade controls">
+        <div class="fs-hud-left">
+          <a class="fs-brand-link" href="/" title="Back to Lounge">L</a>
+          <button id="fs-machines-btn" type="button" class="fs-hud-btn fs-machine-pill" data-panel-toggle="machines" aria-expanded="false" aria-controls="club-machines-dropdown">
+            <span id="fs-machine-name">Cosmic Fortune</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+        </div>
+        <div class="fs-hud-center" aria-live="polite">
+          <span class="fs-balance-label" id="fs-currency-label">BANKROLL</span>
+          <strong id="fs-balance-value">—</strong>
+        </div>
+        <div class="fs-hud-right">
+          <button id="fs-widgets-btn" type="button" class="fs-hud-btn" data-panel-toggle="widgets" aria-expanded="false" aria-controls="club-sidebar-drawer">
+            Widgets <span aria-hidden="true">▾</span>
+          </button>
+          <button id="fs-audio-btn" type="button" class="fs-hud-btn" data-panel-toggle="audio" aria-expanded="false" aria-controls="club-jukebox-panel">
+            Options <span aria-hidden="true">▾</span>
+          </button>
+          <button id="club-fs-exit-btn" type="button" class="fs-exit-btn" aria-label="Exit full screen mode">
+            ✕ <span class="fs-exit-label">Exit</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="club-panel-backdrop" class="club-panel-backdrop" hidden></div>
+
+      <div id="club-machines-dropdown" class="club-dropdown-sheet" role="dialog" aria-label="Select slot machine and navigation" hidden>
+        <div class="panel-popover-head">
+          <strong>Select Machine (9)</strong>
+          <button type="button" class="panel-close-btn" data-panel-close aria-label="Close machine selector">✕</button>
+        </div>
+        <div class="dropdown-section-label">5×4 Variance Cabinets</div>
+        <div class="dropdown-machine-grid" id="dropdown-variance-list">
+          <button type="button" class="dd-machine-btn" data-dd-realm="roaring"><strong>Roaring Forties</strong><span>40 Lines · Stacked Wild</span></button>
+          <button type="button" class="dd-machine-btn" data-dd-realm="aztec"><strong>Aztec Sun Temple</strong><span>25 Lines · Solar ×10</span></button>
+          <button type="button" class="dd-machine-btn" data-dd-realm="cybervault"><strong>Cyber Neon Vault</strong><span>30 Lines · Hack ×12</span></button>
+        </div>
+        <div class="dropdown-section-label">5×3 Signature Cabinets</div>
+        <div class="dropdown-machine-grid" id="dropdown-classic-list">
+          <button type="button" class="dd-machine-btn" data-dd-realm="cosmic"><strong>Cosmic Fortune</strong><span>Star Crown 2×</span></button>
+          <button type="button" class="dd-machine-btn" data-dd-realm="pharaoh"><strong>Pharaoh's Tomb</strong><span>Relic 2× Bonus</span></button>
+          <button type="button" class="dd-machine-btn" data-dd-realm="dragon"><strong>Dragon Dynasty</strong><span>Dragon 3×</span></button>
+          <button type="button" class="dd-machine-btn" data-dd-realm="cyber"><strong>Cyber Vault 2099</strong><span>Overclock 1/10</span></button>
+          <button type="button" class="dd-machine-btn" data-dd-realm="pirate"><strong>Corsair Plunder</strong><span>Chest Scatter +3×</span></button>
+          <button type="button" class="dd-machine-btn" data-dd-realm="western"><strong>Outlaw Gold Rush</strong><span>Sheriff 2× · 1/12</span></button>
+        </div>
+        <div class="dropdown-nav-links">
+          <a href="/">Lounge</a>
+          <a href="/table-room">Table Room</a>
+          <a href="/wallet" data-nav-wallet>Wallet</a>
+          <a href="/login" data-nav-account>Account</a>
+        </div>
+      </div>
 
       <section class="jackpot-marquee" aria-label="Mystery Jackpot Tiers">
         <div class="jackpot-tier mini">
@@ -102,6 +175,30 @@
           <span>GRAND JACKPOT · 100×</span>
           <strong id="jp-grand">$25.00 USD</strong>
         </div>
+      </section>
+
+      <section class="variance-floor-strip" aria-label="Select 5 by 4 variance slot machine">
+        <button type="button" class="variance-machine-card" data-realm-btn="roaring" aria-pressed="false">
+          <div class="variance-card-top">
+            <strong><span class="variance-card-icon" aria-hidden="true">7</span> Roaring Forties</strong>
+            <span class="variance-badge">CLASSIC</span>
+          </div>
+          <p>40 Lines · Stacked WILD</p>
+        </button>
+        <button type="button" class="variance-machine-card" data-realm-btn="aztec" aria-pressed="false">
+          <div class="variance-card-top">
+            <strong><span class="variance-card-icon sun" aria-hidden="true">☀</span> Aztec Sun Temple</strong>
+            <span class="variance-badge">ADVENTURE</span>
+          </div>
+          <p>Solar Bonus · Up to ×10</p>
+        </button>
+        <button type="button" class="variance-machine-card" data-realm-btn="cybervault" aria-pressed="false">
+          <div class="variance-card-top">
+            <strong><span class="variance-card-icon bolt" aria-hidden="true">⚡</span> Cyber Neon Vault</strong>
+            <span class="variance-badge">NEON</span>
+          </div>
+          <p>Vault Hack · Up to ×12</p>
+        </button>
       </section>
 
       <section class="club-floor-strip" aria-label="Select themed slot machine">
@@ -151,6 +248,17 @@
 
       <section class="club-arena">
         <div class="club-cabinet" id="club-cabinet">
+          <div id="variance-marquee" class="variance-marquee" hidden>
+            <div class="variance-marquee-head">
+              <h2 id="variance-marquee-title">ROARING FORTIES</h2>
+              <div class="variance-marquee-actions">
+                <span id="variance-bonus-pill" class="variance-bonus-pill">BONUS: STACKED WILD</span>
+                <button id="variance-fullscreen-btn" type="button" class="club-util-btn club-fs-inline-btn" aria-pressed="false" title="Toggle full screen cabinet">⛶ Full Screen</button>
+              </div>
+            </div>
+            <div id="variance-feature-cards" class="variance-feature-cards"></div>
+          </div>
+
           <div class="cabinet-crown">
             <div class="crown-lights" aria-hidden="true">
               <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
@@ -183,6 +291,7 @@
               <span id="club-mode-text">10 FIXED PAYLINES · TAP ANY REEL TO STOP</span>
             </div>
             <div class="toolbar-switches">
+              <button id="cabinet-fullscreen-btn" type="button" class="club-util-btn club-fs-inline-btn" aria-pressed="false">⛶ Full Screen</button>
               <button id="club-turbo" type="button" class="club-util-btn" aria-pressed="false">Turbo: Off</button>
               <label class="club-check-wrap">
                 <input id="club-fortune" type="checkbox" checked />
@@ -243,14 +352,53 @@
               <button id="club-free-spin-btn" class="free-spin-btn" type="button" hidden>
                 Play Free Spin (<span id="club-free-count">0</span>)
               </button>
+              <button id="club-guest-refill" class="club-guest-refill-btn" type="button" hidden>
+                Reset Demo Credits (1,000)
+              </button>
               <button id="club-spin-btn" class="spin-main-btn" type="button">Spin Reels</button>
               <button id="club-slam-btn" class="slam-main-btn" type="button" disabled>Slam Stop</button>
               <button id="club-auto-btn" class="auto-main-btn" type="button" aria-pressed="false">Auto ×5</button>
             </div>
           </div>
+
+          <div id="variance-hud" class="variance-hud" hidden>
+            <div class="variance-status-strip">
+              <div class="variance-stat-block">
+                <span>CREDIT</span>
+                <strong id="variance-credit-val">5,000</strong>
+              </div>
+              <div class="variance-luck-msg" id="variance-luck-msg">GOOD LUCK</div>
+              <div class="variance-stat-block right">
+                <span id="variance-lines-label">TOTAL BET · 40 LINES</span>
+                <strong id="variance-total-bet">40</strong>
+              </div>
+            </div>
+            <div class="variance-controls-row">
+              <div class="variance-stepper" role="group" aria-label="Line bet stepper">
+                <button id="variance-bet-minus" type="button" aria-label="Decrease line bet">−</button>
+                <strong id="variance-line-bet">1</strong>
+                <button id="variance-bet-plus" type="button" aria-label="Increase line bet">+</button>
+              </div>
+              <button id="variance-free-spin-btn" class="free-spin-btn" type="button" hidden>
+                FREE (<span id="variance-free-count">0</span>)
+              </button>
+              <button id="variance-spin-btn" class="variance-spin-btn" type="button">SPIN</button>
+              <button id="variance-auto-btn" class="variance-auto-btn" type="button" aria-pressed="false">AUTO</button>
+              <button id="variance-mute-btn" class="variance-mute-btn" type="button" aria-label="Toggle sound effects" aria-pressed="false">🔊</button>
+            </div>
+          </div>
         </div>
 
-        <aside class="club-sidebar">
+        <aside id="club-sidebar-drawer" class="club-sidebar" aria-label="Cabinet widgets, paytable, and win log">
+          <div class="panel-popover-head sidebar-drawer-head">
+            <strong>Cabinet Widgets &amp; Paytable</strong>
+            <button type="button" class="panel-close-btn" data-panel-close aria-label="Close cabinet widgets">✕</button>
+          </div>
+          <div class="drawer-jackpots-card" aria-label="Mystery Jackpot Tiers">
+            <div class="drawer-jp-row"><span>Mini · 15×</span><strong id="drawer-jp-mini">$3.75 USD</strong></div>
+            <div class="drawer-jp-row"><span>Major · 40×</span><strong id="drawer-jp-major">$10.00 USD</strong></div>
+            <div class="drawer-jp-row"><span>Grand · 100×</span><strong id="drawer-jp-grand">$25.00 USD</strong></div>
+          </div>
           <article class="club-side-card">
             <div class="side-card-head">
               <h3>3×3 Relic Pattern Board</h3>

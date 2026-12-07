@@ -21,6 +21,7 @@
       </a>
       <nav class="lounge-route-nav" aria-label="Primary sections">
         <a class="lounge-route-link" href="/">Lounge</a>
+        <a class="lounge-route-link" href="/welcome" data-guest-only>VIP Welcome</a>
         <a class="lounge-route-link" href="/slots-club">Slots Club</a>
         <a class="lounge-route-link" href="/table-room">Table Room</a>
         <a class="lounge-route-link" href="/wallet" data-nav-wallet>Wallet</a>
@@ -28,11 +29,6 @@
         <a class="lounge-route-link" href="/architecture">Architecture</a>
       </nav>
       <div class="route-action-zone">
-        <div class="currency-switch" role="group" aria-label="Bankroll display currency">
-          <button type="button" class="currency-btn" data-global-currency="credits" aria-pressed="false">Credits</button>
-          <button type="button" class="currency-btn active" data-global-currency="USD" aria-pressed="true">USD</button>
-          <button type="button" class="currency-btn" data-global-currency="MXN" aria-pressed="false">MXN</button>
-        </div>
         <div class="route-balance-readout" aria-live="polite">
           <span>BANKROLL</span>
           <strong id="nav-balance" data-global-balance>Loading…</strong>
@@ -92,6 +88,18 @@
                 <button id="toggle-password" class="password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
               </div>
               <small id="password-hint" class="field-hint" hidden>Use at least 12 characters for new accounts.</small>
+            </label>
+
+            <label id="field-country" class="field">
+              <span>Country / Currency Region</span>
+              <select id="login-country" name="country">
+                <option value="">Use saved account country</option>
+                <option value="US">United States (USD / DLL)</option>
+                <option value="MX">Mexico (MXN — Pesos)</option>
+                <option value="CA">Canada (USD / DLL)</option>
+                <option value="OTHER">Other Region (USD / DLL)</option>
+              </select>
+              <small id="country-hint" class="field-hint">Sets bankroll display to DLL (USD) or MXN based on country.</small>
             </label>
 
             <label id="field-leaderboard" class="checkbox-row" hidden>
@@ -156,6 +164,24 @@
               <label class="field">
                 <span>Display name</span>
                 <input id="profile-display-name" name="displayName" type="text" minlength="3" maxlength="20" required />
+              </label>
+              <label class="field">
+                <span>Country</span>
+                <select id="profile-country" name="country">
+                  <option value="US">United States (USD / DLL)</option>
+                  <option value="MX">Mexico (MXN — Pesos)</option>
+                  <option value="CA">Canada (USD / DLL)</option>
+                  <option value="OTHER">Other Region (USD / DLL)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Display currency <small class="muted">(optional)</small></span>
+                <select id="profile-currency" name="preferredCurrency">
+                  <option value="">Auto (from country)</option>
+                  <option value="USD">USD — Dollars (DLL)</option>
+                  <option value="MXN">MXN — Mexican Pesos</option>
+                  <option value="credits">Credits only</option>
+                </select>
               </label>
               <label class="checkbox-row">
                 <input id="profile-leaderboard" name="leaderboardOptIn" type="checkbox" />

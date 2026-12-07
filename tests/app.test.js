@@ -64,8 +64,9 @@ test("serves the game room and creates a virtual-credit session", async () => {
   const landingHtml = await page.text();
   assert.match(landingHtml, /Virtual credits only/);
   assert.match(landingHtml, /class="premium-theme auth-loading"/);
-  assert.match(landingHtml, /admin@luckylounge\.demo/);
-  assert.match(landingHtml, /DemoAdmin!2026/);
+  assert.match(landingHtml, /player@luckylounge\.demo/);
+  assert.match(landingHtml, /DemoPlayer!2026/);
+  assert.doesNotMatch(landingHtml, /id="account-open"|id="account-create"|id="account-menu"/);
   assert.match(landingHtml, /class="demo-badge">DEMO/);
   assert.doesNotMatch(
     landingHtml,
@@ -337,8 +338,6 @@ test("serves every registered static route and rejects unknown pages and methods
     ["/architecture.js", /javascript/],
     ["/arcade", /text\/html/],
     ["/arcade/", /text\/html/],
-    ["/arcade.css", /text\/css/],
-    ["/arcade.js", /javascript/],
     ["/games/cosmic-slots.html", /text\/html/],
     ["/games/multi-theme-slots.html", /text\/html/],
     ["/admin", /text\/html/],
@@ -1942,5 +1941,342 @@ test("state-aware menu hides Operator from player routes while separating guest 
   assert.equal(authedState.displayName, "Demo Player");
   assert.equal((await guestCall("/api/wallet")).status, 200);
   assert.equal((await guestCall("/api/rewards/daily", {})).status, 200);
+
+  const themeCss = await (await fetch(`${baseUrl}/lounge-theme.css`)).text();
+  assert.match(themeCss, /\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
 });
 
+test("table room leads with visual Table Games Gallery before entering a live table stage", async () => {
+  const html = await (await fetch(`${baseUrl}/table-room`)).text();
+  assert.match(html, /data-room-view="gallery"/);
+  assert.match(html, /id="table-gallery-view"/);
+  assert.match(html, /id="table-stage-view"[^>]*\bhidden\b/);
+  assert.match(html, /id="back-to-gallery-btn"/);
+  for (const game of ["blackjack", "baccarat", "roulette", "poker", "threecard", "craps", "dice", "coin"]) {
+    assert.match(html, new RegExp(`data-gallery-game="${game}"`));
+  }
+  const clientCode = await (await fetch(`${baseUrl}/client/app.js`)).text();
+  assert.match(clientCode, /function enterTableGame/);
+  assert.match(clientCode, /function returnToTableGallery/);
+  const roomCss = await (await fetch(`${baseUrl}/client/styles.css`)).text();
+  assert.match(roomCss, /\.table-gallery-grid/);
+});
+
+test("non-users can play Slots Club and Table Room games via HTTP and Socket.IO without signing in or creating an account", async () => {
+  const initRes = await fetch(`${baseUrl}/api/state`);
+  assert.equal(initRes.status, 200);
+  const initState = await initRes.json();
+  assert.equal(initState.authenticated, false);
+  const cookie = initRes.headers.get("set-cookie").split(";")[0];
+  const sessionId = cookie.split("=")[1];
+
+  const headers = {
+    Cookie: cookie,
+    Origin: baseUrl,
+    "Content-Type": "application/json",
+  };
+
+  // Slots Club progress & themed slot spin work without login
+  const slotsProgress = await fetch(`${baseUrl}/api/slots/progress`, {
+    headers: { Cookie: cookie, Origin: baseUrl },
+  });
+  assert.equal(slotsProgress.status, 200);
+
+  for (const body of [
+    { game: "cosmic-slots", bet: 1, requestId: `guest-cosmic-${Date.now()}` },
+    { game: "baccarat", bet: 10, choice: "player", requestId: `guest-bacc-${Date.now()}` },
+    { game: "roulette", bet: 5, choice: "red", requestId: `guest-roul-${Date.now()}` },
+    { game: "craps", bet: 10, choice: "pass", requestId: `guest-craps-${Date.now()}` },
+    { game: "threecard", bet: 10, choice: "ante", requestId: `guest-3card-${Date.now()}` },
+    { game: "dice", bet: 10, choice: 3, requestId: `guest-dice-${Date.now()}` },
+    { game: "coin", bet: 10, choice: "heads", requestId: `guest-coin-${Date.now()}` },
+  ]) {
+    const res = await fetch(`${baseUrl}/api/play`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+    assert.equal(res.status, 200, `Guest /api/play should succeed for ${body.game}`);
+  }
+
+  // Table Room Socket.IO games (Blackjack + Video Poker + Roulette) work without login
+  const client = createSocketClient(baseUrl, {
+    transports: ["websocket"],
+    extraHeaders: { Cookie: cookie, Origin: baseUrl },
+    reconnection: false,
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      client.once("connect", resolve);
+      client.once("connect_error", reject);
+    });
+
+    const bjDeal = await new Promise((resolve) => {
+      const finish = (payload) => resolve(payload);
+      client.once("blackjack_start", finish);
+      client.once("blackjack_over", finish);
+      client.emit("blackjack_deal", { bet: 10, requestId: `guest-bj-${Date.now()}` });
+    });
+    assert.ok(bjDeal.state);
+
+    if (!bjDeal.state.finished) {
+      await new Promise((resolve) => {
+        client.once("blackjack_over", resolve);
+        client.once("blackjack_update", resolve);
+        client.emit("blackjack_action", { action: "stand", requestId: `guest-bj-stand-${Date.now()}` });
+      });
+    }
+
+    const vpDeal = await new Promise((resolve) => {
+      client.once("video_poker_start", resolve);
+      client.emit("video_poker_deal", { bet: 10, requestId: `guest-vp-${Date.now()}` });
+    });
+    assert.equal(vpDeal.state.cards.length, 5);
+
+    const vpDraw = await new Promise((resolve) => {
+      client.once("video_poker_result", resolve);
+      client.emit("video_poker_draw", { holds: [0, 1], requestId: `guest-vp-draw-${Date.now()}` });
+    });
+    assert.equal(vpDraw.state.cards.length, 5);
+  } finally {
+    client.disconnect();
+  }
+
+  // Guest demo refill rejects when balance >= 100, and resets to 1000 when balance drops below 100
+  const earlyRefill = await fetch(`${baseUrl}/api/guest/refill`, {
+    method: "POST",
+    headers,
+    body: "{}",
+  });
+  assert.equal(earlyRefill.status, 409);
+
+  store.resetGuestBalance(sessionId, 25);
+  const refillRes = await fetch(`${baseUrl}/api/guest/refill`, {
+    method: "POST",
+    headers,
+    body: "{}",
+  });
+  assert.equal(refillRes.status, 200);
+  const refillData = await refillRes.json();
+  assert.equal(refillData.balance, 1000);
+  assert.equal(refillData.authenticated, false);
+
+  const shellCode = await (await fetch(`${baseUrl}/lounge-shell.js`)).text();
+  assert.match(shellCode, /inFlightRefresh/);
+  const clubHtml = await (await fetch(`${baseUrl}/slots-club`)).text();
+  assert.match(clubHtml, /id="club-guest-refill"/);
+  const roomHtml = await (await fetch(`${baseUrl}/table-room`)).text();
+  assert.match(roomHtml, /id="guest-refill-btn"/);
+});
+
+test("guest-only VIP Welcome page serves returns comparison, calculator, registration form, and guest-only nav links", async () => {
+  for (const path of ["/welcome", "/join"]) {
+    const res = await fetch(`${baseUrl}${path}`);
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.match(html, /id="welcome-register-form"/);
+    assert.match(html, /3:2/);
+    assert.match(html, /2\.70%/);
+    assert.match(html, /\+15%/);
+    assert.match(html, /Demo only\. Credits have no cash value\./);
+    assert.match(html, /vip_welcome_vault_1796670832507\.jpg/);
+    assert.match(html, /emerald_vip_table_1796670831843\.jpg/);
+
+    const navMatch = html.match(/<nav class="lounge-route-nav"[\s\S]*?<\/nav>/);
+    assert.ok(navMatch);
+    assert.doesNotMatch(navMatch[0], /href="\/admin"/);
+    assert.match(navMatch[0], /data-nav-wallet/);
+    assert.match(navMatch[0], /data-nav-account/);
+    assert.match(navMatch[0], /href="\/welcome"[^>]*data-guest-only/);
+  }
+
+  for (const asset of [
+    "/welcome.css",
+    "/welcome.js",
+    "/src/assets/images/vip_welcome_vault_1796670832507.jpg",
+    "/src/assets/images/emerald_vip_table_1796670831843.jpg",
+  ]) {
+    const assetRes = await fetch(`${baseUrl}${asset}`);
+    assert.equal(assetRes.status, 200, `Expected ${asset} to serve HTTP 200`);
+  }
+
+  const welcomeJs = await (await fetch(`${baseUrl}/welcome.js`)).text();
+  assert.match(welcomeJs, /\/api\/auth\/register/);
+  assert.match(welcomeJs, /window\.location\.replace\("\/"\)/);
+
+  for (const route of ["/", "/slots-club", "/table-room", "/wallet", "/login", "/architecture"]) {
+    const html = await (await fetch(`${baseUrl}${route}`)).text();
+    assert.match(html, /href="\/welcome"[^>]*data-guest-only/, `Expected guest-only VIP Welcome link on ${route}`);
+  }
+
+  const loungeHtml = await (await fetch(`${baseUrl}/`)).text();
+  assert.match(loungeHtml, /id="guest-welcome-spotlight"[^>]*data-guest-only/);
+
+  const adminHtml = await (await fetch(`${baseUrl}/admin`)).text();
+  assert.doesNotMatch(adminHtml, /href="\/welcome"/);
+});
+
+test("supports 5x4 variance slot machines with accurate line counts and reel dimensions", async () => {
+  const stateRes = await fetch(`${baseUrl}/api/slots/progress`);
+  assert.equal(stateRes.status, 200);
+  const cookie = stateRes.headers.get("set-cookie").split(";")[0];
+
+  const cases = [
+    { game: "roaring-forties", lineBet: 1, expectedBet: 40, expectedLines: 40 },
+    { game: "aztec-temple", lineBet: 2, expectedBet: 50, expectedLines: 25 },
+    { game: "cyber-vault", lineBet: 1, expectedBet: 30, expectedLines: 30 },
+  ];
+
+  for (const item of cases) {
+    const res = await fetch(`${baseUrl}/api/play`, {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: baseUrl,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        game: item.game,
+        bet: item.lineBet,
+        requestId: `variance-${item.game}-${Date.now()}`,
+      }),
+    });
+    assert.equal(res.status, 200, `Expected ${item.game} spin to succeed`);
+    const payload = await res.json();
+    assert.equal(payload.bet, item.expectedBet);
+    assert.equal(payload.lineBet, item.lineBet);
+    assert.equal(payload.result.machine, item.game);
+    assert.equal(payload.result.paylineCount, item.expectedLines);
+    assert.ok(Array.isArray(payload.result.paylines));
+    assert.equal(payload.result.reels.length, 5);
+    for (const column of payload.result.reels) {
+      assert.equal(column.length, 4, `${item.game} should deal 4 rows per reel`);
+    }
+  }
+});
+
+test("derives USD vs MXN currency from account country, supports optional profile override, and omits header currency switches", async () => {
+  const email = `mx-player-${Date.now()}@luckylounge.demo`;
+  const password = "DemoPlayer!2026";
+  const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { Origin: baseUrl, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email,
+      password,
+      displayName: "AztecAce",
+      country: "MX",
+    }),
+  });
+  assert.equal(regRes.status, 201);
+  const regData = await regRes.json();
+  assert.equal(regData.account.country, "MX");
+  assert.equal(regData.account.currency, "MXN");
+  assert.equal(regData.currency, "MXN");
+
+  const cookie = regRes.headers.get("set-cookie").split(";")[0];
+
+  const stateRes = await fetch(`${baseUrl}/api/state`, {
+    headers: { Cookie: cookie, Origin: baseUrl },
+  });
+  assert.equal(stateRes.status, 200);
+  const stateData = await stateRes.json();
+  assert.equal(stateData.country, "MX");
+  assert.equal(stateData.currency, "MXN");
+  assert.equal(stateData.preferredCurrency, null);
+
+  // Override display currency to USD in user profile
+  const overrideRes = await fetch(`${baseUrl}/api/account/profile`, {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: baseUrl,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      displayName: "AztecAce",
+      leaderboardOptIn: true,
+      country: "MX",
+      preferredCurrency: "USD",
+    }),
+  });
+  assert.equal(overrideRes.status, 200);
+  const overrideData = await overrideRes.json();
+  assert.equal(overrideData.account.preferredCurrency, "USD");
+  assert.equal(overrideData.currency, "USD");
+
+  // Clearing optional override returns to MX -> MXN automatic currency
+  const autoRes = await fetch(`${baseUrl}/api/account/profile`, {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: baseUrl,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      displayName: "AztecAce",
+      leaderboardOptIn: true,
+      country: "MX",
+      preferredCurrency: "",
+    }),
+  });
+  assert.equal(autoRes.status, 200);
+  const autoData = await autoRes.json();
+  assert.equal(autoData.account.preferredCurrency, null);
+  assert.equal(autoData.currency, "MXN");
+
+  // Re-login with US country updates auto currency to USD
+  const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { Origin: baseUrl, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, country: "US" }),
+  });
+  assert.equal(loginRes.status, 200);
+  const loginData = await loginRes.json();
+  assert.equal(loginData.account.country, "US");
+  assert.equal(loginData.account.currency, "USD");
+
+  // Verify no currency switcher exists in page headers while Slots Club serves variance showcase
+  for (const route of ["/", "/slots-club", "/wallet", "/login", "/architecture", "/welcome", "/table-room"]) {
+    const html = await (await fetch(`${baseUrl}${route}`)).text();
+    assert.doesNotMatch(html, /class="currency-switch"/, `Header on ${route} must not render currency-switch`);
+  }
+
+  const clubHtml = await (await fetch(`${baseUrl}/slots-club`)).text();
+  assert.match(clubHtml, /Roaring Forties/);
+  assert.match(clubHtml, /Aztec Sun Temple/);
+  assert.match(clubHtml, /Cyber Neon Vault/);
+  assert.match(clubHtml, /id="variance-marquee"/);
+  assert.match(clubHtml, /id="variance-hud"/);
+
+  const loginHtml = await (await fetch(`${baseUrl}/login`)).text();
+  assert.match(loginHtml, /id="login-country"/);
+  assert.match(loginHtml, /id="profile-country"/);
+  assert.match(loginHtml, /id="profile-currency"/);
+});
+
+test("Slots Club serves full-screen arcade mode, dropdown widgets, and responsive viewport fit rules", async () => {
+  const html = await (await fetch(`${baseUrl}/slots-club`)).text();
+  assert.match(html, /id="club-fullscreen-btn"/);
+  assert.match(html, /id="cabinet-fullscreen-btn"/);
+  assert.match(html, /id="variance-fullscreen-btn"/);
+  assert.match(html, /id="club-fs-hud"/);
+  assert.match(html, /id="club-fs-exit-btn"/);
+  assert.match(html, /id="club-machines-dropdown"/);
+  assert.match(html, /id="club-sidebar-drawer"/);
+  assert.match(html, /data-panel-toggle="machines"/);
+  assert.match(html, /data-panel-toggle="widgets"/);
+  assert.match(html, /data-panel-toggle="audio"/);
+
+  const css = await (await fetch(`${baseUrl}/slots-club.css`)).text();
+  assert.match(css, /body\.club-fullscreen\s+\.club-shell/);
+  assert.match(css, /body\.club-fullscreen\s+\.reel-stage-frame/);
+  assert.match(css, /100dvh/);
+  assert.match(css, /@media \(max-height: 820px\)/);
+  assert.match(css, /@media \(max-width: 700px\)/);
+
+  const js = await (await fetch(`${baseUrl}/slots-club.js`)).text();
+  assert.match(js, /toggleFullscreen/);
+  assert.match(js, /setActivePanel/);
+  assert.match(js, /syncTurboAndWheelUi/);
+});

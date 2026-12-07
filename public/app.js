@@ -14,15 +14,13 @@ const displayNameField = document.querySelector("#display-name-field");
 const leaderboardOptInField = document.querySelector("#leaderboard-opt-in-field");
 const loginTab = document.querySelector("#login-tab");
 const registerTab = document.querySelector("#register-tab");
-const accountOpenButton = document.querySelector("#account-open");
-const accountCreateButton = document.querySelector("#account-create");
-const accountMenuButton = document.querySelector("#account-menu");
 const dailyRewardButton = document.querySelector("#daily-reward");
 const rewardStatus = document.querySelector("#reward-status");
 const soundVolume = document.querySelector("#sound-volume");
 const soundVolumeValue = document.querySelector("#sound-volume-value");
 let authMode = "login";
 let currentAccount = null;
+let isLoadingAccount = false;
 let storedSoundPreference = "on";
 try {
   storedSoundPreference = window.localStorage.getItem("lucky-lounge-sound") ?? "on";
@@ -396,10 +394,6 @@ function renderAccount(account, balance, dailyRewardAvailable) {
     balance,
   });
   const signedIn = Boolean(account);
-  accountOpenButton.hidden = signedIn;
-  accountCreateButton.hidden = signedIn;
-  accountMenuButton.hidden = !signedIn;
-  accountMenuButton.textContent = signedIn ? account.displayName : "My lounge";
   document.querySelector("#hero-signup").textContent = signedIn ? "Manage your profile →" : "Save your progress →";
   document.querySelector("#community-signup").textContent = signedIn ? "Open your profile →" : "Create a free account →";
   document.querySelector(".demo-credentials").hidden = signedIn;
@@ -429,8 +423,14 @@ function renderAccount(account, balance, dailyRewardAvailable) {
 }
 
 async function loadAccount() {
-  const data = await request("/api/account");
-  renderAccount(data.account, data.balance, data.dailyRewardAvailable);
+  if (isLoadingAccount) return;
+  isLoadingAccount = true;
+  try {
+    const data = await request("/api/account");
+    renderAccount(data.account, data.balance, data.dailyRewardAvailable);
+  } finally {
+    isLoadingAccount = false;
+  }
 }
 
 async function loadLeaderboard() {
@@ -540,9 +540,6 @@ request("/api/state")
     failAppLoading(error);
   });
 
-accountOpenButton.addEventListener("click", () => showAccountDialog("login"));
-accountCreateButton.addEventListener("click", () => showAccountDialog("register"));
-accountMenuButton.addEventListener("click", () => showAccountDialog());
 document.querySelector("#hero-signup").addEventListener("click", () => showAccountDialog("register"));
 document.querySelector("#community-signup").addEventListener("click", () => showAccountDialog("register"));
 loginTab.addEventListener("click", () => setAuthMode("login"));
@@ -552,8 +549,8 @@ toggleAuthPasswordButton?.addEventListener("click", () => {
 });
 document.querySelector("#fill-demo-account").addEventListener("click", () => {
   setAuthMode("login");
-  authForm.elements.email.value = "admin@luckylounge.demo";
-  authForm.elements.password.value = "DemoAdmin!2026";
+  authForm.elements.email.value = "player@luckylounge.demo";
+  authForm.elements.password.value = "DemoPlayer!2026";
   authForm.elements.password.focus();
 });
 
@@ -676,7 +673,7 @@ document.querySelector("#sign-out").addEventListener("click", async () => {
 });
 
 window.LuckyLoungeShell?.onChange(({ authChanged }) => {
-  if (!authChanged) return;
+  if (!authChanged || isLoadingAccount) return;
   void loadAccount();
   void loadLeaderboard();
   if (socket.connected) {

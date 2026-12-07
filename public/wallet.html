@@ -24,6 +24,7 @@
       </a>
       <nav class="lounge-route-nav" aria-label="Primary sections">
         <a class="lounge-route-link" href="/">Lounge</a>
+        <a class="lounge-route-link" href="/welcome" data-guest-only>VIP Welcome</a>
         <a class="lounge-route-link" href="/slots-club">Slots Club</a>
         <a class="lounge-route-link" href="/table-room">Table Room</a>
         <a class="lounge-route-link" href="/wallet" data-nav-wallet aria-current="page">Wallet</a>
@@ -31,11 +32,6 @@
         <a class="lounge-route-link" href="/architecture">Architecture</a>
       </nav>
       <div class="route-action-zone">
-        <div class="currency-switch" role="group" aria-label="Display currency">
-          <button type="button" class="currency-btn" data-global-currency="credits" data-wallet-currency="credits" aria-pressed="false">Credits</button>
-          <button type="button" class="currency-btn active" data-global-currency="USD" data-wallet-currency="USD" aria-pressed="true">USD</button>
-          <button type="button" class="currency-btn" data-global-currency="MXN" data-wallet-currency="MXN" aria-pressed="false">MXN</button>
-        </div>
         <div class="route-balance-readout" aria-live="polite">
           <span>BANKROLL</span>
           <strong id="wallet-nav-balance" data-global-balance>Loading…</strong>
@@ -97,6 +93,16 @@
                 <button id="guest-toggle-pw" class="ghost-btn" type="button" aria-label="Show password" aria-pressed="false">Show</button>
               </div>
               <small id="guest-pw-hint" class="field-hint" hidden>New accounts require at least 12 characters.</small>
+            </label>
+            <label class="field">
+              <span>Country / Currency Region</span>
+              <select id="guest-country" name="country">
+                <option value="">Use saved account country</option>
+                <option value="US">United States (USD / DLL)</option>
+                <option value="MX">Mexico (MXN — Pesos)</option>
+                <option value="CA">Canada (USD / DLL)</option>
+                <option value="OTHER">Other Region (USD / DLL)</option>
+              </select>
             </label>
             <p id="guest-auth-feedback" class="feedback" role="status" aria-live="polite" hidden></p>
             <button id="guest-auth-submit" class="primary-btn" type="submit">Sign in &amp; open wallet</button>

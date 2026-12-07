@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="/loading.css" />
     <link rel="stylesheet" href="/lounge-theme.css" />
     <link rel="stylesheet" href="/shared-nav.css" />
-    <link rel="stylesheet" href="/client/styles.css?v=table-room-2" />
+    <link rel="stylesheet" href="/client/styles.css?v=table-room-3" />
     <script src="/lounge-shell.js" defer></script>
     <script src="/client/phaser.min.js" defer></script>
     <script src="/socket.io/socket.io.js" defer></script>
@@ -25,10 +25,10 @@
     <script src="/client/fx-controller.js" defer></script>
     <script src="/client/slots-3d.js" defer></script>
     <script src="/client/slot-presentation.js" defer></script>
-    <script src="/client/app.js?v=thematic-wide-1" defer></script>
+    <script src="/client/app.js?v=thematic-wide-2" defer></script>
     <script src="/client/artifacts.js" defer></script>
   </head>
-  <body class="game-room ll-theme" data-active-game="blackjack">
+  <body class="game-room ll-theme" data-active-game="blackjack" data-room-view="gallery">
     <div
       id="app-loader"
       class="app-loader"
@@ -74,6 +74,7 @@
       </a>
       <nav class="lounge-route-nav" aria-label="Primary sections">
         <a class="lounge-route-link" href="/">Lounge</a>
+        <a class="lounge-route-link" href="/welcome" data-guest-only>VIP Welcome</a>
         <a class="lounge-route-link" href="/slots-club">Slots Club</a>
         <a class="lounge-route-link" href="/table-room" aria-current="page">Table Room</a>
         <a class="lounge-route-link" href="/wallet" data-nav-wallet>Wallet</a>
@@ -81,11 +82,6 @@
         <a class="lounge-route-link" href="/architecture">Architecture</a>
       </nav>
       <div class="route-action-zone">
-        <div class="currency-switch" role="group" aria-label="Bankroll display currency">
-          <button type="button" class="currency-btn" data-global-currency="credits" aria-pressed="false">Credits</button>
-          <button type="button" class="currency-btn active" data-global-currency="USD" aria-pressed="true">USD</button>
-          <button type="button" class="currency-btn" data-global-currency="MXN" aria-pressed="false">MXN</button>
-        </div>
         <div class="route-balance-readout">
           <span>BANKROLL</span>
           <strong id="room-nav-balance" data-global-balance>Loading…</strong>
@@ -94,10 +90,204 @@
       </div>
     </header>
     <main class="game-card">
+      <section id="table-gallery-view" class="table-gallery-view" aria-labelledby="table-gallery-heading">
+        <header class="table-gallery-header">
+          <div class="table-gallery-copy">
+            <p class="table-gallery-kicker">TABLE ROOM · 8 LIVE FELT TABLES</p>
+            <h1 id="table-gallery-heading" class="font-display">Table Games Gallery</h1>
+            <p class="table-gallery-subtitle">
+              Select a live table to take your seat—switch between blackjack, punto banco, roulette, poker, and dice pits anytime.
+            </p>
+          </div>
+          <div class="table-gallery-header-actions">
+            <a class="table-gallery-slots-link" href="/slots-club">Unified Slots Club →</a>
+          </div>
+        </header>
+
+        <div class="table-gallery-toolbar">
+          <div class="table-filter-group" role="tablist" aria-label="Filter table games by category">
+            <button type="button" class="table-filter-tab active" data-table-filter="all" role="tab" aria-selected="true">All Tables (8)</button>
+            <button type="button" class="table-filter-tab" data-table-filter="cards" role="tab" aria-selected="false">Card Tables</button>
+            <button type="button" class="table-filter-tab" data-table-filter="wheel-dice" role="tab" aria-selected="false">Wheel &amp; Dice</button>
+            <button type="button" class="table-filter-tab" data-table-filter="quick" role="tab" aria-selected="false">Quick Picks</button>
+          </div>
+          <p id="table-gallery-status" class="table-gallery-status" aria-live="polite">
+            Server-settled demo play · 1–100 cr limits
+          </p>
+        </div>
+
+        <div id="table-gallery-grid" class="table-gallery-grid">
+          <button type="button" class="table-gallery-card" data-gallery-game="blackjack" data-table-category="cards">
+            <div class="table-card-art table-art-blackjack" aria-hidden="true">
+              <img class="table-card-bg" src="/src/assets/images/art_blackjack_felt_1796376654523.jpg" alt="" referrerpolicy="no-referrer" />
+              <span class="table-card-prop playing-card red-card">♥<small>A</small></span>
+              <span class="table-card-prop playing-card">♠<small>K</small></span>
+              <span class="table-card-art-kicker">AT THE FELT</span>
+              <span class="table-card-art-title">Blackjack 21</span>
+            </div>
+            <div class="table-card-body">
+              <div class="table-card-heading">
+                <h2 class="font-display">Blackjack</h2>
+                <span class="table-card-odds">3:2 Natural</span>
+              </div>
+              <p>Dealer stands on 17. Hit, stand, split pairs, or double down against the house hand.</p>
+              <div class="table-card-footer">
+                <span class="table-card-limits">1–100 cr · Split &amp; Double</span>
+                <span class="table-card-cta">Enter Table →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="table-gallery-card" data-gallery-game="baccarat" data-table-category="cards">
+            <div class="table-card-art table-art-baccarat" aria-hidden="true">
+              <span class="table-card-prop playing-card">♠<small>9</small></span>
+              <span class="table-card-prop playing-card red-card">♥<small>8</small></span>
+              <span class="table-card-art-kicker">PUNTO BANCO</span>
+              <span class="table-card-art-title">Baccarat</span>
+            </div>
+            <div class="table-card-body">
+              <div class="table-card-heading">
+                <h2 class="font-display">Baccarat</h2>
+                <span class="table-card-odds">Tie 8:1</span>
+              </div>
+              <p>Back Player, Banker, or Tie with authentic third-card drawing rules and natural 8 or 9 showdowns.</p>
+              <div class="table-card-footer">
+                <span class="table-card-limits">1–100 cr · Punto Banco</span>
+                <span class="table-card-cta">Enter Table →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="table-gallery-card" data-gallery-game="roulette" data-table-category="wheel-dice">
+            <div class="table-card-art table-art-roulette" aria-hidden="true">
+              <img class="table-card-bg" src="/src/assets/images/art_roulette_wheel_1796376655135.jpg" alt="" referrerpolicy="no-referrer" />
+              <div class="table-roulette-ring"><span>0</span><span>7</span><span>18</span></div>
+              <span class="table-card-art-kicker">EUROPEAN WHEEL</span>
+              <span class="table-card-art-title">Roulette</span>
+            </div>
+            <div class="table-card-body">
+              <div class="table-card-heading">
+                <h2 class="font-display">European Roulette</h2>
+                <span class="table-card-odds">Straight 35:1</span>
+              </div>
+              <p>Place multi-chip bets across pockets 0–36 or outside Red/Black, Even/Odd, High/Low, and Dozens.</p>
+              <div class="table-card-footer">
+                <span class="table-card-limits">1–100 cr · Multi-Pick</span>
+                <span class="table-card-cta">Enter Table →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="table-gallery-card" data-gallery-game="poker" data-table-category="cards">
+            <div class="table-card-art table-art-poker" aria-hidden="true">
+              <img class="table-card-bg" src="/src/assets/images/art_poker_hand_1796376654691.jpg" alt="" referrerpolicy="no-referrer" />
+              <span class="table-card-prop playing-card red-card">♥<small>A</small></span>
+              <span class="table-card-prop playing-card">♦<small>K</small></span>
+              <span class="table-card-art-kicker">JACKS OR BETTER</span>
+              <span class="table-card-art-title">Video Poker</span>
+            </div>
+            <div class="table-card-body">
+              <div class="table-card-heading">
+                <h2 class="font-display">Video Poker</h2>
+                <span class="table-card-odds">Royal 250×</span>
+              </div>
+              <p>Five-card draw—tap cards to hold, draw replacements, and climb the Jacks or Better paytable.</p>
+              <div class="table-card-footer">
+                <span class="table-card-limits">1–100 cr · 5-Card Draw</span>
+                <span class="table-card-cta">Enter Table →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="table-gallery-card" data-gallery-game="threecard" data-table-category="cards">
+            <div class="table-card-art table-art-threecard" aria-hidden="true">
+              <span class="table-card-prop playing-card red-card">♦<small>Q</small></span>
+              <span class="table-card-prop playing-card">♣<small>J</small></span>
+              <span class="table-card-prop playing-card red-card">♥<small>10</small></span>
+              <span class="table-card-art-kicker">ANTE &amp; PAIR PLUS</span>
+              <span class="table-card-art-title">3-Card Poker</span>
+            </div>
+            <div class="table-card-body">
+              <div class="table-card-heading">
+                <h2 class="font-display">Three Card Poker</h2>
+                <span class="table-card-odds">Pair Plus 40:1</span>
+              </div>
+              <p>Challenge the dealer's Q-high qualifier with Ante + Bonus payouts or chase straight flushes.</p>
+              <div class="table-card-footer">
+                <span class="table-card-limits">1–100 cr · Ante &amp; Bonus</span>
+                <span class="table-card-cta">Enter Table →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="table-gallery-card" data-gallery-game="craps" data-table-category="wheel-dice">
+            <div class="table-card-art table-art-craps" aria-hidden="true">
+              <div class="table-dice-pair">
+                <span class="table-die"><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="table-die table-die-three"><i></i><i></i><i></i></span>
+              </div>
+              <span class="table-card-art-kicker">SHOOTER'S PIT</span>
+              <span class="table-card-art-title">Craps Arena</span>
+            </div>
+            <div class="table-card-body">
+              <div class="table-card-heading">
+                <h2 class="font-display">Craps</h2>
+                <span class="table-card-odds">Props 30:1</span>
+              </div>
+              <p>Roll twin dice on Pass Line with point progression, Field doubles, Any 7, Yo 11, or Snake Eyes.</p>
+              <div class="table-card-footer">
+                <span class="table-card-limits">1–100 cr · Come-Out &amp; Point</span>
+                <span class="table-card-cta">Enter Table →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="table-gallery-card" data-gallery-game="dice" data-table-category="quick">
+            <div class="table-card-art table-art-dice" aria-hidden="true">
+              <span class="table-die table-die-solo"><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="table-card-art-kicker">ONE ROLL · ONE PICK</span>
+              <span class="table-card-art-title">Dice Roll</span>
+            </div>
+            <div class="table-card-body">
+              <div class="table-card-heading">
+                <h2 class="font-display">Dice Roll</h2>
+                <span class="table-card-odds">Exact 5×</span>
+              </div>
+              <p>Pick a winning die face from 1 to 6 for instant single-roll rounds and a crisp 5× payout.</p>
+              <div class="table-card-footer">
+                <span class="table-card-limits">1–100 cr · Pick 1–6</span>
+                <span class="table-card-cta">Enter Table →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="table-gallery-card" data-gallery-game="coin" data-table-category="quick">
+            <div class="table-card-art table-art-coin" aria-hidden="true">
+              <span class="table-coin-disc">L</span>
+              <span class="table-card-art-kicker">CALL IT IN THE AIR</span>
+              <span class="table-card-art-title">Coin Toss</span>
+            </div>
+            <div class="table-card-body">
+              <div class="table-card-heading">
+                <h2 class="font-display">Coin Toss</h2>
+                <span class="table-card-odds">50/50 · 2×</span>
+              </div>
+              <p>Call Heads or Tails for fast sovereign medallion tosses with clean 2× total returns.</p>
+              <div class="table-card-footer">
+                <span class="table-card-limits">1–100 cr · Heads / Tails</span>
+                <span class="table-card-cta">Enter Table →</span>
+              </div>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <div id="table-stage-view" class="table-stage-view" hidden>
       <header class="room-focus-header">
         <div class="room-focus-title">
           <div class="room-focus-meta">
-            <a class="back-link" href="/">← All games</a>
+            <button id="back-to-gallery-btn" class="back-link gallery-back-btn" type="button">← All Table Games</button>
+            <a class="back-link" href="/">← Lounge</a>
             <p class="eyebrow">
               <span id="connection-dot" class="connection-dot offline"></span
               ><span id="connection-status">Connecting…</span>
@@ -111,13 +301,17 @@
         <section class="balance-box" aria-live="polite">
           <span>VIRTUAL CREDITS</span>
           <strong id="balance" class="font-display">Loading…</strong>
+          <button id="guest-refill-btn" class="guest-refill-btn" type="button" hidden>Reset Demo Credits</button>
         </section>
       </header>
 
       <section class="board-menu-shell" aria-label="Board and table games menu">
         <div class="board-menu-head">
           <span class="board-menu-kicker">BOARD &amp; TABLE GAMES MENU</span>
-          <a class="board-menu-slots-link" href="/slots-club">Unified Slots Club →</a>
+          <div class="board-menu-links">
+            <button id="board-gallery-link" class="board-menu-gallery-btn" type="button">← Table Gallery</button>
+            <a class="board-menu-slots-link" href="/slots-club">Unified Slots Club →</a>
+          </div>
         </div>
         <div class="game-tabs" role="group" aria-label="Choose a board or table game">
           <button id="slots-tab" class="game-tab" type="button" aria-pressed="false" hidden>Slots</button>
@@ -938,6 +1132,7 @@
             </select>
           </label>
         </div>
+      </div>
       </div>
     </main>
     <dialog
