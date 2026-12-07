@@ -143,11 +143,17 @@
       }
     }
 
-    const walletLinks = document.querySelectorAll('.lounge-route-nav a[href="/wallet"], [data-nav-wallet]');
+    const walletLinks = document.querySelectorAll('.lounge-route-nav a[href="/wallet"], [data-nav-wallet], a[href="/wallet"], .route-balance-action');
     for (const link of walletLinks) {
-      link.title = authState.authenticated
-        ? "Open Cashier Wallet & Payouts"
-        : "Sign in to unlock Wallet refills & payouts";
+      if (authState.authenticated) {
+        link.hidden = false;
+        link.style.display = "";
+        link.title = "Open Cashier Wallet & Payouts";
+      } else {
+        link.hidden = true;
+        link.style.display = "none";
+        link.title = "Sign in to unlock Wallet refills & payouts";
+      }
     }
 
     document.querySelectorAll("[data-auth-only]").forEach((el) => {

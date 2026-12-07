@@ -332,10 +332,7 @@ test("serves every registered static route and rejects unknown pages and methods
     ["/src/assets/images/slot_machine_cyber_1796377270648.jpg", /image\/jpeg/],
     ["/src/assets/images/slot_machine_pirate_1796377265321.jpg", /image\/jpeg/],
     ["/src/assets/images/slot_machine_western_1796377265438.jpg", /image\/jpeg/],
-    ["/architecture", /text\/html/],
-    ["/architecture/", /text\/html/],
-    ["/architecture.css", /text\/css/],
-    ["/architecture.js", /javascript/],
+
     ["/arcade", /text\/html/],
     ["/arcade/", /text\/html/],
     ["/games/cosmic-slots.html", /text\/html/],
@@ -408,7 +405,7 @@ test("serves every registered static route and rejects unknown pages and methods
   assert.equal(missingApi.status, 404);
 });
 
-test("database health and architecture spec endpoints report healthy live specs", async () => {
+test("database health endpoint reports healthy database specs", async () => {
   const response = await fetch(`${baseUrl}/api/health`);
   assert.equal(response.status, 200);
   const health = await response.json();
@@ -416,19 +413,6 @@ test("database health and architecture spec endpoints report healthy live specs"
   assert.equal(health.database.integrity, "ok");
   assert.equal(health.database.foreignKeysEnabled, true);
   assert.equal(health.database.malformedState, 0);
-
-  const specResponse = await fetch(`${baseUrl}/api/architecture/spec`);
-  assert.equal(specResponse.status, 200);
-  const spec = await specResponse.json();
-  assert.equal(spec.database.integrity, "ok");
-  assert.ok(Number.isInteger(spec.runtime.activeSockets));
-  assert.equal(spec.engines.length, 9);
-  assert.equal(spec.slots.columns, 5);
-  assert.equal(spec.slots.rows, 3);
-  assert.equal(spec.slots.paylineCount, 10);
-  assert.ok(Array.isArray(spec.routes));
-  assert.ok(spec.routes.some((route) => route.path === "/architecture"));
-  assert.ok(spec.routes.some((route) => route.path === "/arcade"));
 });
 
 test("validates API content types, JSON bodies, and guest-only account actions", async () => {
@@ -1882,7 +1866,7 @@ test("cashier wallet serves /wallet, saves masked cards and banks per user, appl
 });
 
 test("state-aware menu hides Operator from player routes while separating guest play, Demo Player auth, and standalone Operator Console", async () => {
-  for (const route of ["/", "/slots-club", "/table-room", "/wallet", "/login", "/architecture"]) {
+  for (const route of ["/", "/slots-club", "/table-room", "/wallet", "/login"]) {
     const html = await (await fetch(`${baseUrl}${route}`)).text();
     const navMatch = html.match(/<nav class="lounge-route-nav"[\s\S]*?<\/nav>/);
     assert.ok(navMatch, `Expected top navigation on ${route}`);
@@ -2104,7 +2088,7 @@ test("guest-only VIP Welcome page serves returns comparison, calculator, registr
   assert.match(welcomeJs, /\/api\/auth\/register/);
   assert.match(welcomeJs, /window\.location\.replace\("\/"\)/);
 
-  for (const route of ["/", "/slots-club", "/table-room", "/wallet", "/login", "/architecture"]) {
+  for (const route of ["/", "/slots-club", "/table-room", "/wallet", "/login"]) {
     const html = await (await fetch(`${baseUrl}${route}`)).text();
     assert.match(html, /href="\/welcome"[^>]*data-guest-only/, `Expected guest-only VIP Welcome link on ${route}`);
   }

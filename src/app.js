@@ -166,10 +166,7 @@ const staticFiles = new Map([
   ["/join/", ["../public/welcome.html", "text/html; charset=utf-8"]],
   ["/welcome.css", ["../public/welcome.css", "text/css; charset=utf-8"]],
   ["/welcome.js", ["../public/welcome.js", "text/javascript; charset=utf-8"]],
-  ["/architecture", ["../public/architecture.html", "text/html; charset=utf-8"]],
-  ["/architecture/", ["../public/architecture.html", "text/html; charset=utf-8"]],
-  ["/architecture.css", ["../public/architecture.css", "text/css; charset=utf-8"]],
-  ["/architecture.js", ["../public/architecture.js", "text/javascript; charset=utf-8"]],
+
   ["/arcade", ["../public/slots-club.html", "text/html; charset=utf-8"]],
   ["/arcade/", ["../public/slots-club.html", "text/html; charset=utf-8"]],
   ["/slots-sfx.js", ["../public/slots-sfx.js", "text/javascript; charset=utf-8"]],
@@ -1655,41 +1652,6 @@ export function createApp(store = sessionStore) {
           return;
         }
 
-        if (request.method === "GET" && url.pathname === "/api/architecture/spec") {
-          const database = store.databaseHealth();
-          const slots = getSlotConfiguration();
-          sendJson(response, 200, {
-            capturedAt: new Date().toISOString(),
-            runtime: {
-              nodeVersion: process.version,
-              uptimeSeconds: Math.floor(process.uptime()),
-              activeSockets: activeSocketCount,
-            },
-            database,
-            slots,
-            routes: [
-              { path: "/", name: "Lounge Lobby", kind: "showcase" },
-              { path: "/table-room", name: "Table Room", kind: "realtime" },
-              { path: "/arcade", name: "Arcade Vault", kind: "multi-theme" },
-              { path: "/slots-club", name: "VIP Slots Club", kind: "slots-club" },
-              { path: "/architecture", name: "Architecture Studio", kind: "visualizer" },
-              { path: "/wallet", name: "Cashier Wallet", kind: "wallet" },
-              { path: "/admin", name: "Operator Console", kind: "admin" },
-            ],
-            engines: [
-              { id: "slots", name: "Lucky Slots", transport: "Socket.IO + HTTP", paylines: slots.paylineCount, maxBet: 10 },
-              { id: "blackjack", name: "Blackjack", transport: "Stateful Socket.IO", actions: ["hit", "stand", "split", "double"], maxBet: MAX_BET },
-              { id: "baccarat", name: "Baccarat", transport: "Socket.IO + HTTP", choices: BACCARAT_CHOICES, maxBet: MAX_BET },
-              { id: "poker", name: "Video Poker", transport: "Stateful Socket.IO", actions: ["deal", "hold", "draw"], maxBet: MAX_BET },
-              { id: "threecard", name: "Three Card Poker", transport: "Socket.IO + HTTP", choices: THREECARD_CHOICES, maxBet: MAX_BET },
-              { id: "roulette", name: "European Roulette", transport: "Socket.IO + HTTP", pockets: 37, maxBet: MAX_BET },
-              { id: "craps", name: "Craps", transport: "Socket.IO + HTTP", choices: CRAPS_CHOICES, maxBet: MAX_BET },
-              { id: "dice", name: "Dice Roll", transport: "Socket.IO + HTTP", faces: 6, maxBet: MAX_BET },
-              { id: "coin", name: "Coin Toss", transport: "Socket.IO + HTTP", sides: 2, maxBet: MAX_BET },
-            ],
-          });
-          return;
-        }
 
         if (request.method === "POST" && url.pathname === "/api/tickets") {
           const input = await readJson(request);

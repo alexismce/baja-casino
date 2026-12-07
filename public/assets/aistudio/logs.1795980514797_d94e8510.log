@@ -1,0 +1,19 @@
+2026-11-26T07:53:20.886112498Z [inf]  Starting Container
+2026-11-26T07:53:21.666589884Z [err]  npm warn config production Use `--omit=dev` instead.
+2026-11-26T07:53:21.666595304Z [inf]  
+2026-11-26T07:53:21.666601494Z [inf]  > baja-casino@1.0.0 start
+2026-11-26T07:53:21.666606184Z [inf]  > node server.js
+2026-11-26T07:53:21.666610554Z [inf]  
+2026-11-26T07:53:21.666615334Z [inf]  Baja Casino Pro server running on port 8080
+2026-11-26T07:54:01.465947869Z [err]  npm error path /app
+2026-11-26T07:54:01.465954839Z [err]  npm error command failed
+2026-11-26T07:54:01.465958599Z [err]  npm error signal SIGTERM
+2026-11-26T07:54:01.465963419Z [err]  npm error command sh -c node server.js
+2026-11-26T07:54:01.465968109Z [err]  npm error A complete log of this run can be found in: /root/.npm/_logs/2026-11-26T07_53_20_660Z-debug-0.log
+2026-11-26T07:54:01.465976159Z [err]  npm warn config production Use `--omit=dev` instead.
+2026-11-26T07:54:01.465981809Z [inf]  
+2026-11-26T07:54:01.465987119Z [inf]  > baja-casino@1.0.0 start
+2026-11-26T07:54:01.465991379Z [inf]  > node server.js
+2026-11-26T07:54:01.465996379Z [inf]  
+2026-11-26T07:54:01.466000179Z [inf]  Baja Casino Pro server running on port 8080
+2026-11-26T07:59:43.912813604Z [inf]  Stopping Container

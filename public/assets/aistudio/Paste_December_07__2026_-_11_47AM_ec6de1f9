@@ -1,0 +1,2580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lucky Lounge Suite · Slot Machine Cabinet</title>
+  <style>
+    :root {
+      --bg-dark: #070812;
+      --cabinet-body: linear-gradient(180deg, #b45309 0%, #78350f 45%, #291308 100%);
+      --cabinet-trim: #fbbf24;
+      --cabinet-glow: rgba(251, 191, 36, 0.35);
+      --top-glass-bg: linear-gradient(180deg, #fef3c7 0%, #fde68a 60%, #f59e0b 100%);
+      --top-glass-text: #271300;
+      --accent: #ef4444;
+      --text-main: #fffbeb;
+      --chrome-grad: linear-gradient(180deg, #f8fafc 0%, #94a3b8 35%, #475569 65%, #e2e8f0 100%);
+      --side-rail: linear-gradient(90deg, #451a03 0%, #d97706 45%, #fef08a 55%, #78350f 100%);
+    }
+
+    body[data-theme="roaring"] {
+      --bg-dark: #09070d;
+      --cabinet-body: linear-gradient(180deg, #991b1b 0%, #78350f 45%, #1c0a04 100%);
+      --cabinet-trim: #fbbf24;
+      --cabinet-glow: rgba(251, 191, 36, 0.42);
+      --top-glass-bg: linear-gradient(180deg, #fef3c7 0%, #fde68a 55%, #f59e0b 100%);
+      --top-glass-text: #271300;
+      --accent: #dc2626;
+      --side-rail: linear-gradient(90deg, #451a03 0%, #f59e0b 48%, #fef08a 54%, #78350f 100%);
+    }
+
+    body[data-theme="aztec"] {
+      --bg-dark: #04110e;
+      --cabinet-body: linear-gradient(180deg, #065f46 0%, #064e3b 48%, #021c16 100%);
+      --cabinet-trim: #34d399;
+      --cabinet-glow: rgba(52, 211, 153, 0.4);
+      --top-glass-bg: linear-gradient(180deg, #ecfdf5 0%, #a7f3d0 55%, #10b981 100%);
+      --top-glass-text: #022c22;
+      --accent: #d97706;
+      --side-rail: linear-gradient(90deg, #022c22 0%, #10b981 48%, #a7f3d0 54%, #064e3b 100%);
+    }
+
+    body[data-theme="cyber"] {
+      --bg-dark: #070514;
+      --cabinet-body: linear-gradient(180deg, #4c1d95 0%, #2e1065 48%, #0f0524 100%);
+      --cabinet-trim: #38bdf8;
+      --cabinet-glow: rgba(56, 189, 248, 0.45);
+      --top-glass-bg: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 55%, #0284c7 100%);
+      --top-glass-text: #082f49;
+      --accent: #e11d48;
+      --side-rail: linear-gradient(90deg, #1e1b4b 0%, #0284c7 48%, #bae6fd 54%, #312e81 100%);
+    }
+
+    body[data-theme="sheriff"] {
+      --bg-dark: #140802;
+      --cabinet-body: linear-gradient(180deg, #c2410c 0%, #7c2d12 48%, #270e04 100%);
+      --cabinet-trim: #facc15;
+      --cabinet-glow: rgba(250, 204, 21, 0.45);
+      --top-glass-bg: linear-gradient(180deg, #ffedd5 0%, #fdba74 50%, #ea580c 100%);
+      --top-glass-text: #431407;
+      --accent: #b91c1c;
+      --side-rail: linear-gradient(90deg, #431407 0%, #ea580c 48%, #fde047 54%, #7c2d12 100%);
+    }
+
+    body[data-theme="crystal"] {
+      --bg-dark: #050a14;
+      --cabinet-body: linear-gradient(180deg, #0f766e 0%, #115e59 48%, #042f2e 100%);
+      --cabinet-trim: #22d3ee;
+      --cabinet-glow: rgba(34, 211, 238, 0.45);
+      --top-glass-bg: linear-gradient(180deg, #cffafe 0%, #67e8f9 55%, #0891b2 100%);
+      --top-glass-text: #083344;
+      --accent: #eab308;
+      --side-rail: linear-gradient(90deg, #042f2e 0%, #06b6d4 48%, #fef08a 54%, #134e4a 100%);
+    }
+
+    body[data-theme="pirates"] {
+      --bg-dark: #120b05;
+      --cabinet-body: linear-gradient(180deg, #78350f 0%, #451a03 50%, #1c0a02 100%);
+      --cabinet-trim: #f59e0b;
+      --cabinet-glow: rgba(245, 158, 11, 0.42);
+      --top-glass-bg: linear-gradient(180deg, #fef3c7 0%, #fcd34d 55%, #b45309 100%);
+      --top-glass-text: #291304;
+      --accent: #dc2626;
+      --side-rail: linear-gradient(90deg, #291304 0%, #b45309 48%, #fde68a 54%, #451a03 100%);
+    }
+
+    body[data-theme="vampire"] {
+      --bg-dark: #0a0205;
+      --cabinet-body: linear-gradient(180deg, #7f1d1d 0%, #450a0a 48%, #140204 100%);
+      --cabinet-trim: #f43f5e;
+      --cabinet-glow: rgba(244, 63, 94, 0.48);
+      --top-glass-bg: linear-gradient(180deg, #ffe4e6 0%, #fda4af 55%, #9f1239 100%);
+      --top-glass-text: #4c0519;
+      --accent: #be123c;
+      --side-rail: linear-gradient(90deg, #1f0408 0%, #9f1239 48%, #fecdd3 54%, #4c0519 100%);
+    }
+
+    body[data-theme="shopping"] {
+      --bg-dark: #0d071a;
+      --cabinet-body: linear-gradient(180deg, #6d28d9 0%, #4c1d95 48%, #1e1b4b 100%);
+      --cabinet-trim: #facc15;
+      --cabinet-glow: rgba(250, 204, 21, 0.45);
+      --top-glass-bg: linear-gradient(180deg, #fef9c3 0%, #fde047 50%, #ec4899 100%);
+      --top-glass-text: #1e1b4b;
+      --accent: #db2777;
+      --side-rail: linear-gradient(90deg, #312e81 0%, #ec4899 48%, #fef08a 54%, #4c1d95 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 18%, #1e293b 0%, var(--bg-dark) 78%);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      transition: background 0.4s ease;
+    }
+
+    /* Outer Slot Machine Physical Silhouette */
+    .slot-machine-chassis {
+      width: 100%;
+      max-width: 660px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      filter: drop-shadow(0 28px 50px rgba(0, 0, 0, 0.85));
+    }
+
+    /* 1. Top Curved Casino Light-Box Banner (Marquee) - Large & Bold */
+    .machine-marquee-arch {
+      width: 96%;
+      background: var(--chrome-grad);
+      padding: 8px 8px 0 8px;
+      border-radius: 38px 38px 8px 8px;
+      box-shadow: 0 -6px 32px var(--cabinet-glow), inset 0 2px 6px #fff;
+      position: relative;
+      z-index: 2;
+    }
+
+    .marquee-inner {
+      background: radial-gradient(circle at 50% 30%, #1e1b4b 0%, #090d16 90%);
+      border: 3px solid var(--cabinet-trim);
+      border-bottom: none;
+      border-radius: 31px 31px 4px 4px;
+      padding: 12px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Bulb strip along top of marquee */
+    .marquee-bulbs {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 2px 12px;
+    }
+
+    .bulb {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #fef08a;
+      box-shadow: 0 0 10px #facc15, 0 0 18px #f59e0b;
+      animation: bulb-chase 1.2s infinite alternate;
+    }
+
+    .bulb:nth-child(even) {
+      animation-delay: 0.6s;
+      background: #fff;
+    }
+
+    @keyframes bulb-chase {
+      0% { opacity: 0.35; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .marquee-brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .marquee-logo {
+      font-weight: 900;
+      font-size: clamp(16px, 4vw, 22px);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 0%, #fde047 50%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.95));
+    }
+
+    .jackpot-ticker {
+      background: #000;
+      border: 2px solid var(--cabinet-trim);
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 900;
+      color: #4ade80;
+      text-shadow: 0 0 10px rgba(74, 222, 128, 0.8);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Game Selector Tabs inside the Banner */
+    .game-lobby-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .marquee-logo {
+      font-weight: 900;
+      font-size: clamp(12px, 3.2vw, 15px);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 0%, #fde047 50%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.9));
+    }
+
+    .jackpot-ticker {
+      background: #000;
+      border: 1.5px solid var(--cabinet-trim);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #4ade80;
+      text-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Game Selector Tabs inside the Banner */
+    .game-lobby-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    @media (max-width: 560px) {
+      .game-lobby-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .game-card-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 6px 8px;
+      color: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .game-card-btn:hover {
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .game-card-btn.active {
+      border-color: var(--cabinet-trim);
+      background: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 0 12px var(--cabinet-glow);
+    }
+
+    .game-card-info strong {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.01em;
+    }
+
+    .game-card-info span {
+      display: block;
+      font-size: 9px;
+      color: #cbd5e1;
+    }
+
+    .game-tag {
+      font-size: 8px;
+      font-weight: 900;
+      padding: 2px 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      white-space: nowrap;
+    }
+
+    /* 2. Main Cabinet Body + Prominent Side Chrome & LED Pillars */
+    .machine-body-wrapper {
+      width: 100%;
+      display: flex;
+      align-items: stretch;
+      position: relative;
+      z-index: 3;
+    }
+
+    .side-pillar {
+      width: 30px;
+      background: var(--side-rail);
+      border: 2px solid #cbd5e1;
+      box-shadow:
+        inset 0 0 10px rgba(0, 0, 0, 0.85),
+        0 0 18px var(--cabinet-glow);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 4px;
+      position: relative;
+    }
+
+    @media (max-width: 480px) {
+      .side-pillar {
+        width: 18px;
+        padding: 10px 2px;
+      }
+    }
+
+    .side-pillar.left {
+      border-radius: 18px 0 0 8px;
+      border-right: none;
+    }
+
+    .side-pillar.right {
+      border-radius: 0 18px 8px 0;
+      border-left: none;
+    }
+
+    .side-led-channel {
+      width: 10px;
+      flex: 1;
+      background: #06080f;
+      border: 1.5px solid var(--cabinet-trim);
+      border-radius: 999px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      padding: 6px 0;
+      box-shadow: inset 0 0 8px #000, 0 0 12px var(--cabinet-glow);
+    }
+
+    .side-led {
+      width: 5px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--cabinet-trim);
+      box-shadow: 0 0 8px var(--cabinet-trim);
+      animation: side-led-pulse 1.4s infinite alternate;
+    }
+
+    .side-led:nth-child(2n) {
+      animation-delay: 0.35s;
+    }
+
+    .side-led:nth-child(3n) {
+      animation-delay: 0.7s;
+    }
+
+    @keyframes side-led-pulse {
+      0% { opacity: 0.25; transform: scaleY(0.85); }
+      100% { opacity: 1; transform: scaleY(1.08); }
+    }
+
+    /* Recessed Monitor Housing */
+    .cabinet-screen-housing {
+      flex: 1;
+      background: var(--cabinet-body);
+      border-top: 4px solid #cbd5e1;
+      border-bottom: 4px solid #334155;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.85);
+      transition: background 0.35s ease;
+    }
+
+    .cabinet-screen-housing.celebrating {
+      box-shadow: inset 0 0 38px var(--cabinet-trim);
+    }
+
+    /* Inner Glass Bezel */
+    .crt-glass-bezel {
+      background: #06080f;
+      border: 4px solid #1e293b;
+      border-radius: 18px;
+      padding: 10px;
+      box-shadow:
+        inset 0 6px 18px rgba(0, 0, 0, 0.95),
+        0 0 0 2px var(--cabinet-trim);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+    }
+
+    /* Subtle glass reflection sheen over the entire screen */
+    .crt-glass-bezel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      background: linear-gradient(125deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 38%);
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    /* Top Paytable Glass inside the Screen */
+    .top-dashboard {
+      background: var(--top-glass-bg);
+      border: 2px solid rgba(0, 0, 0, 0.45);
+      border-radius: 12px;
+      padding: 9px;
+      color: var(--top-glass-text);
+      position: relative;
+      overflow: hidden;
+      min-height: 126px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.5);
+    }
+
+    .top-dashboard-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.42;
+    }
+
+    .dash-header {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid rgba(0, 0, 0, 0.18);
+      padding-bottom: 4px;
+      gap: 8px;
+    }
+
+    .dash-title {
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .dash-bonus-pill {
+      font-size: 10px;
+      font-weight: 900;
+      background: var(--accent);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+    }
+
+    .dash-cards {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .dash-mini-card {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      border-radius: 7px;
+      padding: 5px 6px;
+      font-size: 10.5px;
+    }
+
+    .dash-mini-card strong {
+      display: block;
+      font-size: 10.5px;
+      margin-bottom: 1px;
+    }
+
+    .dash-mini-card span {
+      display: block;
+      font-weight: 700;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Reels Viewport inside Screen */
+    .reel-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 5 / 3.55;
+      background: #0f172a;
+      border: 2.5px solid var(--cabinet-trim);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.9);
+    }
+
+    canvas#reels-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Attract Screen Overlay */
+    .attract-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
+      background: rgba(5, 8, 18, 0.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      overflow: hidden;
+    }
+
+    .attract-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .attract-scene-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    .attract-top-row {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .attract-badge {
+      background: linear-gradient(90deg, #dc2626, #ea580c);
+      border: 1px solid #fde047;
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      animation: pulse-cta 1.6s infinite ease-in-out;
+    }
+
+    .attract-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .attract-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      transition: background 0.25s ease, transform 0.25s ease;
+    }
+
+    .attract-dots span.active {
+      background: #fde047;
+      transform: scale(1.25);
+    }
+
+    .attract-center {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      margin: auto 0 6px;
+      background: rgba(8, 11, 24, 0.72);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(253, 224, 71, 0.35);
+      border-radius: 12px;
+      padding: 7px 10px;
+    }
+
+    .attract-center h3 {
+      margin: 0 0 2px;
+      font-size: clamp(14px, 4vw, 19px);
+      font-weight: 900;
+      color: #fef08a;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+    }
+
+    .attract-center p {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .attract-lobby-strip {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .mini-game-thumb {
+      border-radius: 7px;
+      padding: 4px 5px;
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 900;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .mini-game-thumb.t1 { background: linear-gradient(135deg, #991b1b, #f59e0b); }
+    .mini-game-thumb.t2 { background: linear-gradient(135deg, #065f46, #10b981); }
+    .mini-game-thumb.t3 { background: linear-gradient(135deg, #3b0764, #0284c7); }
+
+    .attract-cta {
+      position: relative;
+      z-index: 2;
+      align-self: center;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      border: 2px solid #fef08a;
+      color: #fff;
+      font-weight: 900;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      padding: 6px 16px;
+      border-radius: 999px;
+      animation: pulse-cta 1.4s infinite ease-in-out;
+    }
+
+    @keyframes pulse-cta {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    .win-toast {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.92);
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border: 2px solid #fde047;
+      color: #fef9c3;
+      font-weight: 900;
+      font-size: 12.5px;
+      padding: 5px 15px;
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      white-space: nowrap;
+      z-index: 4;
+    }
+
+    .win-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Digital Credit / Bet Strip inside Bottom of Screen */
+    .cabinet-lcd {
+      background: #090b10;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 9px;
+      padding: 6px 10px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      font-size: 12px;
+      gap: 6px;
+    }
+
+    .lcd-left { text-align: left; }
+    .lcd-center {
+      text-align: center;
+      font-weight: 900;
+      color: #fde047;
+      letter-spacing: 0.05em;
+      font-size: 12.5px;
+    }
+    .lcd-right { text-align: right; }
+
+    .lcd-label {
+      display: block;
+      font-size: 9.5px;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .lcd-val {
+      font-weight: 800;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+    }
+
+    /* 3. Physical Angled Slot Machine Control Deck (Bolster) - Larger & Bolder */
+    .machine-control-deck {
+      width: 104%;
+      background: linear-gradient(180deg, #475569 0%, #1e293b 20%, #0f172a 88%, #020617 100%);
+      border: 3.5px solid #cbd5e1;
+      border-top: 5px solid #f8fafc;
+      border-radius: 18px 18px 26px 26px;
+      padding: 14px 16px 20px;
+      box-shadow:
+        0 18px 34px rgba(0, 0, 0, 0.9),
+        inset 0 3px 8px rgba(255, 255, 255, 0.4);
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .deck-hardware-trim {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      padding: 0 4px;
+    }
+
+    .ticket-slot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #020617;
+      border: 1px solid #475569;
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: #38bdf8;
+    }
+
+    .ticket-slit {
+      width: 30px;
+      height: 5px;
+      background: #000;
+      border: 1px solid #38bdf8;
+      border-radius: 2px;
+      box-shadow: 0 0 6px #38bdf8;
+    }
+
+    /* Tactile Physical Arcade/Slot Buttons - Larger Touch Targets */
+    .controls-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      background: #090d16;
+      border: 2px solid #64748b;
+      border-radius: 14px;
+      padding: 5px;
+      gap: 8px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+
+    button.phys-btn {
+      font-family: inherit;
+      font-weight: 900;
+      border-radius: 12px;
+      cursor: pointer;
+      padding: 10px 14px;
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+
+    button.phys-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    button.phys-btn:active:not(:disabled) {
+      transform: translateY(4px);
+    }
+
+    button.phys-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-bet-step {
+      background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+      border: 2px solid #94a3b8;
+      color: #fff;
+      box-shadow: 0 5px 0 #0f172a;
+      min-width: 44px;
+      min-height: 46px;
+      font-size: 18px;
+    }
+
+    .btn-bet-step:active:not(:disabled) {
+      box-shadow: 0 1px 0 #0f172a;
+    }
+
+    .btn-max {
+      min-height: 58px;
+      padding: 0 14px;
+      font-size: 12.5px;
+      letter-spacing: 0.05em;
+      background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
+      border: 2.5px solid #fca5a5;
+      color: #fff;
+      box-shadow: 0 6px 0 #450a0a, 0 10px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    .btn-max:active:not(:disabled) {
+      box-shadow: 0 2px 0 #450a0a;
+    }
+
+    .btn-spin {
+      flex: 1;
+      min-width: 130px;
+      min-height: 64px;
+      font-size: 19px;
+      letter-spacing: 0.12em;
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 55%, #14532d 100%);
+      border: 3px solid #dcfce7;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 7px 0 #052e16, 0 12px 24px rgba(34, 197, 94, 0.45);
+    }
+
+    .btn-spin:active:not(:disabled) {
+      box-shadow: 0 2px 0 #052e16;
+    }
+
+    .btn-auto {
+      min-height: 58px;
+      padding: 0 15px;
+      font-size: 12.5px;
+      letter-spacing: 0.05em;
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      border: 2.5px solid #93c5fd;
+      color: #fff;
+      box-shadow: 0 6px 0 #1e3a8a, 0 10px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    .btn-auto:active:not(:disabled) {
+      box-shadow: 0 2px 0 #1e3a8a;
+    }
+
+    .btn-auto.active {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border-color: #fef08a;
+      box-shadow: 0 6px 0 #451a03;
+    }
+
+    .btn-sound {
+      min-height: 58px;
+      padding: 0 15px;
+      font-size: 18px;
+      background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+      border: 2.5px solid #94a3b8;
+      color: #fff;
+      box-shadow: 0 6px 0 #0f172a;
+    }
+
+    .btn-sound:active:not(:disabled) {
+      box-shadow: 0 2px 0 #0f172a;
+    }
+
+    /* 4. Lower Cabinet Base & Coin/Payout Tray */
+    .machine-lower-base {
+      width: 94%;
+      background: linear-gradient(180deg, #1e293b 0%, #090d16 100%);
+      border: 3px solid #475569;
+      border-top: none;
+      border-radius: 0 0 24px 24px;
+      padding: 10px 18px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .coin-tray-recess {
+      width: 82%;
+      height: 32px;
+      background: linear-gradient(180deg, #020617 0%, #0f172a 75%, #334155 100%);
+      border: 2px solid #475569;
+      border-radius: 8px 8px 16px 16px;
+      box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.95);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body data-theme="sheriff">
+  <main class="slot-machine-chassis" aria-label="Máquina Tragamonedas">
+    <!-- 1. TOP MARQUEE LIGHT-BOX BANNER -->
+    <header class="machine-marquee-arch">
+      <div class="marquee-inner">
+        <div class="marquee-bulbs" aria-hidden="true">
+          <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+          <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+          <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+          <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+        </div>
+
+        <div class="marquee-brand-row">
+          <span class="marquee-logo">LUCKY LOUNGE CASINO</span>
+          <span id="marquee-jackpot" class="jackpot-ticker">$2,500,150.00</span>
+        </div>
+
+        <!-- Selector de juegos dentro del banner luminoso (8 máquinas) -->
+        <nav class="game-lobby-bar" aria-label="Catálogo de Máquinas Temáticas">
+          <button type="button" class="game-card-btn active" data-game="sheriff">
+            <div class="game-card-info">
+              <strong>🤠 Sheriff's Badge</strong>
+              <span>Hold & Spin · Grand</span>
+            </div>
+            <span class="game-tag">HOT</span>
+          </button>
+
+          <button type="button" class="game-card-btn" data-game="crystal">
+            <div class="game-card-info">
+              <strong>💎 Crystal Fortune</strong>
+              <span>6×5 Cluster · Oro</span>
+            </div>
+            <span class="game-tag">CLUSTER</span>
+          </button>
+
+          <button type="button" class="game-card-btn" data-game="pirates">
+            <div class="game-card-info">
+              <strong>🏴‍☠️ Pirates Bounty</strong>
+              <span>Bomb Wild · Cofres</span>
+            </div>
+            <span class="game-tag">AVENTURA</span>
+          </button>
+
+          <button type="button" class="game-card-btn" data-game="vampire">
+            <div class="game-card-info">
+              <strong>🧛 Wild Desire</strong>
+              <span>243 Ways · Full Wild</span>
+            </div>
+            <span class="game-tag">GÓTICO</span>
+          </button>
+
+          <button type="button" class="game-card-btn" data-game="shopping">
+            <div class="game-card-info">
+              <strong>🛒 Black Friday</strong>
+              <span>Stacked Card Wilds</span>
+            </div>
+            <span class="game-tag">NUEVO</span>
+          </button>
+
+          <button type="button" class="game-card-btn" data-game="roaring">
+            <div class="game-card-info">
+              <strong>7️⃣ Roaring Forties</strong>
+              <span>40 Líneas · Clásico</span>
+            </div>
+            <span class="game-tag">CLÁSICO</span>
+          </button>
+
+          <button type="button" class="game-card-btn" data-game="aztec">
+            <div class="game-card-info">
+              <strong>🌞 Aztec Sun</strong>
+              <span>Bono Solar · ×10</span>
+            </div>
+            <span class="game-tag">TEMPLO</span>
+          </button>
+
+          <button type="button" class="game-card-btn" data-game="cyber">
+            <div class="game-card-info">
+              <strong>⚡ Cyber Vault</strong>
+              <span>Vault Hack · ×12</span>
+            </div>
+            <span class="game-tag">NEÓN</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- 2. MAIN CABINET BODY WITH CHROME SIDE RAILS & RECESSED SCREEN -->
+    <div class="machine-body-wrapper">
+      <div class="side-pillar left" aria-hidden="true">
+        <div class="side-led-channel">
+          <span class="side-led"></span><span class="side-led"></span><span class="side-led"></span>
+          <span class="side-led"></span><span class="side-led"></span><span class="side-led"></span>
+          <span class="side-led"></span><span class="side-led"></span><span class="side-led"></span>
+          <span class="side-led"></span>
+        </div>
+      </div>
+
+      <section class="cabinet-screen-housing" aria-label="Pantalla del Gabinete">
+        <div class="crt-glass-bezel">
+          <!-- Paytable & Theme Header Inside Screen -->
+          <div class="top-dashboard">
+            <canvas id="top-dash-canvas" class="top-dashboard-canvas"></canvas>
+            <div class="dash-header">
+              <span id="dash-title" class="dash-title">ROARING FORTIES</span>
+              <span id="dash-bonus-badge" class="dash-bonus-pill">BONUS: STACKED WILD</span>
+            </div>
+            <div id="dash-cards" class="dash-cards"></div>
+          </div>
+
+          <!-- Reels Viewport Inside Screen -->
+          <div class="reel-frame">
+            <canvas id="reels-canvas"></canvas>
+
+            <!-- Idle Attract Screen Overlay -->
+            <div id="attract-overlay" class="attract-overlay" role="button" tabindex="0" aria-label="Clip promocional del juego, toca para jugar">
+              <canvas id="attract-scene-canvas" class="attract-scene-canvas"></canvas>
+
+              <div class="attract-top-row">
+                <span id="attract-tag" class="attract-badge">JACKPOT PARTY · LIVE CLIP</span>
+                <div id="attract-dots" class="attract-dots" aria-hidden="true">
+                  <span class="active"></span><span></span><span></span>
+                </div>
+              </div>
+
+              <div class="attract-center">
+                <h3 id="attract-headline">¡JACKPOT PARTY $275,909.41!</h3>
+                <p id="attract-sub">Consigue 3 Pirámides Scatter y desbloquea la fiesta de premios</p>
+              </div>
+
+              <div class="attract-lobby-strip" aria-hidden="true">
+                <div class="mini-game-thumb t1">🔥 ROARING 7s</div>
+                <div class="mini-game-thumb t2">🌞 AZTEC SUN</div>
+                <div class="mini-game-thumb t3">⚡ CYBER VAULT</div>
+              </div>
+
+              <span class="attract-cta">TOCA PARA JUGAR AHORA</span>
+            </div>
+
+            <div id="win-toast" class="win-toast">¡PREMIO +200!</div>
+          </div>
+
+          <!-- Digital Credit & Bet Readout Inside Screen -->
+          <div class="cabinet-lcd">
+            <div class="lcd-left">
+              <span class="lcd-label">Credit</span>
+              <span id="lcd-balance" class="lcd-val">5,000</span>
+            </div>
+            <div id="lcd-message" class="lcd-center">GOOD LUCK</div>
+            <div class="lcd-right">
+              <span class="lcd-label">Total Bet · 40 Lines</span>
+              <span id="lcd-bet" class="lcd-val">40</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="side-pillar right" aria-hidden="true">
+        <div class="side-led-channel">
+          <span class="side-led"></span><span class="side-led"></span><span class="side-led"></span>
+          <span class="side-led"></span><span class="side-led"></span><span class="side-led"></span>
+          <span class="side-led"></span><span class="side-led"></span><span class="side-led"></span>
+          <span class="side-led"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. PHYSICAL ANGLED CONTROL DECK (BUTTON PANEL) -->
+    <section class="machine-control-deck" aria-label="Panel de Botones Físicos">
+      <div class="deck-hardware-trim">
+        <span>INSERT BILL / VOUCHER</span>
+        <div class="ticket-slot" aria-hidden="true">
+          <span>TICKET</span>
+          <span class="ticket-slit"></span>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="stepper">
+          <button type="button" id="btn-bet-down" class="phys-btn btn-bet-step" aria-label="Bajar apuesta">-</button>
+          <span id="ui-line-bet" style="min-width: 34px; text-align: center; font-weight: 900; font-size: 16px;">1</span>
+          <button type="button" id="btn-bet-up" class="phys-btn btn-bet-step" aria-label="Subir apuesta">+</button>
+        </div>
+        <button type="button" id="btn-max-bet" class="phys-btn btn-max" aria-label="Apuesta máxima">MAX BET</button>
+        <button type="button" id="btn-spin" class="phys-btn btn-spin">SPIN</button>
+        <button type="button" id="btn-auto" class="phys-btn btn-auto" aria-label="Alternar juego automático">AUTO</button>
+        <button type="button" id="btn-sound" class="phys-btn btn-sound" aria-label="Alternar sonido" title="Sonido">🔊</button>
+      </div>
+    </section>
+
+    <!-- 4. LOWER CABINET BASE & COIN TRAY -->
+    <footer class="machine-lower-base" aria-hidden="true">
+      <div class="coin-tray-recess">
+        <span>PAYOUT TRAY</span>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    /**
+     * 1. Definición de temas, símbolos, pagos y clips promocionales (8 máquinas)
+     */
+    const GAME_THEMES = {
+      sheriff: {
+        id: "sheriff",
+        title: "SHERIFF'S BADGE",
+        bonusBadge: "HOLD & SPIN · GRAND 2.5M",
+        idlePhrase: "SPINS READY",
+        cols: 5,
+        rows: 3,
+        lineColors: ["#facc15", "#fb923c", "#f87171", "#38bdf8"],
+        cards: [
+          { head: "⭐ INSIGNIA DORADA", lines: ["5K · 1.3K · GRAND", "Hold & Spin Lock"] },
+          { head: "🤠 SHERIFF & REVÓLVER", lines: ["5x = 1000×", "Doble Wild Dorado"] },
+          { head: "👢 BOTAS Y HERRADURA", lines: ["Premios rápidos", "en 3 filas"] },
+        ],
+        attractClips: [
+          {
+            visualScene: "sheriff_badges",
+            tag: "SHERIFF'S BADGE · HOLD & SPIN",
+            headline: "¡ATRAPA INSIGNIAS 5K Y EL GRAND JACKPOT!",
+            sub: "Las estrellas doradas bloquean premios instantáneos en el tablero de madera.",
+          },
+          {
+            visualScene: "jackpot_party",
+            tag: "GRAND · MAJOR · MINOR · MINI",
+            headline: "¡4 BOTES PROGRESIVOS ACTIVOS!",
+            sub: "Llena el salón del oeste con insignias de sheriff.",
+          },
+          {
+            visualScene: "stacked_wild",
+            tag: "DUELO DEL OESTE",
+            headline: "¡REVÓLVERES DOBLES MULTIPLICAN TU LINEA!",
+            sub: "Toca para girar en el salón del Sheriff.",
+          },
+        ],
+        symbols: {
+          S1: { code: "SHERIFF", icon: "🤠", sub: "1000x", bg: "#fef2f2", border: "#b91c1c", text: "#7f1d1d" },
+          S2: { code: "GUNS", icon: "🔫", sub: "400x", bg: "#fffbeb", border: "#d97706", text: "#92400e" },
+          S3: { code: "BOOTS", icon: "👢", sub: "250x", bg: "#faf5ff", border: "#7e22ce", text: "#581c87" },
+          S4: { code: "SHOE", icon: "🧲", sub: "180x", bg: "#f0fdf4", border: "#15803d", text: "#14532d" },
+          S5: { code: "FLASK", icon: "🥃", sub: "120x", bg: "#ecfeff", border: "#0e7490", text: "#155e75" },
+          WILD: { code: "BADGE_5K", icon: "⭐", sub: "5K WILD", bg: "#fef08a", border: "#ca8a04", text: "#854d0e" },
+          BONUS: { code: "SILVER_STAR", icon: "🌟", sub: "RESPIN", bg: "#f8fafc", border: "#475569", text: "#1e293b" },
+        },
+        bonusName: "SHERIFF HOLD & SPIN",
+        bonusMultiplier: 12,
+      },
+      crystal: {
+        id: "crystal",
+        title: "CRYSTAL FORTUNE",
+        bonusBadge: "6×5 CLUSTER · GOLDEN MODE",
+        idlePhrase: "GOLDEN MODE READY",
+        cols: 6,
+        rows: 5,
+        isCluster: true,
+        lineColors: ["#facc15", "#22d3ee", "#4ade80", "#f472b6"],
+        cards: [
+          { head: "💎 DIAMANTE AZUL", lines: ["Cluster 8+ = 1200×", "Borde de Fuego Dorado"] },
+          { head: "👑 CORONA REAL", lines: ["Multiplicador ×5", "en Golden Mode"] },
+          { head: "🪙 MONEDAS Y GEMAS", lines: ["Rubí, Esmeralda", "y Amatista"] },
+        ],
+        attractClips: [
+          {
+            visualScene: "crystal_cluster",
+            tag: "CRYSTAL FORTUNE · 6×5 CLUSTER",
+            headline: "¡CLUSTERS DE DIAMANTES EN LLAMAS DORADAS!",
+            sub: "Conecta gemas adyacentes y activa el Golden Mode.",
+          },
+          {
+            visualScene: "jackpot_party",
+            tag: "CAVERNA DEL TESORO",
+            headline: "¡CORONAS Y MONEDAS DE ORO!",
+            sub: "Cada grupo encendido multiplica el premio acumulado.",
+          },
+          {
+            visualScene: "cyber_vault",
+            tag: "FREE SPINS · GOLDEN MODE",
+            headline: "¡DESBLOQUEA GIROS GRATIS CON MULTIPLICADOR!",
+            sub: "Toca para explorar la cueva de cristal.",
+          },
+        ],
+        symbols: {
+          S1: { code: "DIAMOND", icon: "💎", sub: "1200x", bg: "#ecfeff", border: "#06b6d4", text: "#0e7490" },
+          S2: { code: "CROWN", icon: "👑", sub: "500x", bg: "#fefce8", border: "#eab308", text: "#854d0e" },
+          S3: { code: "RUBY", icon: "♦️", sub: "300x", bg: "#fef2f2", border: "#dc2626", text: "#991b1b" },
+          S4: { code: "EMERALD", icon: "❇️", sub: "220x", bg: "#f0fdf4", border: "#16a34a", text: "#166534" },
+          S5: { code: "AMETHYST", icon: "🔮", sub: "150x", bg: "#faf5ff", border: "#9333ea", text: "#6b21a8" },
+          WILD: { code: "GOLD_COIN", icon: "🪙", sub: "GOLD WILD", bg: "#fef08a", border: "#d97706", text: "#78350f" },
+          BONUS: { code: "CHEST", icon: "✨", sub: "FREE SPINS", bg: "#d1fae5", border: "#059669", text: "#064e3b" },
+        },
+        bonusName: "GOLDEN CLUSTER BLAZE",
+        bonusMultiplier: 15,
+      },
+      pirates: {
+        id: "pirates",
+        title: "PIRATES BOUNTY",
+        bonusBadge: "BOMB WILD · TREASURE CHEST",
+        idlePhrase: "SET SAIL",
+        cols: 5,
+        rows: 3,
+        lineColors: ["#f59e0b", "#ef4444", "#38bdf8", "#a3e635"],
+        cards: [
+          { head: "💣 BOMBA PIRATA WILD", lines: ["Explosión Wild", "en el timón"] },
+          { head: "🏴‍☠️ BANDERA SCATTER", lines: ["3x Banderas =", "Cofre del Tesoro"] },
+          { head: "💀 CALAVERA Y DOBLÓN", lines: ["5x = 950×", "Mapas del Tesoro"] },
+        ],
+        attractClips: [
+          {
+            visualScene: "pirate_ship",
+            tag: "PIRATES · GALEÓN DEL TESORO",
+            headline: "¡BOMBAS WILD Y COFRES DE ORO!",
+            sub: "Gira el timón del capitán y saquea los 15 premios.",
+          },
+          {
+            visualScene: "jackpot_party",
+            tag: "DOBLONES DEL CAPITÁN",
+            headline: "¡CALAVERAS DE ORO Y MAPAS SECRETOS!",
+            sub: "Consigue 3 cofres Bonus para abrir el botín.",
+          },
+          {
+            visualScene: "pyramid_scatter",
+            tag: "BANDERA PIRATA SCATTER",
+            headline: "¡IZA LA BANDERA NEGRA Y MULTIPLICA!",
+            sub: "Toca para zarpar ahora.",
+          },
+        ],
+        symbols: {
+          S1: { code: "SKULL", icon: "💀", sub: "950x", bg: "#fef2f2", border: "#dc2626", text: "#7f1d1d" },
+          S2: { code: "HAT", icon: "🏴‍☠️", sub: "400x", bg: "#f8fafc", border: "#334155", text: "#0f172a" },
+          S3: { code: "DOUBLOON", icon: "🪙", sub: "280x", bg: "#fefce8", border: "#ca8a04", text: "#854d0e" },
+          S4: { code: "ANCHOR", icon: "⚓", sub: "180x", bg: "#eff6ff", border: "#2563eb", text: "#1e3a8a" },
+          S5: { code: "MAP", icon: "🗺️", sub: "120x", bg: "#fffbeb", border: "#b45309", text: "#78350f" },
+          WILD: { code: "BOMB_WILD", icon: "💣", sub: "BOOM WILD", bg: "#fee2e2", border: "#b91c1c", text: "#991b1b" },
+          BONUS: { code: "CHEST", icon: "🧰", sub: "BONUS", bg: "#fef3c7", border: "#d97706", text: "#92400e" },
+        },
+        bonusName: "CAPTAIN'S TREASURE RAID",
+        bonusMultiplier: 10,
+      },
+      vampire: {
+        id: "vampire",
+        title: "WILD DESIRE · 243 WAYS",
+        bonusBadge: "FULL-REEL BLOOD WILD",
+        idlePhrase: "243 WAYS READY",
+        cols: 5,
+        rows: 3,
+        lineColors: ["#f43f5e", "#fb7185", "#fde047", "#c084fc"],
+        cards: [
+          { head: "🩸 WILD DESIRE REEL", lines: ["Convierte hasta 3", "carretes en WILD"] },
+          { head: "🍷 CÁLIZ Y GRIMORIO", lines: ["5x = 1200×", "243 Formas de Ganar"] },
+          { head: "🦇 CORAZÓN CARMESÍ", lines: ["Big Win nocturno", "hasta ×15"] },
+        ],
+        attractClips: [
+          {
+            visualScene: "vampire_reels",
+            tag: "WILD DESIRE · 243 WAYS",
+            headline: "¡CARRETES COMPLETOS EN LLAMAS CARMESÍ!",
+            sub: "El poder Wild Desire transforma columnas enteras en comodines.",
+          },
+          {
+            visualScene: "cyber_vault",
+            tag: "CHAMBER OF SPINS",
+            headline: "¡GRIMORIOS ANTIGUOS Y BIG WIN!",
+            sub: "Activa los giros inmortales de la mansión.",
+          },
+          {
+            visualScene: "jackpot_party",
+            tag: "NOCHE ETERNA",
+            headline: "¡PREMIOS DE HASTA 1200× EN 243 FORMAS!",
+            sub: "Toca para entrar a la mansión.",
+          },
+        ],
+        symbols: {
+          S1: { code: "VAMPIRE", icon: "🧛", sub: "1200x", bg: "#ffe4e6", border: "#e11d48", text: "#881337" },
+          S2: { code: "CHALICE", icon: "🍷", sub: "450x", bg: "#fdf2f8", border: "#be185d", text: "#831843" },
+          S3: { code: "GRIMOIRE", icon: "📜", sub: "300x", bg: "#fefce8", border: "#b45309", text: "#78350f" },
+          S4: { code: "BAT", icon: "🦇", sub: "180x", bg: "#f3e8ff", border: "#7e22ce", text: "#581c87" },
+          S5: { code: "ROSE", icon: "🥀", sub: "120x", bg: "#fff1f2", border: "#f43f5e", text: "#9f1239" },
+          WILD: { code: "BLOOD_WILD", icon: "🩸", sub: "DESIRE", bg: "#fecdd3", border: "#be123c", text: "#881337" },
+          BONUS: { code: "CREST", icon: "🏰", sub: "243 WAYS", bg: "#f5f3ff", border: "#6d28d9", text: "#4c1d95" },
+        },
+        bonusName: "WILD DESIRE OVERLOAD",
+        bonusMultiplier: 14,
+      },
+      shopping: {
+        id: "shopping",
+        title: "BLACK FRIDAY CART CRAZE",
+        bonusBadge: "STACKED STORE CARD WILD",
+        idlePhrase: "MEGA SALE READY",
+        cols: 5,
+        rows: 4,
+        lineColors: ["#facc15", "#ec4899", "#38bdf8", "#4ade80"],
+        cards: [
+          { head: "💳 STORE CARD WILD", lines: ["Apilado gigante", "en el carrete 4"] },
+          { head: "💻 LAPTOP Y CONSOLA", lines: ["5x = 900×", "Oferta Relámpago"] },
+          { head: "🎧 AUDÍFONOS Y CARRITO", lines: ["50% OFF Bonus", "Super Spins"] },
+        ],
+        attractClips: [
+          {
+            visualScene: "shopping_craze",
+            tag: "BLACK FRIDAY · MEGA SALE",
+            headline: "¡TARJETAS STORE CARD WILD APILADAS!",
+            sub: "Llévate laptops, controles y audífonos con descuentos explosivos.",
+          },
+          {
+            visualScene: "stacked_wild",
+            tag: "CARRITO LOCO · 50% OFF",
+            headline: "¡LLENA EL CARRITO DE PREMIOS DORADOS!",
+            sub: "Los comodines dorados cubren columnas completas.",
+          },
+          {
+            visualScene: "jackpot_party",
+            tag: "VIP SHOPPER BONUS",
+            headline: "¡COMBO DE TECNOLOGÍA Y PREMIOS VIP!",
+            sub: "Toca para empezar las compras.",
+          },
+        ],
+        symbols: {
+          S1: { code: "LAPTOP", icon: "💻", sub: "900x", bg: "#fff1f2", border: "#e11d48", text: "#9f1239" },
+          S2: { code: "GAMEPAD", icon: "🎮", sub: "380x", bg: "#f3e8ff", border: "#9333ea", text: "#581c87" },
+          S3: { code: "HEADSET", icon: "🎧", sub: "250x", bg: "#ecfdf5", border: "#10b981", text: "#065f46" },
+          S4: { code: "WATCH", icon: "⌚", sub: "160x", bg: "#eff6ff", border: "#2563eb", text: "#1e3a8a" },
+          S5: { code: "BAG", icon: "🛍️", sub: "110x", bg: "#fefce8", border: "#ca8a04", text: "#854d0e" },
+          WILD: { code: "STORE_CARD", icon: "💳", sub: "CARD WILD", bg: "#fef08a", border: "#eab308", text: "#854d0e" },
+          BONUS: { code: "CART", icon: "🛒", sub: "MEGA SALE", bg: "#fce7f3", border: "#db2777", text: "#9d174d" },
+        },
+        bonusName: "BLACK FRIDAY DOORBUSTER",
+        bonusMultiplier: 11,
+      },
+      roaring: {
+        id: "roaring",
+        title: "ROARING FORTIES",
+        bonusBadge: "BONUS: STACKED WILD",
+        idlePhrase: "GOOD LUCK",
+        cols: 5,
+        rows: 4,
+        lineColors: ["#fde047", "#38bdf8", "#f472b6", "#4ade80"],
+        cards: [
+          { head: "7️⃣ SIETE IMPERIAL", lines: ["5x = 1000×", "4x = 200×"] },
+          { head: "🔥 WILD APILADO", lines: ["Cubre carretes", "2, 3 y 4"] },
+          { head: "⭐ SCATTER DORADO", lines: ["4x = 20× Total", "5x = 500× Total"] },
+        ],
+        attractClips: [
+          {
+            visualScene: "jackpot_party",
+            tag: "JACKPOT PARTY · MEGA BOTE",
+            headline: "¡JACKPOT PARTY $275,909.41!",
+            sub: "Alcancías explosivas y Mega Party listas para caer.",
+          },
+          {
+            visualScene: "stacked_wild",
+            tag: "CLÁSICO 40 LÍNEAS",
+            headline: "¡RODILLOS APILADOS WILD + SIETES!",
+            sub: "Combina Sietes Rojos y Campanas para pagos de hasta 1000×.",
+          },
+          {
+            visualScene: "pyramid_scatter",
+            tag: "SCATTER EVENT · 3 PIRÁMIDES",
+            headline: "¡3 PIRÁMIDES SCATTER ACTIVAN EL BONUS!",
+            sub: "Ilumina los carretes en verde esmeralda y multiplica tu ronda.",
+          },
+        ],
+        symbols: {
+          S1: { code: "SEVEN", icon: "7", sub: "1000x", bg: "#fef2f2", border: "#dc2626", text: "#b91c1c" },
+          S2: { code: "BELL", icon: "🔔", sub: "300x", bg: "#fffbeb", border: "#d97706", text: "#92400e" },
+          S3: { code: "MELON", icon: "🍉", sub: "200x", bg: "#f0fdf4", border: "#16a34a", text: "#166534" },
+          S4: { code: "GRAPES", icon: "🍇", sub: "200x", bg: "#f5f3ff", border: "#7c3aed", text: "#5b21b6" },
+          S5: { code: "CHERRY", icon: "🍒", sub: "100x", bg: "#fff1f2", border: "#e11d48", text: "#9f1239" },
+          WILD: { code: "WILD", icon: "WILD!", sub: "STACK", bg: "#fef08a", border: "#dc2626", text: "#991b1b" },
+          BONUS: { code: "SCATTER", icon: "⭐", sub: "BONUS", bg: "#fef9c3", border: "#b45309", text: "#b45309" },
+        },
+        bonusName: "STACKED WILD RUSH",
+        bonusMultiplier: 8,
+      },
+      aztec: {
+        id: "aztec",
+        title: "AZTEC SUN TEMPLE",
+        bonusBadge: "BONUS: SOLAR ×5",
+        idlePhrase: "TEMPLE AWAITS",
+        cols: 5,
+        rows: 4,
+        lineColors: ["#34d399", "#fde047", "#fb923c", "#2dd4bf"],
+        cards: [
+          { head: "🗿 MÁSCARA JADE", lines: ["5x = 800×", "4x = 180×"] },
+          { head: "🌞 SOL AZTECA", lines: ["Multiplica todo", "el tablero ×5"] },
+          { head: "🏛️ TEMPLO SCATTER", lines: ["Activa Cofres", "del Tesoro"] },
+        ],
+        attractClips: [
+          {
+            visualScene: "pyramid_scatter",
+            tag: "TEMPLE SCATTER · PIRÁMIDES DE ORO",
+            headline: "¡3 PIRÁMIDES SCATTER CON ENERGÍA VERDE!",
+            sub: "Activa los giros sagrados del templo y libera el tesoro.",
+          },
+          {
+            visualScene: "jackpot_party",
+            tag: "GRAN BOTE DEL TEMPLO",
+            headline: "¡MEGA PARTY & GRAND JACKPOT!",
+            sub: "Cada giro acumula energía solar en el tablero superior.",
+          },
+          {
+            visualScene: "stacked_wild",
+            tag: "MULTIPLICADOR SOLAR ×5",
+            headline: "¡EL SOL DORADO MULTIPLICA TODO EL TABLERO!",
+            sub: "Toca para entrar al templo ahora.",
+          },
+        ],
+        symbols: {
+          S1: { code: "MASK", icon: "🗿", sub: "800x", bg: "#ecfdf5", border: "#059669", text: "#065f46" },
+          S2: { code: "JAGUAR", icon: "🐆", sub: "350x", bg: "#fffbeb", border: "#d97706", text: "#92400e" },
+          S3: { code: "SNAKE", icon: "🐍", sub: "220x", bg: "#f0fdf4", border: "#15803d", text: "#14532d" },
+          S4: { code: "IDOL", icon: "🏺", sub: "150x", bg: "#fef3c7", border: "#b45309", text: "#78350f" },
+          S5: { code: "COIN", icon: "🪙", sub: "100x", bg: "#fefce8", border: "#ca8a04", text: "#854d0e" },
+          WILD: { code: "SUN_WILD", icon: "🌞", sub: "WILD ×5", bg: "#fde047", border: "#ea580c", text: "#9a3412" },
+          BONUS: { code: "TEMPLE", icon: "🏛️", sub: "TREASURE", bg: "#d1fae5", border: "#047857", text: "#064e3b" },
+        },
+        bonusName: "SOLAR TEMPLE MULTIPLIER",
+        bonusMultiplier: 10,
+      },
+      cyber: {
+        id: "cyber",
+        title: "CYBER NEON VAULT",
+        bonusBadge: "BONUS: VAULT HACK ×12",
+        idlePhrase: "SYSTEM READY",
+        cols: 5,
+        rows: 4,
+        lineColors: ["#38bdf8", "#f472b6", "#a78bfa", "#22d3ee"],
+        cards: [
+          { head: "💎 NÚCLEO QUANTUM", lines: ["5x = 900×", "4x = 220×"] },
+          { head: "⚡ HACK WILD", lines: ["Expande rayos", "de neón azul"] },
+          { head: "🔐 BÓVEDA CYBER", lines: ["Desbloquea pago", "instantáneo"] },
+        ],
+        attractClips: [
+          {
+            visualScene: "cyber_vault",
+            tag: "CYBER OVERDRIVE · BÓVEDA NEÓN",
+            headline: "¡HACKEA LA BÓVEDA QUANTUM ×12!",
+            sub: "Núcleos de energía y rayos láser en tiempo real.",
+          },
+          {
+            visualScene: "jackpot_party",
+            tag: "CYBER JACKPOT POOL",
+            headline: "¡BOTE PROGRESIVO EN VIVO!",
+            sub: "Desbloquea niveles Mini, Major y Grand.",
+          },
+          {
+            visualScene: "pyramid_scatter",
+            tag: "SCATTER MATRIX",
+            headline: "3 NODOS SCATTER DESBLOQUEAN EL NÚCLEO",
+            sub: "Toca para iniciar la secuencia.",
+          },
+        ],
+        symbols: {
+          S1: { code: "DIAMOND", icon: "💎", sub: "900x", bg: "#e0f2fe", border: "#0284c7", text: "#0369a1" },
+          S2: { code: "CYBORG", icon: "🤖", sub: "320x", bg: "#f3e8ff", border: "#9333ea", text: "#6b21a8" },
+          S3: { code: "CHIP", icon: "💾", sub: "200x", bg: "#ecfeff", border: "#0891b2", text: "#155e75" },
+          S4: { code: "LASER", icon: "🔮", sub: "140x", bg: "#fae8ff", border: "#c026d3", text: "#86198f" },
+          S5: { code: "BATTERY", icon: "🔋", sub: "100x", bg: "#f0fdf4", border: "#16a34a", text: "#166534" },
+          WILD: { code: "HACK_WILD", icon: "⚡", sub: "OVERDRIVE", bg: "#bae6fd", border: "#2563eb", text: "#1e3a8a" },
+          BONUS: { code: "VAULT", icon: "🔐", sub: "HACK", bg: "#fce7f3", border: "#db2777", text: "#9d174d" },
+        },
+        bonusName: "VAULT HACK OVERDRIVE",
+        bonusMultiplier: 12,
+      },
+    };
+
+    const PAYLINES = [
+      [0, 0, 0, 0, 0, 0],
+      [1, 1, 1, 1, 1, 1],
+      [2, 2, 2, 2, 2, 2],
+      [3, 3, 3, 3, 3, 3],
+      [4, 4, 4, 4, 4, 4],
+    ];
+
+    /**
+     * 2. Sintetizador de audio por Web Audio API
+     */
+    class ThemeAudioSynth {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      unlock() {
+        try {
+          if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new Ctx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      tone(freq, dur, type = "triangle", vol = 0.05, delay = 0) {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (_) {}
+      }
+
+      playSpin(themeId) {
+        const base = themeId === "cyber" ? 320 : themeId === "aztec" ? 190 : 160;
+        const wave = themeId === "cyber" ? "sawtooth" : "triangle";
+        for (let i = 0; i < 5; i++) {
+          this.tone(base + i * 28, 0.06, wave, 0.05, i * 0.07);
+        }
+      }
+
+      playWin(isBonus, themeId) {
+        const wave = themeId === "cyber" ? "sawtooth" : themeId === "aztec" ? "sine" : "square";
+        const notes = isBonus ? [440, 554.37, 659.25, 880, 1108.73] : [392, 493.88, 587.33];
+        notes.forEach((f, idx) => this.tone(f, 0.2, wave, 0.05, idx * 0.07));
+      }
+    }
+
+    /**
+     * 3. Motor matemático y de resolución de rondas emulado (soporta 5x3, 5x4 y 6x5 Cluster)
+     */
+    class MultiGameServer {
+      constructor() {
+        this.balance = 5000;
+        this.lines = 40;
+        this.roundCount = 0;
+        this.keys = ["S1", "S2", "S3", "S4", "S5", "WILD", "BONUS"];
+        this.basePay5 = { S1: 900, S2: 320, S3: 200, S4: 150, S5: 100 };
+      }
+
+      buildGrid(cols, rows) {
+        return Array.from({ length: cols }, (_, col) =>
+          Array.from({ length: rows }, () => {
+            const pool = col >= 1 && col <= cols - 2 ? this.keys : this.keys.filter((k) => k !== "WILD");
+            return pool[Math.floor(Math.random() * pool.length)];
+          })
+        );
+      }
+
+      async spin({ gameId, lineBet }) {
+        await new Promise((r) => setTimeout(r, 110));
+        const theme = GAME_THEMES[gameId] || GAME_THEMES.sheriff;
+        const cols = theme.cols || 5;
+        const rows = theme.rows || 4;
+        const totalBet = lineBet * this.lines;
+        if (totalBet > this.balance) {
+          return { ok: false, error: "Saldo insuficiente" };
+        }
+
+        this.balance -= totalBet;
+        this.roundCount += 1;
+
+        const grid = this.buildGrid(cols, rows);
+        let bonusCount = 0;
+        let wildCount = 0;
+        for (let c = 0; c < cols; c++) {
+          for (let r = 0; r < rows; r++) {
+            if (grid[c][r] === "BONUS") bonusCount++;
+            if (grid[c][r] === "WILD") wildCount++;
+          }
+        }
+
+        const winLines = [];
+        let lineWin = 0;
+
+        if (theme.isCluster) {
+          // Evaluación estilo Cluster (Crystal Fortune 6x5)
+          const counts = {};
+          for (let c = 0; c < cols; c++) {
+            for (let r = 0; r < rows; r++) {
+              const sym = grid[c][r];
+              if (sym !== "BONUS") {
+                counts[sym] = (counts[sym] || 0) + 1;
+              }
+            }
+          }
+          let clusterRow = 0;
+          for (const [sym, cnt] of Object.entries(counts)) {
+            if (cnt >= 6) {
+              const payout = Math.round((this.basePay5[sym] || 150) * 0.25 * lineBet);
+              lineWin += payout;
+              winLines.push({
+                line: clusterRow + 1,
+                row: clusterRow % rows,
+                count: Math.min(cols, Math.ceil(cnt / 2)),
+                symbol: sym,
+                payout,
+                isCluster: true,
+              });
+              clusterRow++;
+            }
+          }
+        } else {
+          for (let row = 0; row < rows; row++) {
+            const first = grid[0][row];
+            if (first === "BONUS") continue;
+            const target = first === "WILD" ? "S1" : first;
+            let count = 1;
+            for (let col = 1; col < cols; col++) {
+              const sym = grid[col][row];
+              if (sym === target || sym === "WILD") count++;
+              else break;
+            }
+            if (count >= 3) {
+              const factor = count >= 5 ? 1 : count === 4 ? 0.22 : 0.06;
+              const payout = Math.max(lineBet * 2, Math.round((this.basePay5[target] || 100) * factor * lineBet));
+              lineWin += payout;
+              winLines.push({ line: row + 1, row, count, symbol: target, payout });
+            }
+          }
+        }
+
+        const bonusTriggered = bonusCount >= 3 || wildCount >= 3;
+        const bonusWin = bonusTriggered ? totalBet * theme.bonusMultiplier : 0;
+        const totalWin = lineWin + bonusWin;
+        this.balance += totalWin;
+
+        return {
+          ok: true,
+          roundId: `RND-${this.roundCount}`,
+          gameId: theme.id,
+          bonusName: theme.bonusName,
+          bonusTriggered,
+          bonusWin,
+          totalBet,
+          totalWin,
+          balance: this.balance,
+          grid,
+          winLines,
+        };
+      }
+    }
+
+    /**
+     * 4. Animador de partículas y rayos del panel superior
+     */
+    class TopDashboardAnimator {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.themeId = "roaring";
+        this.t = 0;
+        this.particles = Array.from({ length: 24 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          r: 1.5 + Math.random() * 2.5,
+          s: 0.004 + Math.random() * 0.008,
+        }));
+      }
+
+      setTheme(themeId) {
+        this.themeId = themeId;
+      }
+
+      resize() {
+        const rect = this.canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = Math.round(rect.width * dpr);
+        this.canvas.height = Math.round(rect.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      updateAndDraw() {
+        this.resize();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = this.canvas.width / dpr;
+        const h = this.canvas.height / dpr;
+        if (!w || !h) return;
+
+        this.t += 0.04;
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, w, h);
+
+        if (this.themeId === "roaring") {
+          ctx.save();
+          ctx.translate(w * 0.5, h * 0.5);
+          ctx.rotate(this.t * 0.25);
+          for (let i = 0; i < 12; i++) {
+            ctx.rotate(Math.PI / 6);
+            ctx.fillStyle = i % 2 === 0 ? "rgba(251,191,36,0.35)" : "rgba(220,38,38,0.16)";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-18, -w);
+            ctx.lineTo(18, -w);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        } else if (this.themeId === "aztec") {
+          const cx = w * 0.82;
+          const cy = h * 0.45;
+          const pulse = 1 + Math.sin(this.t * 2) * 0.08;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(pulse, pulse);
+          for (let i = 0; i < 16; i++) {
+            ctx.rotate(Math.PI / 8);
+            ctx.fillStyle = "rgba(16, 185, 129, 0.35)";
+            ctx.beginPath();
+            ctx.moveTo(0, -14);
+            ctx.lineTo(-5, -34);
+            ctx.lineTo(5, -34);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.fillStyle = "rgba(251, 191, 36, 0.55)";
+          ctx.beginPath();
+          ctx.arc(0, 0, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = "rgba(2, 132, 199, 0.35)";
+          ctx.lineWidth = 1;
+          for (let x = 0; x < w; x += 28) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+          }
+          const scanY = ((this.t * 26) % (h + 12)) - 6;
+          ctx.fillStyle = "rgba(56, 189, 248, 0.38)";
+          ctx.fillRect(0, scanY, w, 4);
+        }
+
+        for (const p of this.particles) {
+          p.y -= p.s;
+          if (p.y < 0) {
+            p.y = 1;
+            p.x = Math.random();
+          }
+          ctx.fillStyle = this.themeId === "cyber" ? "rgba(125,211,252,0.75)" : "rgba(255,255,255,0.65)";
+          ctx.beginPath();
+          ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    /**
+     * 5. Renderizador de escenas promocionales en reposo
+     */
+    class AttractSceneRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.scene = "jackpot_party";
+        this.t = 0;
+        this.coins = Array.from({ length: 22 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          vy: 0.005 + Math.random() * 0.01,
+          phase: Math.random() * Math.PI * 2,
+        }));
+      }
+
+      setScene(sceneName) {
+        this.scene = sceneName;
+      }
+
+      resize() {
+        const rect = this.canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = Math.round(rect.width * dpr);
+        this.canvas.height = Math.round(rect.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      drawPiggy(ctx, x, y, scale, tilt) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt);
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = "#f472b6";
+        ctx.strokeStyle = "#831843";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 26, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(-25, 2, 7, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#831843";
+        ctx.beginPath();
+        ctx.arc(-26, 0, 1.8, 0, Math.PI * 2);
+        ctx.arc(-24, 4, 1.8, 0, Math.PI * 2);
+        ctx.arc(-11, -5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-6, -19);
+        ctx.lineTo(6, -19);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      drawPyramid(ctx, x, y, size, glow) {
+        ctx.save();
+        ctx.translate(x, y);
+        const grad = ctx.createLinearGradient(0, -size * 0.6, 0, size * 0.5);
+        grad.addColorStop(0, glow ? "#86efac" : "#fde047");
+        grad.addColorStop(1, glow ? "#059669" : "#b45309");
+
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = glow ? "#bbf7d0" : "#fef08a";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.58);
+        ctx.lineTo(-size * 0.52, size * 0.42);
+        ctx.lineTo(size * 0.52, size * 0.42);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      updateAndDraw() {
+        this.resize();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = this.canvas.width / dpr;
+        const h = this.canvas.height / dpr;
+        if (!w || !h) return;
+
+        this.t += 0.045;
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, w, h);
+
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        if (this.scene === "pyramid_scatter" || this.scene === "pirate_ship") {
+          bg.addColorStop(0, "#052e16");
+          bg.addColorStop(1, "#020617");
+        } else if (this.scene === "cyber_vault" || this.scene === "crystal_cluster") {
+          bg.addColorStop(0, "#083344");
+          bg.addColorStop(1, "#090d16");
+        } else if (this.scene === "sheriff_badges") {
+          bg.addColorStop(0, "#7c2d12");
+          bg.addColorStop(1, "#1c0a04");
+        } else if (this.scene === "vampire_reels") {
+          bg.addColorStop(0, "#4c0519");
+          bg.addColorStop(1, "#090205");
+        } else if (this.scene === "shopping_craze") {
+          bg.addColorStop(0, "#4c1d95");
+          bg.addColorStop(1, "#1e1b4b");
+        } else {
+          bg.addColorStop(0, "#1e1b4b");
+          bg.addColorStop(1, "#090d16");
+        }
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        for (const c of this.coins) {
+          c.y += c.vy;
+          if (c.y > 1.05) {
+            c.y = -0.05;
+            c.x = Math.random();
+          }
+          const cx = c.x * w;
+          const cy = c.y * h;
+          const sx = Math.max(0.25, Math.abs(Math.cos(this.t * 2.5 + c.phase)));
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(sx, 1);
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if (this.scene === "pyramid_scatter") {
+          const cols = 3;
+          const colW = w / cols;
+          for (let i = 0; i < cols; i++) {
+            const active = Math.floor(this.t * 1.4) % cols === i;
+            if (active) {
+              ctx.fillStyle = "rgba(34, 197, 94, 0.22)";
+              ctx.fillRect(i * colW + 6, 8, colW - 12, h - 16);
+            }
+            const bob = Math.sin(this.t * 3 + i) * 5;
+            this.drawPyramid(ctx, i * colW + colW * 0.5, h * 0.46 + bob, Math.min(colW * 0.65, h * 0.42), active);
+          }
+        } else if (this.scene === "cyber_vault") {
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+          ctx.lineWidth = 2;
+          for (let i = 1; i < 5; i++) {
+            const y = (h / 5) * i;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+          }
+          const pulseR = 26 + Math.sin(this.t * 4) * 5;
+          ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
+          ctx.beginPath();
+          ctx.arc(w * 0.5, h * 0.45, pulseR + 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(w * 0.5, h * 0.45, pulseR * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const hop1 = Math.abs(Math.sin(this.t * 3.2)) * 10;
+          const hop2 = Math.abs(Math.sin(this.t * 3.2 + 1.4)) * 10;
+          const tilt1 = Math.sin(this.t * 3.2) * 0.14;
+          const tilt2 = Math.cos(this.t * 3.2) * 0.14;
+          this.drawPiggy(ctx, w * 0.27, h * 0.46 - hop1, 0.92, tilt1);
+          this.drawPiggy(ctx, w * 0.73, h * 0.46 - hop2, 0.92, tilt2);
+        }
+      }
+    }
+
+    /**
+     * 6. Renderizador de carretes y líneas ganadoras animadas (soporta cuadrículas dinámicas)
+     */
+    class ReelsCanvasRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.theme = GAME_THEMES.sheriff;
+        this.cols = this.theme.cols;
+        this.rows = this.theme.rows;
+        this.grid = this.createDefaultGrid();
+        this.spinning = Array(this.cols).fill(false);
+        this.offsets = Array(this.cols).fill(0);
+        this.winLines = [];
+        this.bonusActive = false;
+        this.animTime = 0;
+        this.lineCycleStart = 0;
+        this.stripPool = ["S1", "S2", "S3", "S4", "S5", "WILD", "BONUS"];
+      }
+
+      createDefaultGrid() {
+        return Array.from({ length: this.cols }, (_, c) =>
+          Array.from({ length: this.rows }, (_, r) => ["S1", "S2", "S3", "S4", "S5"][(c + r) % 5])
+        );
+      }
+
+      setTheme(theme) {
+        this.theme = theme;
+        this.cols = theme.cols || 5;
+        this.rows = theme.rows || 4;
+        this.grid = this.createDefaultGrid();
+        this.spinning = Array(this.cols).fill(false);
+        this.offsets = Array(this.cols).fill(0);
+      }
+
+      setWinOverlay(winLines, bonusActive) {
+        this.winLines = winLines || [];
+        this.bonusActive = Boolean(bonusActive);
+        this.lineCycleStart = performance.now();
+      }
+
+      clearWinOverlay() {
+        this.winLines = [];
+        this.bonusActive = false;
+      }
+
+      resize() {
+        const rect = this.canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = Math.round(rect.width * dpr);
+        this.canvas.height = Math.round(rect.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      drawSymbol(ctx, key, x, y, w, h, scaleBoost = 1) {
+        const sym = this.theme.symbols[key] || this.theme.symbols.S5;
+        const pad = 4;
+        const rx = x + pad;
+        const ry = y + pad;
+        const rw = w - pad * 2;
+        const rh = h - pad * 2;
+
+        ctx.save();
+        ctx.translate(rx + rw / 2, ry + rh / 2);
+        ctx.scale(scaleBoost, scaleBoost);
+        ctx.translate(-(rx + rw / 2), -(ry + rh / 2));
+
+        ctx.fillStyle = sym.bg;
+        ctx.strokeStyle = sym.border;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, rh, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = sym.text;
+
+        if (sym.icon === "7") {
+          ctx.font = `900 ${Math.round(rh * 0.46)}px 'Segoe UI', sans-serif`;
+          ctx.fillText("7", rx + rw / 2, ry + rh * 0.44);
+        } else if (sym.icon === "WILD!") {
+          ctx.font = `900 ${Math.round(Math.min(rw, rh) * 0.24)}px 'Segoe UI', sans-serif`;
+          ctx.fillText("WILD", rx + rw / 2, ry + rh * 0.43);
+        } else {
+          ctx.font = `${Math.round(Math.min(rw, rh) * 0.42)}px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif`;
+          ctx.fillText(sym.icon, rx + rw / 2, ry + rh * 0.43);
+        }
+
+        ctx.font = `800 ${Math.max(8, Math.round(rh * 0.14))}px 'Segoe UI', sans-serif`;
+        ctx.fillText(sym.sub, rx + rw / 2, ry + rh * 0.82);
+        ctx.restore();
+      }
+
+      drawSinglePayline(ctx, winItem, color, colW, rowH, sweepProgress, isSpotlight) {
+        const count = Math.min(this.cols, Math.max(1, winItem.count || 3));
+        const points = [];
+        for (let c = 0; c < count; c++) {
+          const rowIdx = PAYLINES[winItem.row] ? PAYLINES[winItem.row][c] : winItem.row;
+          points.push({
+            col: c,
+            row: rowIdx,
+            x: c * colW + colW * 0.5,
+            y: rowIdx * rowH + rowH * 0.5,
+          });
+        }
+
+        const pulse = 1 + Math.sin(this.animTime * 7) * 0.05;
+        for (const pt of points) {
+          const cx = pt.x - colW * 0.5 + 4;
+          const cy = pt.y - rowH * 0.5 + 4;
+          const cw = colW - 8;
+          const ch = rowH - 8;
+
+          ctx.save();
+          ctx.fillStyle = isSpotlight ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.06)";
+          ctx.fillRect(cx, cy, cw, ch);
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = isSpotlight ? 3 * pulse : 2;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = isSpotlight ? 14 : 6;
+          ctx.strokeRect(cx, cy, cw, ch);
+          ctx.restore();
+        }
+
+        if (points.length >= 2) {
+          ctx.save();
+          ctx.strokeStyle = "#090d16";
+          ctx.lineWidth = isSpotlight ? 7 : 5;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(points[0].x, points[0].y);
+          for (let i = 1; i < points.length; i++) {
+            ctx.lineTo(points[i].x, points[i].y);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = isSpotlight ? 4 : 2.8;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = isSpotlight ? 16 : 8;
+          ctx.setLineDash([14, 8]);
+          ctx.lineDashOffset = -this.animTime * 48;
+          ctx.beginPath();
+          ctx.moveTo(points[0].x, points[0].y);
+          for (let i = 1; i < points.length; i++) {
+            ctx.lineTo(points[i].x, points[i].y);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          const totalSegments = points.length - 1;
+          const exactSeg = sweepProgress * totalSegments;
+          const segIdx = Math.min(totalSegments - 1, Math.floor(exactSeg));
+          const segFrac = exactSeg - segIdx;
+          const pA = points[segIdx];
+          const pB = points[segIdx + 1];
+          const sparkX = pA.x + (pB.x - pA.x) * segFrac;
+          const sparkY = pA.y + (pB.y - pA.y) * segFrac;
+
+          ctx.save();
+          ctx.fillStyle = "#ffffff";
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.arc(sparkX, sparkY, isSpotlight ? 6 : 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        const anchor = points[points.length - 1];
+        const label = `L${winItem.line} +${winItem.payout}`;
+        ctx.save();
+        ctx.font = "900 11px 'Segoe UI', sans-serif";
+        const textW = ctx.measureText(label).width + 14;
+        const pillW = Math.max(54, textW);
+        const pillH = 20;
+        const px = Math.min(colW * this.cols - pillW - 6, Math.max(6, anchor.x - pillW * 0.5));
+        const py = Math.min(rowH * this.rows - pillH - 6, Math.max(6, anchor.y - pillH - 8));
+
+        ctx.fillStyle = "#090d16";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(px, py, pillW, pillH, 999);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#fef08a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, px + pillW * 0.5, py + pillH * 0.5 + 0.5);
+        ctx.restore();
+      }
+
+      updateAndDraw() {
+        this.resize();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = this.canvas.width / dpr;
+        const h = this.canvas.height / dpr;
+        if (!w || !h) return;
+
+        const ctx = this.ctx;
+        this.animTime += 0.04;
+        ctx.clearRect(0, 0, w, h);
+
+        const colW = w / this.cols;
+        const rowH = h / this.rows;
+
+        const activeLineIdx =
+          this.winLines.length > 0
+            ? Math.floor(((performance.now() - this.lineCycleStart) / 1100) % this.winLines.length)
+            : -1;
+
+        const activeCells = new Set();
+        if (this.winLines.length > 0) {
+          const spotlight = this.winLines[activeLineIdx];
+          for (let c = 0; c < Math.min(this.cols, spotlight.count); c++) {
+            const r = PAYLINES[spotlight.row] ? PAYLINES[spotlight.row][c] : spotlight.row;
+            activeCells.add(`${c},${r}`);
+          }
+        }
+
+        for (let c = 0; c < this.cols; c++) {
+          const x = c * colW;
+          if (this.spinning[c]) {
+            this.offsets[c] = (this.offsets[c] + 28 + c * 3) % rowH;
+            for (let r = -1; r <= this.rows; r++) {
+              const symKey = this.stripPool[Math.abs(r + c + Math.floor(this.offsets[c] / 6)) % this.stripPool.length];
+              this.drawSymbol(ctx, symKey, x, r * rowH + this.offsets[c], colW, rowH, 1);
+            }
+          } else {
+            for (let r = 0; r < this.rows; r++) {
+              const isCellHot = activeCells.has(`${c},${r}`);
+              const boost = isCellHot ? 1 + Math.sin(this.animTime * 8) * 0.05 : 1;
+              this.drawSymbol(ctx, this.grid[c][r], x, r * rowH, colW, rowH, boost);
+            }
+          }
+
+          if (this.bonusActive && !this.spinning[c]) {
+            const alpha = 0.16 + Math.sin(this.animTime * 3 + c) * 0.08;
+            ctx.save();
+            ctx.fillStyle = `rgba(250, 204, 21, ${alpha})`;
+            ctx.fillRect(x + 2, 2, colW - 4, h - 4);
+            ctx.strokeStyle = "#fde047";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 2, 2, colW - 4, h - 4);
+            ctx.restore();
+          }
+
+          if (c > 0) {
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+          }
+        }
+
+        if (!this.spinning.some(Boolean) && this.winLines.length > 0) {
+          const colors = this.theme.lineColors || ["#fde047", "#38bdf8", "#f472b6", "#4ade80"];
+          const sweepProgress = ((performance.now() - this.lineCycleStart) % 1100) / 1100;
+
+          this.winLines.forEach((winItem, idx) => {
+            if (idx === activeLineIdx) return;
+            const col = colors[(winItem.line - 1) % colors.length];
+            ctx.save();
+            ctx.globalAlpha = 0.45;
+            this.drawSinglePayline(ctx, winItem, col, colW, rowH, sweepProgress, false);
+            ctx.restore();
+          });
+
+          const spotItem = this.winLines[activeLineIdx];
+          const spotColor = colors[(spotItem.line - 1) % colors.length];
+          this.drawSinglePayline(ctx, spotItem, spotColor, colW, rowH, sweepProgress, true);
+        }
+      }
+    }
+
+    const server = new MultiGameServer();
+    const audio = new ThemeAudioSynth();
+    const topDashAnim = new TopDashboardAnimator(document.getElementById("top-dash-canvas"));
+    const attractAnim = new AttractSceneRenderer(document.getElementById("attract-scene-canvas"));
+    const reelsRenderer = new ReelsCanvasRenderer(document.getElementById("reels-canvas"));
+
+    const els = {
+      body: document.body,
+      gameBtns: Array.from(document.querySelectorAll(".game-card-btn")),
+      cabinet: document.querySelector(".cabinet-screen-housing"),
+      marqueeJackpot: document.getElementById("marquee-jackpot"),
+      dashTitle: document.getElementById("dash-title"),
+      dashBonusBadge: document.getElementById("dash-bonus-badge"),
+      dashCards: document.getElementById("dash-cards"),
+      lcdBalance: document.getElementById("lcd-balance"),
+      lcdMessage: document.getElementById("lcd-message"),
+      lcdBet: document.getElementById("lcd-bet"),
+      uiLineBet: document.getElementById("ui-line-bet"),
+      btnBetDown: document.getElementById("btn-bet-down"),
+      btnBetUp: document.getElementById("btn-bet-up"),
+      btnMaxBet: document.getElementById("btn-max-bet"),
+      btnSpin: document.getElementById("btn-spin"),
+      btnAuto: document.getElementById("btn-auto"),
+      btnSound: document.getElementById("btn-sound"),
+      winToast: document.getElementById("win-toast"),
+      attractOverlay: document.getElementById("attract-overlay"),
+      attractTag: document.getElementById("attract-tag"),
+      attractHeadline: document.getElementById("attract-headline"),
+      attractSub: document.getElementById("attract-sub"),
+      attractDots: Array.from(document.querySelectorAll("#attract-dots span")),
+    };
+
+    const betSteps = [1, 2, 5, 10];
+    let betIndex = 0;
+    let activeGameId = "sheriff";
+    let isSpinning = false;
+    let autoPlay = false;
+    let autoTimer = null;
+    let toastTimer = null;
+    let jackpotValue = 2500150.00;
+
+    let idleSeconds = 0;
+    let attractActive = false;
+    let clipIndex = 0;
+    const IDLE_THRESHOLD_SEC = 8;
+
+    function currentTheme() {
+      return GAME_THEMES[activeGameId] || GAME_THEMES.sheriff;
+    }
+
+    function applyAttractClip(idx) {
+      const theme = currentTheme();
+      const clips = theme.attractClips;
+      clipIndex = idx % clips.length;
+      const clip = clips[clipIndex];
+
+      els.attractTag.textContent = clip.tag;
+      els.attractHeadline.textContent = clip.headline;
+      els.attractSub.textContent = clip.sub;
+      attractAnim.setScene(clip.visualScene);
+
+      els.attractDots.forEach((dot, i) => {
+        dot.classList.toggle("active", i === clipIndex);
+      });
+    }
+
+    function showAttractMode() {
+      if (isSpinning || autoPlay || attractActive) return;
+      attractActive = true;
+      applyAttractClip(0);
+      els.attractOverlay.classList.add("visible");
+    }
+
+    function hideAttractMode(resetIdle = true) {
+      if (resetIdle) idleSeconds = 0;
+      if (!attractActive) return;
+      attractActive = false;
+      els.attractOverlay.classList.remove("visible");
+    }
+
+    function setAutoPlay(enabled) {
+      autoPlay = Boolean(enabled);
+      els.btnAuto.classList.toggle("active", autoPlay);
+      els.btnAuto.textContent = autoPlay ? "STOP" : "AUTO";
+      clearTimeout(autoTimer);
+      if (autoPlay && !isSpinning) {
+        handleSpin();
+      }
+    }
+
+    function renderDashboard() {
+      const theme = currentTheme();
+      els.dashTitle.textContent = theme.title;
+      els.dashBonusBadge.textContent = theme.bonusBadge;
+      els.dashCards.innerHTML = theme.cards
+        .map(
+          (c) => `
+          <div class="dash-mini-card">
+            <strong>${c.head}</strong>
+            <span>${c.lines.join("<br>")}</span>
+          </div>`
+        )
+        .join("");
+    }
+
+    function selectGame(gameId) {
+      if (isSpinning || !GAME_THEMES[gameId]) return;
+      hideAttractMode(true);
+      reelsRenderer.clearWinOverlay();
+      activeGameId = gameId;
+      els.body.dataset.theme = gameId;
+
+      els.gameBtns.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.game === gameId);
+      });
+
+      const theme = currentTheme();
+      topDashAnim.setTheme(gameId);
+      reelsRenderer.setTheme(theme);
+      renderDashboard();
+      els.lcdMessage.textContent = theme.idlePhrase;
+      audio.tone(gameId === "cyber" ? 520 : gameId === "aztec" ? 392 : 440, 0.12, "triangle", 0.04);
+    }
+
+    function updateBetUI() {
+      const lineBet = betSteps[betIndex];
+      els.uiLineBet.textContent = String(lineBet);
+      els.lcdBet.textContent = String(lineBet * server.lines);
+      els.btnBetDown.disabled = isSpinning || betIndex === 0;
+      els.btnBetUp.disabled = isSpinning || betIndex === betSteps.length - 1;
+      els.btnMaxBet.disabled = isSpinning;
+    }
+
+    function syncBalance() {
+      els.lcdBalance.textContent = server.balance.toLocaleString("en-US");
+    }
+
+    function showToast(text, duration = 2200) {
+      els.winToast.textContent = text;
+      els.winToast.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.winToast.classList.remove("visible");
+      }, duration);
+    }
+
+    async function handleSpin() {
+      hideAttractMode(true);
+      if (isSpinning) return;
+
+      const lineBet = betSteps[betIndex];
+      if (lineBet * server.lines > server.balance) {
+        els.lcdMessage.textContent = "LOW CREDIT";
+        setAutoPlay(false);
+        return;
+      }
+
+      isSpinning = true;
+      els.btnSpin.disabled = true;
+      updateBetUI();
+      reelsRenderer.clearWinOverlay();
+      els.cabinet.classList.remove("celebrating");
+      els.lcdMessage.textContent = "SPINNING...";
+      audio.playSpin(activeGameId);
+
+      const tempBet = lineBet * server.lines;
+      jackpotValue += tempBet * 0.04;
+      els.marqueeJackpot.textContent = `$${jackpotValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      els.lcdBalance.textContent = Math.max(0, server.balance - tempBet).toLocaleString("en-US");
+
+      const serverPromise = server.spin({ gameId: activeGameId, lineBet });
+
+      const numCols = currentTheme().cols || 5;
+      const stopDelays = Array.from({ length: numCols }, (_, i) => 400 + i * 190);
+      for (let c = 0; c < numCols; c++) reelsRenderer.spinning[c] = true;
+
+      stopDelays.forEach((delay, colIdx) => {
+        setTimeout(() => {
+          reelsRenderer.spinning[colIdx] = false;
+          audio.tone(220 + colIdx * 35, 0.05, "sine", 0.035);
+        }, delay);
+      });
+
+      const result = await serverPromise;
+      await new Promise((r) => setTimeout(r, stopDelays[stopDelays.length - 1] + 50));
+      if (!result.ok) {
+        els.lcdMessage.textContent = "LOW CREDIT";
+        syncBalance();
+        isSpinning = false;
+        els.btnSpin.disabled = false;
+        setAutoPlay(false);
+        updateBetUI();
+        return;
+      }
+
+      reelsRenderer.grid = result.grid;
+      syncBalance();
+
+      if (result.totalWin > 0) {
+        reelsRenderer.setWinOverlay(result.winLines, result.bonusTriggered);
+        els.cabinet.classList.add("celebrating");
+        els.lcdMessage.textContent = result.bonusTriggered
+          ? `${result.bonusName} +${result.totalWin.toLocaleString("en-US")}`
+          : `WIN +${result.totalWin.toLocaleString("en-US")}`;
+        showToast(
+          result.bonusTriggered
+            ? `🎉 ¡${result.bonusName}! +${result.totalWin.toLocaleString("en-US")}`
+            : `✨ ¡PREMIO +${result.totalWin.toLocaleString("en-US")}!`
+        );
+        audio.playWin(result.bonusTriggered, activeGameId);
+      } else {
+        els.lcdMessage.textContent = currentTheme().idlePhrase;
+      }
+
+      isSpinning = false;
+      els.btnSpin.disabled = false;
+      updateBetUI();
+
+      if (autoPlay) {
+        const nextDelay = result.totalWin > 0 ? 1500 : 650;
+        autoTimer = setTimeout(() => {
+          if (autoPlay && !isSpinning) handleSpin();
+        }, nextDelay);
+      }
+    }
+
+    function frameLoop() {
+      topDashAnim.updateAndDraw();
+      reelsRenderer.updateAndDraw();
+      if (attractActive) {
+        attractAnim.updateAndDraw();
+      }
+      requestAnimationFrame(frameLoop);
+    }
+
+    setInterval(() => {
+      jackpotValue += 0.07;
+      els.marqueeJackpot.textContent = `$${jackpotValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      if (isSpinning || autoPlay) {
+        idleSeconds = 0;
+        return;
+      }
+      if (!attractActive) {
+        idleSeconds += 1;
+        if (idleSeconds >= IDLE_THRESHOLD_SEC) {
+          showAttractMode();
+        }
+      } else if (idleSeconds % 4 === 0 && idleSeconds > 0) {
+        applyAttractClip(clipIndex + 1);
+      }
+      idleSeconds += 1;
+    }, 1000);
+
+    ["pointerdown", "keydown", "mousemove", "wheel", "touchstart"].forEach((ev) => {
+      window.addEventListener(ev, () => {
+        if (!attractActive) idleSeconds = 0;
+      }, { passive: true });
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && document.activeElement?.tagName !== "BUTTON") {
+        e.preventDefault();
+        handleSpin();
+      }
+    });
+
+    els.attractOverlay.addEventListener("click", () => hideAttractMode(true));
+    els.attractOverlay.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        hideAttractMode(true);
+      }
+    });
+
+    els.gameBtns.forEach((btn) => {
+      btn.addEventListener("click", () => selectGame(btn.dataset.game));
+    });
+
+    els.btnBetDown.addEventListener("click", () => {
+      hideAttractMode(true);
+      if (betIndex > 0) {
+        betIndex--;
+        updateBetUI();
+      }
+    });
+
+    els.btnBetUp.addEventListener("click", () => {
+      hideAttractMode(true);
+      if (betIndex < betSteps.length - 1) {
+        betIndex++;
+        updateBetUI();
+      }
+    });
+
+    els.btnMaxBet.addEventListener("click", () => {
+      hideAttractMode(true);
+      betIndex = betSteps.length - 1;
+      updateBetUI();
+      handleSpin();
+    });
+
+    els.btnSpin.addEventListener("click", handleSpin);
+
+    els.btnAuto.addEventListener("click", () => {
+      hideAttractMode(true);
+      setAutoPlay(!autoPlay);
+    });
+
+    els.btnSound.addEventListener("click", () => {
+      audio.enabled = !audio.enabled;
+      els.btnSound.textContent = audio.enabled ? "🔊" : "🔇";
+    });
+
+    window.onload = function () {
+      renderDashboard();
+      updateBetUI();
+      syncBalance();
+      requestAnimationFrame(frameLoop);
+    };
+  </script>
+</body>
+</html>
