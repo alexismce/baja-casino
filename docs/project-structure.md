@@ -17,8 +17,15 @@ baja-casino/
 ├── docs/
 │   ├── baja-casino-improvement-schedule.md
 │   ├── github-actions-metadata-reference.md
-│   └── project-structure.md
-├── server.js               # Express and Socket.IO server
+│   ├── project-structure.md
+│   └── slot-machines.md          # Slot machine catalog (classic + variance themes)
+├── src/
+│   ├── assets/
+│   │   └── images/               # Slot cabinet artwork (incl. slot_cabinet_jungle.svg,
+│   │   │                           slot_cabinet_norse.svg, slot_machine_neon.svg)
+│   ├── rng/
+│   │   └── slots.js              # THEMED_SLOT_MACHINES, VARIANCE_SLOT_IDS, paytables
+│   ...
 ├── package.json            # Node dependencies and start script
 └── railway.json            # Railway build and deployment configuration
 ```
