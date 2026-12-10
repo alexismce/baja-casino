@@ -1,4 +1,5 @@
 import { sessionStore } from "./session-store.js";
+import { publish } from "./events.js";
 const KNOWN_GAMES = [
   "slots",
   "fortune-slots",
@@ -19,6 +20,11 @@ const KNOWN_GAMES = [
   "craps",
   "coin",
   "dice",
+  "crash",
+  "plinko",
+  "mines",
+  "wheel",
+  "scratch",
 ];
 
 function createInitialState() {
@@ -96,6 +102,12 @@ export function setGameDisabled(game, disabled) {
   else set.delete(normalized);
   state.disabledGames = [...set];
   saveConfigKey("disabledGames", state.disabledGames);
+  publish({
+    type: "operator",
+    text: `Game ${disabled ? "disabled" : "enabled"}: ${normalized}`,
+    severity: "info",
+    game: normalized,
+  });
   return [...state.disabledGames];
 }
 
@@ -107,6 +119,11 @@ export function setMaintenanceMode({ enabled, title, message, estimatedReturn } 
     estimatedReturn: typeof estimatedReturn === "string" ? estimatedReturn.trim().slice(0, 80) : state.maintenance.estimatedReturn,
   };
   saveConfigKey("maintenance", state.maintenance);
+  publish({
+    type: "maintenance",
+    text: `Maintenance mode ${state.maintenance.enabled ? "enabled" : "disabled"}`,
+    severity: state.maintenance.enabled ? "warning" : "info",
+  });
   return { ...state.maintenance };
 }
 
@@ -119,6 +136,11 @@ export function setWarningBanner({ enabled, severity, text } = {}) {
     text: typeof text === "string" ? text.trim().slice(0, 240) : state.banner.text,
   };
   saveConfigKey("banner", state.banner);
+  publish({
+    type: "banner",
+    text: state.banner.enabled ? state.banner.text : "Banner cleared",
+    severity: state.banner.severity,
+  });
   return { ...state.banner };
 }
 
@@ -302,6 +324,11 @@ export function createDeal({ title, bonusCredits = 0, description = "", active =
   };
   state.deals.unshift(deal);
   upsertDealRow(deal);
+  publish({
+    type: "deal",
+    text: `Promo deal created: ${deal.title} (+${deal.bonusCredits} credits)`,
+    severity: "info",
+  });
   return deal;
 }
 
@@ -310,6 +337,11 @@ export function toggleDeal(id, active) {
   if (!deal) throw new Error("Deal not found.");
   deal.active = Boolean(active);
   upsertDealRow(deal);
+  publish({
+    type: "deal",
+    text: `Promo deal ${deal.active ? "activated" : "paused"}: ${deal.title}`,
+    severity: "info",
+  });
   return deal;
 }
 
@@ -331,6 +363,11 @@ export function createSupportTicket({ email = "", subject, message }) {
   };
   state.tickets.unshift(ticket);
   upsertTicketRow(ticket);
+  publish({
+    type: "ticket",
+    text: `Support ticket ${ticket.id} submitted: ${ticket.subject}`,
+    severity: "info",
+  });
   return ticket;
 }
 
@@ -344,6 +381,11 @@ export function reviewSupportTicket(id, { decision, response = "" }) {
   ticket.response = String(response || "").trim().slice(0, 600);
   ticket.updatedAt = new Date().toISOString();
   upsertTicketRow(ticket);
+  publish({
+    type: "ticket",
+    text: `Support ticket ${ticket.id} ${decision}`,
+    severity: "info",
+  });
   return ticket;
 }
 
