@@ -1,6 +1,9 @@
 (() => {
   const SYMBOLS = ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"];
   const VARIANCE_SYMBOLS = ["SEVEN", "BELL", "WATERMELON", "GRAPES", "CHERRY", "WILD", "SCATTER"];
+  const SLOT_ASSET_SYMBOLS = ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"];
+  const slotAssetCache = new Map();
+  let slotAssetsReady = false;
   const WHEEL_MULTIPLIERS = [1, 2, 3, 5, 8, 10];
   const WHEEL_COLORS = ["#1e4d3e", "#2b5e4c", "#7c5e25", "#245746", "#9a7630", "#173c30"];
   const LINE_COLORS = ["#e8c981", "#48d597", "#7be3d2", "#f5b942", "#e2858c", "#f3d996", "#6ee7b7", "#fbbf24", "#93c5fd", "#e2e8f0"];
@@ -481,6 +484,15 @@
   const wheelPrizeEl = document.getElementById("wheel-prize-readout");
   const wheelCloseBtn = document.getElementById("wheel-close-btn");
 
+  const gameSplash = document.getElementById("game-splash");
+  const splashTitle = document.getElementById("splash-title");
+  const splashTagline = document.getElementById("splash-tagline");
+  const splashCue = document.getElementById("splash-cue");
+  const exitToLobbyBtn = document.getElementById("exit-to-lobby-btn");
+
+  let slotSplashShown = false;
+  let slotSplashHidden = false;
+
   const varianceMarqueeEl = document.getElementById("variance-marquee");
   const varianceMarqueeTitleEl = document.getElementById("variance-marquee-title");
   const varianceBonusPillEl = document.getElementById("variance-bonus-pill");
@@ -883,12 +895,36 @@
     return `<polygon points="32,12 46,28 32,52 18,28" fill="#5eead4" stroke="#ccfbf1" stroke-width="2.2"/><line x1="18" y1="28" x2="46" y2="28" stroke="#0f766e" stroke-width="2"/>`;
   }
 
+  async function preloadSlotAssets() {
+    if (slotAssetsReady) return;
+    slotAssetsReady = true;
+    await Promise.all(
+      SLOT_ASSET_SYMBOLS.map(async (symbol) => {
+        try {
+          const res = await fetch(
+            `/client/assets/slots/${symbol.toLowerCase()}.svg`,
+            { cache: "no-store" },
+          );
+          if (!res.ok) return;
+          const text = await res.text();
+          const match = text.match(/<svg[^>]*>([\s\S]*)<\/svg>/i);
+          if (match) slotAssetCache.set(symbol, match[1]);
+        } catch {}
+      }),
+    );
+  }
+
   function createSymbolSvg(symbol, realmOverride = activeRealm) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 64 64");
     svg.setAttribute("class", "reel-symbol-svg");
     svg.setAttribute("aria-hidden", "true");
-    svg.innerHTML = symbolSvgMarkup(realmOverride, symbol);
+    const asset = slotAssetCache.get(symbol);
+    if (asset) {
+      svg.innerHTML = asset;
+    } else {
+      svg.innerHTML = symbolSvgMarkup(realmOverride, symbol);
+    }
     return svg;
   }
 
@@ -2098,6 +2134,51 @@
     refreshMoneyDisplay();
   }
 
+  function enterSlotImmersive() {
+    if (document.body.classList.contains("immersive-game")) return;
+    document.body.classList.add("immersive-game");
+    setFullscreenActive(true);
+    if (exitToLobbyBtn) exitToLobbyBtn.hidden = false;
+  }
+
+  function exitSlotImmersive() {
+    if (!document.body.classList.contains("immersive-game")) return;
+    document.body.classList.remove("immersive-game");
+    setFullscreenActive(false);
+    if (exitToLobbyBtn) exitToLobbyBtn.hidden = true;
+    if (typeof takeoverFx !== "undefined") takeoverFx.stop();
+  }
+
+  function showSlotSplash(realmKey) {
+    if (!gameSplash) return;
+    const machine = MACHINES[realmKey];
+    const title = machine ? machine.title : "Slot Machine";
+    const kicker = machine ? machine.kicker : "Slot Machine";
+    if (splashTitle) splashTitle.textContent = title;
+    if (splashTagline) splashTagline.textContent = kicker;
+    if (splashCue) splashCue.textContent = "Loading cabinet artwork…";
+    gameSplash.hidden = false;
+    slotSplashHidden = false;
+    slotSplashShown = true;
+    gameSplash.classList.add("splash-visible");
+    if (typeof takeoverFx !== "undefined") {
+      takeoverFx.triggerTakeover({ preset: "ambient", intensity: 0.6 });
+    }
+    window.setTimeout(hideSlotSplash, 1100);
+  }
+
+  function hideSlotSplash() {
+    if (slotSplashHidden || !slotSplashShown || !gameSplash) return;
+    slotSplashHidden = true;
+    if (typeof takeoverFx !== "undefined") takeoverFx.stop();
+    gameSplash.classList.remove("splash-visible");
+    gameSplash.classList.add("splash-exit");
+    window.setTimeout(() => {
+      gameSplash.hidden = true;
+      gameSplash.classList.remove("splash-exit");
+    }, 400);
+  }
+
   async function toggleFullscreen(forceState = null) {
     const next = forceState === null
       ? !document.body.classList.contains("club-fullscreen")
@@ -2241,6 +2322,7 @@
     syncSlotsView("gallery", { pushHistory: false, updateUrl: false });
   }
 
+  void preloadSlotAssets();
   syncTurboAndWheelUi();
   renderArtifacts();
   renderGalleryCards();

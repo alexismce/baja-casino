@@ -1742,6 +1742,250 @@ body.game-fullscreen .game-container { margin-top: 6px; }
   }
 }
 
+/* ============================================================================
+   Animated game splash screen (replaces blocking preloaders on game launch)
+   ============================================================================ */
+.game-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #16261f, #080e0c 70%), #080e0c;
+  color: #f4f1e8;
+  text-align: center;
+  isolation: isolate;
+}
+.game-splash.splash-visible {
+  display: grid;
+}
+.game-splash.splash-exit {
+  animation: splash-fade-out 0.35s ease both;
+}
+
+.splash-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 25% 30%, rgba(111, 218, 212, 0.12), transparent 42%),
+    radial-gradient(circle at 78% 68%, rgba(216, 182, 109, 0.10), transparent 42%);
+  pointer-events: none;
+  animation: splash-pulse 5s ease-in-out infinite;
+}
+.splash-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.10) 45%,
+    rgba(255, 255, 255, 0.02) 50%,
+    rgba(255, 255, 255, 0.10) 55%,
+    transparent 100%
+  );
+  transform: translateX(-140%);
+  pointer-events: none;
+  animation: splash-shimmer 3s linear infinite;
+}
+@keyframes splash-shimmer {
+  to { transform: translateX(260%); }
+}
+@keyframes splash-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.88; transform: scale(1.03); }
+}
+@keyframes splash-fade-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+.game-splash .splash-content {
+  position: relative;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 26px;
+  animation: splash-appear 0.8s cubic-bezier(0.22, 0, 0.22, 1) both;
+  opacity: 0;
+  transform: scale(0.92);
+}
+.splash-mark {
+  font: 700 60px Georgia, "Times New Roman", serif;
+  color: var(--color-brass-bright);
+  letter-spacing: -0.04em;
+  filter: drop-shadow(0 0 14px rgba(216, 182, 109, 0.45));
+  animation: splash-mark 1.05s ease both;
+  transform: scale(0.7);
+  opacity: 0;
+}
+.splash-kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #8fe9d7;
+  text-transform: uppercase;
+  animation: splash-kicker 0.9s ease both;
+  opacity: 0;
+  transform: translateY(8px);
+}
+.splash-title {
+  margin: 0;
+  font-size: clamp(26px, 5vw, 40px);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: #f8f5ec;
+  text-shadow: 0 2px 20px rgba(230, 199, 126, 0.35);
+  animation: splash-title 1.15s ease both;
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+}
+.splash-tagline {
+  margin: 0;
+  font-size: 14px;
+  color: #b8c6be;
+  animation: splash-tagline 1.3s ease both;
+  opacity: 0;
+  transform: translateY(8px);
+}
+.splash-cue {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  animation: splash-cue 1.45s ease both;
+  opacity: 0;
+  transform: translateY(6px);
+}
+.splash-mark { animation-delay: 0.05s; }
+.splash-kicker { animation-delay: 0.12s; }
+.splash-title { animation-delay: 0.24s; }
+.splash-tagline { animation-delay: 0.4s; }
+.splash-cue { animation-delay: 0.55s; }
+@keyframes splash-appear { to { opacity: 1; transform: scale(1); } }
+@keyframes splash-mark { to { opacity: 1; transform: scale(1); } }
+@keyframes splash-kicker { to { opacity: 1; transform: translateY(0); } }
+@keyframes splash-title { to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes splash-tagline { to { opacity: 1; transform: translateY(0); } }
+@keyframes splash-cue { to { opacity: 1; transform: translateY(0); } }
+
+.game-stage-enter {
+  animation: stage-rise 0.75s ease-out both;
+  opacity: 0;
+  transform: scale(0.97);
+}
+@keyframes stage-rise { to { opacity: 1; transform: scale(1); } }
+
+/* ============================================================================
+   Adaptive Immersive Fullscreen: game stage and controls only
+   ============================================================================ */
+body.immersive-game {
+  position: fixed;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+body.immersive-game header.route-topbar,
+body.immersive-game #table-gallery-view,
+body.immersive-game .board-menu-shell,
+body.immersive-game .room-enhancements-bar,
+body.immersive-game .room-drawer-panel,
+body.immersive-game .room-paytable-drawer,
+body.immersive-game .experience-panel,
+body.immersive-game .slot-options,
+body.immersive-game .footer-controls,
+body.immersive-game .game-marquee,
+body.immersive-game .room-focus-meta .back-link { display: none !important; }
+
+body.immersive-game .game-card {
+  width: 100% !important;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: max(8px, env(safe-area-inset-top)) 10px max(18px, env(safe-area-inset-bottom)) 10px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--color-surface) !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+body.immersive-game .room-focus-header { flex: 0 0 auto; margin: 0 0 8px !important; }
+body.immersive-game .room-focus-title { min-width: 0; }
+body.immersive-game .room-focus-header .balance-box { flex: 0 0 auto; width: auto !important; }
+
+body.immersive-game .game-container {
+  flex: 0 0 auto;
+  margin: 8px 0 6px !important;
+  border: 1px solid rgba(230, 199, 126, 0.35) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+}
+body.immersive-game .game-container canvas {
+  width: 100% !important;
+  max-width: none !important;
+  max-height: 52vh;
+  height: auto !important;
+  border-radius: 10px;
+  display: block;
+}
+
+body.immersive-game .result,
+body.immersive-game #play-form,
+body.immersive-game .accessible-actions,
+body.immersive-game .poker-actions,
+body.immersive-game .wager-console,
+body.immersive-game .bonus-display {
+  flex: 0 0 auto;
+  width: 100% !important;
+  margin: 8px 0 0 !important;
+  max-width: none !important;
+}
+body.immersive-game .wager-console { padding: 8px 10px; }
+body.immersive-game #play-form { margin-top: 0 !important; }
+
+.exit-to-lobby-btn {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #f4f1e8;
+  background: rgba(6, 12, 10, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+.exit-to-lobby-btn:hover:not(:disabled) {
+  border-color: var(--color-brass-bright);
+  color: var(--color-brass-bright);
+  background: rgba(16, 28, 24, 0.82);
+}
+.exit-to-lobby-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+body.immersive-game .exit-to-lobby-btn { display: inline-flex !important; }
+
 /* Unified Navigation Bar, Live Paytable Drawer, and Collectible Artifacts Case */
 body.game-room .route-topbar {
   width: min(100%, 1040px);

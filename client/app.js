@@ -55,6 +55,11 @@ const tutorialDialog = document.querySelector("#tutorial-dialog");
 const tutorialClose = document.querySelector("#tutorial-close");
 const tutorialStart = document.querySelector("#tutorial-start");
 const gameFullscreenButton = document.querySelector("#game-fullscreen");
+const exitToLobbyBtn = document.querySelector("#exit-to-lobby-btn");
+const gameSplash = document.querySelector("#game-splash");
+const splashTitle = document.querySelector("#splash-title");
+const splashTagline = document.querySelector("#splash-tagline");
+const splashCue = document.querySelector("#splash-cue");
 const jackpotValue = document.querySelector("#jackpot-value");
 const jackpotFill = document.querySelector("#jackpot-fill");
 const statsRounds = document.querySelector("#stats-rounds");
@@ -149,6 +154,14 @@ let achievementToastTimer;
 let soundToggleSequence = 0;
 let gameRoomConnected = false;
 let appLoadingFinishing = false;
+let immersiveActive = false;
+let usedNativeFullscreen = false;
+let gameSplashShown = false;
+let gameSplashHidden = false;
+let gameSplashShownAt = 0;
+let splashFxTimer = undefined;
+let stageReady = false;
+let sessionReady = false;
 
 function updateAppLoader(status, progress) {
   if (!appLoader || appLoader.classList.contains("is-ready")) return;
@@ -190,6 +203,18 @@ const GAME_MODES = [
   "dice",
   "coin",
 ];
+
+const GAME_HEADER_COPY = {
+  blackjack: ["Blackjack 21", "Dealer stands on 17 · Natural pays 3:2"],
+  baccarat: ["Punto Banco Baccarat", "Player 1:1 · Banker 0.95:1 · Tie 8:1"],
+  roulette: ["European Roulette", "Straight-Up 35:1 · Red/Black & Dozens"],
+  poker: ["Video Poker", "Five-Card Jacks or Better · Royal 250×"],
+  threecard: ["Three Card Poker", "Ante vs Q-High Dealer + Pair Plus up to 40:1"],
+  craps: ["Craps Arena", "Come-Out & Point Progression · Field & Props"],
+  dice: ["Single Die Roll", "Pick Die Face 1–6 · Exact Match Pays 5×"],
+  coin: ["Sovereign Coin Toss", "Heads or Tails · Fair 50/50 · Pays 2×"],
+};
+
 const isWideTableMode = () => true;
 const SLOT_REDIRECT_MAP = {
   slots: "lucky",
@@ -697,6 +722,10 @@ if (!document.fullscreenEnabled) {
   gameFullscreenButton.hidden = true;
 } else {
   gameFullscreenButton.addEventListener("click", async () => {
+    if (immersiveActive) {
+      exitImmersiveGame();
+      return;
+    }
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await gameCard.requestFullscreen();
@@ -717,6 +746,16 @@ if (!document.fullscreenEnabled) {
     );
     document.body.classList.toggle("game-fullscreen", active);
     window.setTimeout(() => loungeScene?.scale.refresh(), 50);
+    if (immersiveActive && usedNativeFullscreen && !document.fullscreenElement) {
+      usedNativeFullscreen = false;
+      exitImmersiveGame();
+    }
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && immersiveActive) {
+      event.preventDefault();
+      exitImmersiveGame();
+    }
   });
 }
 
@@ -2087,16 +2126,7 @@ function syncGameModeUI(mode) {
     coin: coinTab,
   };
   document.body.dataset.activeGame = mode;
-  const gameHeaderCopy = {
-    blackjack: ["Blackjack 21", "Dealer stands on 17 · Natural pays 3:2"],
-    baccarat: ["Punto Banco Baccarat", "Player 1:1 · Banker 0.95:1 · Tie 8:1"],
-    roulette: ["European Roulette", "Straight-Up 35:1 · Red/Black & Dozens"],
-    poker: ["Video Poker", "Five-Card Jacks or Better · Royal 250×"],
-    threecard: ["Three Card Poker", "Ante vs Q-High Dealer + Pair Plus up to 40:1"],
-    craps: ["Craps Arena", "Come-Out & Point Progression · Field & Props"],
-    dice: ["Single Die Roll", "Pick Die Face 1–6 · Exact Match Pays 5×"],
-    coin: ["Sovereign Coin Toss", "Heads or Tails · Fair 50/50 · Pays 2×"],
-  }[mode] ?? ["Lucky Lounge", "Modern Casino Table Room."];
+  const gameHeaderCopy = GAME_HEADER_COPY[mode] ?? GAME_HEADER_COPY.blackjack;
   if (activeGameHeading) activeGameHeading.textContent = gameHeaderCopy[0];
   if (activeGameTagline) activeGameTagline.textContent = gameHeaderCopy[1];
 
@@ -2315,6 +2345,25 @@ class LoungeScene extends Phaser.Scene {
     }
     updateConnection(socket.connected);
     maybeFinishAppLoading();
+    if (typeof stageReady !== "undefined") {
+      stageReady = true;
+      completeGameLaunch();
+    }
+  }
+
+  playStageEntrance() {
+    if (REDUCE_MOTION) return;
+    const cover = this.add.graphics();
+    cover.fillStyle(0x07100d, 1);
+    cover.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    cover.setDepth(1000);
+    this.tweens.add({
+      targets: cover,
+      alpha: 0,
+      duration: 650,
+      ease: "Cubic.easeOut",
+      onComplete: () => cover.destroy(),
+    });
   }
 
   addText(x, y, text, style = {}) {
@@ -4546,6 +4595,8 @@ function enterTableGame(mode, { pushHistory = true } = {}) {
   }
   const switching = mode !== currentMode;
   currentMode = mode;
+  void showGameSplash(mode);
+  void enterImmersiveGame();
   if (loungeScene) {
     if (switching) {
       bonusDisplay.hidden = true;
@@ -4572,9 +4623,154 @@ function enterTableGame(mode, { pushHistory = true } = {}) {
 
 function returnToTableGallery({ pushHistory = true } = {}) {
   if (pendingRequestId) return;
+  exitImmersiveGame();
   syncRoomView("gallery", { pushHistory });
   window.scrollTo({ top: 0, behavior: REDUCE_MOTION ? "auto" : "smooth" });
   void playCue("ui");
+}
+
+async function enterImmersiveGame() {
+  if (immersiveActive) return;
+  immersiveActive = true;
+  document.body.classList.add("immersive-game");
+  console.debug("[IMMERSIVE] enterImmersiveGame class added, fullscreenEnabled=", Boolean(document.fullscreenEnabled));
+  if (document.fullscreenElement === gameCard) {
+    try {
+      await document.exitFullscreen();
+    } catch {}
+  }
+  try {
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      const target =
+        document.documentElement.requestFullscreen
+          ? document.documentElement
+          : gameCard;
+      const fullscreenPromise = target.requestFullscreen();
+      const fullscreenTimeout = new Promise((_resolve, reject) => {
+        window.setTimeout(() => reject(new Error("Full-screen request timed out.")), 1500);
+      });
+      await Promise.race([fullscreenPromise, fullscreenTimeout]).catch(() => {});
+      await new Promise((resolve) => window.setTimeout(resolve, 60));
+      usedNativeFullscreen = Boolean(document.fullscreenElement);
+    }
+  } catch (error) {
+    usedNativeFullscreen = false;
+    console.debug(
+      "Native fullscreen unavailable; using CSS 100dvh / 100vw fallback.",
+      error,
+    );
+  }
+  if (exitToLobbyBtn) exitToLobbyBtn.hidden = false;
+  window.setTimeout(() => loungeScene?.scale?.refresh(), 50);
+}
+
+async function exitImmersiveGame() {
+  if (!immersiveActive) return;
+  immersiveActive = false;
+  usedNativeFullscreen = false;
+  document.body.classList.remove("immersive-game");
+  if (exitToLobbyBtn) exitToLobbyBtn.hidden = true;
+  window.clearInterval(splashFxTimer);
+  splashFxTimer = undefined;
+  if (typeof takeoverFx !== "undefined") takeoverFx.stop();
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      await document.exitFullscreen();
+    }
+  } catch {}
+  window.setTimeout(() => loungeScene?.scale?.refresh(), 50);
+}
+
+function setSplashCue(text) {
+  if (splashCue) splashCue.textContent = text;
+}
+
+function warmSplashAudio() {
+  if (!AudioContextClass) return;
+  try {
+    audioContext ??= new AudioContextClass();
+    void audioContext.resume();
+  } catch {}
+  warmStudioAudioPool();
+}
+
+function armSplashFx() {
+  window.clearInterval(splashFxTimer);
+  if (typeof takeoverFx !== "undefined") {
+    takeoverFx.triggerTakeover({ preset: "ambient", intensity: 0.6 });
+  }
+  splashFxTimer = window.setInterval(() => {
+    if (gameSplashHidden) {
+      window.clearInterval(splashFxTimer);
+      splashFxTimer = undefined;
+      return;
+    }
+    if (typeof takeoverFx !== "undefined") {
+      takeoverFx.triggerTakeover({ preset: "ambient", intensity: 0.55 });
+    }
+  }, 2600);
+}
+
+function showGameSplash(mode) {
+  if (!gameSplash) return;
+  if (appLoader && !appLoader.classList.contains("is-ready")) {
+    window.setTimeout(() => showGameSplash(mode), 40);
+    return;
+  }
+  if (gameSplashShown && !gameSplashHidden) {
+    const copy = GAME_HEADER_COPY[mode] ?? GAME_HEADER_COPY.blackjack;
+    if (splashTitle) splashTitle.textContent = copy[0];
+    if (splashTagline) splashTagline.textContent = copy[1];
+    return;
+  }
+  const copy = GAME_HEADER_COPY[mode] ?? GAME_HEADER_COPY.blackjack;
+  if (splashTitle) splashTitle.textContent = copy[0];
+  if (splashTagline) splashTagline.textContent = copy[1];
+  setSplashCue("Preparing the table…");
+  gameSplash.hidden = false;
+  gameSplashHidden = false;
+  window.requestAnimationFrame(() => {
+    gameSplash.classList.add("splash-visible");
+    gameSplashShown = true;
+    gameSplashShownAt = performance.now();
+    armSplashFx();
+    warmSplashAudio();
+    completeGameLaunch();
+  });
+}
+
+function hideGameSplash() {
+  if (gameSplashHidden || !gameSplashShown || !gameSplash) return;
+  gameSplashHidden = true;
+  window.clearInterval(splashFxTimer);
+  splashFxTimer = undefined;
+  if (typeof takeoverFx !== "undefined") takeoverFx.stop();
+  gameSplash.classList.remove("splash-visible");
+  gameSplash.classList.add("splash-exit");
+  window.setTimeout(() => {
+    gameSplash.hidden = true;
+    gameSplash.classList.remove("splash-exit");
+    gameContainer.classList.add("game-stage-enter");
+    if (loungeScene && typeof loungeScene.playStageEntrance === "function") {
+      loungeScene.playStageEntrance();
+    }
+    window.setTimeout(() => {
+      gameContainer.classList.remove("game-stage-enter");
+    }, 900);
+  }, 400);
+}
+
+function completeGameLaunch() {
+  if (gameSplashHidden || !gameSplashShown) return;
+  if (!stageReady || !sessionReady) {
+    window.setTimeout(completeGameLaunch, 40);
+    return;
+  }
+  if (performance.now() - gameSplashShownAt < 750) {
+    window.setTimeout(completeGameLaunch, 40);
+    return;
+  }
+  hideGameSplash();
 }
 
 function setMode(mode) {
@@ -4759,6 +4955,11 @@ new Phaser.Game({
   },
 });
 
+if (roomView === "stage" && GAME_MODES.includes(currentMode)) {
+  showGameSplash(currentMode);
+  void enterImmersiveGame();
+}
+
 document.querySelector("#play-form").addEventListener("submit", (event) => {
   event.preventDefault();
   if (!socket.connected || !loungeScene || pendingRequestId)
@@ -4894,6 +5095,11 @@ backToGalleryBtn?.addEventListener("click", () => {
   returnToTableGallery({ pushHistory: true });
 });
 boardGalleryLink?.addEventListener("click", () => {
+  returnToTableGallery({ pushHistory: true });
+});
+exitToLobbyBtn?.addEventListener("click", () => {
+  void playCue("ui");
+  exitImmersiveGame();
   returnToTableGallery({ pushHistory: true });
 });
 window.addEventListener("popstate", () => {
@@ -5224,11 +5430,15 @@ const initRoomSession = window.LuckyLoungeShell?.refreshBalance
 initRoomSession
   .then((state) => {
     updateBalanceDisplay(state.balance);
+    sessionReady = true;
+    completeGameLaunch();
     socket.connect();
   })
   .catch((error) => {
     balanceDisplay.textContent = "Unavailable";
     connectionStatus.textContent = "SERVER UNAVAILABLE";
+    sessionReady = true;
+    completeGameLaunch();
     resultDisplay.className = "result loss";
     resultDisplay.textContent =
       "Could not start the game. Please reload to try again.";

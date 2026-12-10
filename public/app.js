@@ -86,6 +86,10 @@ const socket = window.io({
   transports: ["polling", "websocket"],
   tryAllTransports: true,
   withCredentials: true,
+  timeout: 15000,
+  reconnectionAttempts: Infinity,
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 5000,
 });
 const gameSearch = document.querySelector("#game-search");
 const gameCards = [...document.querySelectorAll(".game-card[data-game-category]")];

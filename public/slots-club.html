@@ -14,6 +14,8 @@
     <link rel="stylesheet" href="/lounge-theme.css" />
     <link rel="stylesheet" href="/shared-nav.css" />
     <link rel="stylesheet" href="/slots-club.css" />
+    <link rel="stylesheet" href="/client/styles.css?v=slots-immersive-1" />
+    <link rel="stylesheet" href="/client/slots-layout.css?v=slots-immersive-1" />
     <script src="/lounge-shell.js" defer></script>
     <script src="/soundtracks.js" defer></script>
     <script src="/lobby-ambience.js" defer></script>
@@ -25,6 +27,28 @@
 </head>
   <body class="ll-theme" data-realm="cosmic" data-slots-view="gallery">
     <div id="coin-shower" class="coin-shower" aria-hidden="true"></div>
+
+    <div id="game-splash" class="game-splash" aria-hidden="true">
+      <div class="splash-backdrop" aria-hidden="true"></div>
+      <div class="splash-shimmer" aria-hidden="true"></div>
+      <div class="splash-content">
+        <span class="splash-mark" aria-hidden="true">L</span>
+        <p class="splash-kicker">Lucky Lounge · Slots Club</p>
+        <h2 class="splash-title" id="splash-title">Imperial Dragon Dynasty</h2>
+        <p class="splash-tagline" id="splash-tagline">5×3 Signature · Dragon 3× Line</p>
+        <p class="splash-cue" id="splash-cue" aria-live="polite">Spinning the reels…</p>
+      </div>
+    </div>
+
+    <button
+      id="exit-to-lobby-btn"
+      class="exit-to-lobby-btn"
+      type="button"
+      aria-label="Exit full-screen slot machine and return to the lobby"
+    >
+      <span class="exit-mark" aria-hidden="true">⇱</span>
+      <span>Exit to Lobby</span>
+    </button>
 
     <header class="route-topbar club-topbar">
       <a class="route-brand" href="/">
