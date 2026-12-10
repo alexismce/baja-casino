@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#080e0c" />
     <meta
       name="description"
-      content="Lucky Lounge Unified Slots Club with six themed 5×3 cabinets, tap-to-stop reels, Fever Respins, Bonus Wheels, Mystery Jackpots, and collectible Lounge Relics."
+      content="Lucky Lounge Dedicated Slots Club Lobby featuring 10 unique machines: 5×4 high-variance cabinets, 5×3 themed cabinets, and Lucky Slots Original with USD and MXN (Pesos) rewards."
     />
-    <title>Lucky Lounge — Unified Slots Club</title>
+    <title>Lucky Lounge — Slots Club Lobby</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" as="image" href="/assets/aistudio/baja-casino-bg_0c940577.jpg" />
     <link rel="stylesheet" href="/lounge-theme.css" />
@@ -21,7 +21,7 @@
     <script src="/slots-sfx.js" defer></script>
     <script src="/slots-club.js" defer></script>
   </head>
-  <body class="ll-theme" data-realm="cosmic">
+  <body class="ll-theme" data-realm="cosmic" data-slots-view="gallery">
     <div id="coin-shower" class="coin-shower" aria-hidden="true"></div>
 
     <header class="route-topbar club-topbar">
@@ -50,19 +50,252 @@
     <main class="club-shell">
       <div id="club-maintenance-banner" class="club-maintenance-banner" role="status" aria-live="polite" hidden></div>
 
+      <section class="jackpot-marquee" aria-label="Mystery Jackpot Tiers">
+        <div class="jackpot-tier mini">
+          <span>MINI MYSTERY · 15×</span>
+          <strong id="jp-mini">$3.75 USD</strong>
+        </div>
+        <div class="jackpot-tier major">
+          <span>MAJOR MYSTERY · 40×</span>
+          <strong id="jp-major">$10.00 USD</strong>
+        </div>
+        <div class="jackpot-tier grand">
+          <span>GRAND JACKPOT · 100×</span>
+          <strong id="jp-grand">$25.00 USD</strong>
+        </div>
+      </section>
+
+      <section id="slots-gallery-view" class="slots-gallery-view" aria-labelledby="slots-gallery-heading">
+        <header class="slots-gallery-header">
+          <div class="slots-gallery-copy">
+            <p class="club-kicker">DEDICATED VIP SLOTS CLUB · 10 SIGNATURE CABINETS</p>
+            <h1 id="slots-gallery-heading" class="font-display">Slots Lobby Gallery</h1>
+            <p class="club-subtitle">
+              Browse all ten reel cabinets in one dedicated slots floor—from 40-line 5×4 high-variance vaults to 5×3 themed cabinets and Lucky Slots Original, with payouts formatted in USD or MXN (Pesos).
+            </p>
+          </div>
+          <figure class="slots-gallery-banner">
+            <img src="/src/assets/images/slots_lobby_banner_1796861337586.jpg" alt="Lucky Lounge VIP Slots Club arcade floor banner" referrerPolicy="no-referrer" />
+          </figure>
+        </header>
+
+        <div class="slots-gallery-toolbar">
+          <div class="slots-filter-group" role="tablist" aria-label="Filter slot machines by family">
+            <button type="button" class="slots-filter-tab active" data-slots-filter="all" role="tab" aria-selected="true">All Slots (10)</button>
+            <button type="button" class="slots-filter-tab" data-slots-filter="variance" role="tab" aria-selected="false">5×4 Variance (3)</button>
+            <button type="button" class="slots-filter-tab" data-slots-filter="signature" role="tab" aria-selected="false">5×3 Signature (6)</button>
+            <button type="button" class="slots-filter-tab" data-slots-filter="classic" role="tab" aria-selected="false">Classic Original (1)</button>
+          </div>
+          <label class="slots-gallery-search-wrap">
+            <span class="visually-hidden">Search slot machines</span>
+            <input id="slots-gallery-search" type="search" placeholder="Search slot machines…" autocomplete="off" />
+          </label>
+        </div>
+
+        <p id="slots-gallery-status" class="slots-gallery-status" aria-live="polite">
+          10 slot cabinets open · Mystery Jackpots &amp; USD / MXN (Pesos) payouts active
+        </p>
+
+        <div id="slots-gallery-grid" class="slots-gallery-grid">
+          <button type="button" class="slots-gallery-card" data-gallery-machine="roaring" data-machine-category="variance">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_cabinet_roaring_1796834631091.jpg" alt="Roaring Forties 5×4 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×4 VARIANCE · 40 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Roaring Forties</h2>
+                <span class="slots-card-top">1000× Top</span>
+              </div>
+              <p>Classic high-variance cabinet with Stacked Wild reels 2–4 and 500× Golden Scatters.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">40 Paylines · Stacked Wild</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="aztec" data-machine-category="variance">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_cabinet_aztec_1796834631869.jpg" alt="Aztec Sun Temple 5×4 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×4 VARIANCE · 25 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Aztec Sun Temple</h2>
+                <span class="slots-card-top">Solar ×10</span>
+              </div>
+              <p>Adventure temple cabinet featuring Expanding Center Sun Wilds and Solar multipliers.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">25 Paylines · Solar Bonus</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="cybervault" data-machine-category="variance">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_cabinet_cybervault_1796834632084.jpg" alt="Cyber Neon Vault 5×4 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×4 VARIANCE · 30 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Cyber Neon Vault</h2>
+                <span class="slots-card-top">Hack ×12</span>
+              </div>
+              <p>Neon mainframe vault delivering Vault Hack boosts up to ×12 and stacked wild reels.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">30 Paylines · Vault Hack</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="cosmic" data-machine-category="signature">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_machine_cosmic_1796377263400.jpg" alt="Cosmic Fortune 5×3 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×3 SIGNATURE · 10 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Cosmic Fortune</h2>
+                <span class="slots-card-top">Crown 2×</span>
+              </div>
+              <p>Star Crown payline doubles paired with Fever Lock Respins and 3×3 Nebula patterns.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">10 Lines · Fever Respins</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="pharaoh" data-machine-category="signature">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_machine_pharaoh_1796377265325.jpg" alt="Pharaoh's Golden Tomb 5×3 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×3 SIGNATURE · 10 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Pharaoh's Golden Tomb</h2>
+                <span class="slots-card-top">Relic 2×</span>
+              </div>
+              <p>Desert gold cabinet with double 3×3 Tomb Relic pattern payouts and Fever Respins.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">10 Lines · +2× Relic Grid</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="dragon" data-machine-category="signature">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_machine_dragon_1796377264602.jpg" alt="Imperial Dragon Dynasty 5×3 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×3 SIGNATURE · 10 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Imperial Dragon Dynasty</h2>
+                <span class="slots-card-top">Dragon 3×</span>
+              </div>
+              <p>High-volatility dragon paylines ignite 3× multipliers and Hot Streak escalations.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">10 Lines · 3× Dragon Line</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="cyber" data-machine-category="signature">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_machine_cyber_1796377270648.jpg" alt="Cyber Vault 2099 5×3 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×3 SIGNATURE · 10 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Cyber Vault 2099</h2>
+                <span class="slots-card-top">Wheel 1/10</span>
+              </div>
+              <p>High-frequency 1-in-10 Overclock Multiplier Wheel up to 10× plus Bonus Free Spins.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">10 Lines · 1/10 Wheel</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="pirate" data-machine-category="signature">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_machine_pirate_1796377265321.jpg" alt="Corsair Kraken Plunder 5×3 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×3 SIGNATURE · 10 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Corsair Kraken Plunder</h2>
+                <span class="slots-card-top">Scatter +3×</span>
+              </div>
+              <p>Land 3 or more Treasure Chests anywhere across the reels for an instant +3× bounty.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">10 Lines · Chest Scatter</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="western" data-machine-category="signature">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_machine_western_1796377265438.jpg" alt="Outlaw Gold Rush 5×3 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×3 SIGNATURE · 10 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Outlaw Gold Rush</h2>
+                <span class="slots-card-top">Sheriff 2×</span>
+              </div>
+              <p>Sheriff Star paylines double to 2× with a 1-in-12 Saloon Bounty Wheel.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">10 Lines · 1/12 Bounty</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="lucky" data-machine-category="classic">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_cabinet_lucky_1796861336324.jpg" alt="Lucky Slots Classic Original cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">CLASSIC ORIGINAL · 5×3</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Lucky Slots</h2>
+                <span class="slots-card-top">Crossword + Wheel</span>
+              </div>
+              <p>Classic Lucky Lounge 5×3 cabinet with tap-to-stop reels, 3×3 puzzle bonus &amp; Fortune Wheel.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">10 Paylines · 1/20 Wheel</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+        </div>
+        <p id="slots-gallery-empty" class="slots-gallery-empty" hidden>No slot machines match that filter. Clear search or choose All Slots.</p>
+      </section>
+
       <section class="club-stage-header" aria-labelledby="club-heading">
         <div class="club-title-block">
-          <p class="club-kicker">UNIFIED VIP SLOTS CLUB · 5×4 VARIANCE &amp; 5×3 SIGNATURE CABINETS</p>
-          <h1 id="club-heading">Nine Signature Machines. Tap-to-Stop Reels.</h1>
+          <p class="club-kicker">UNIFIED VIP SLOTS CLUB · 5×4 VARIANCE, 5×3 SIGNATURE &amp; LUCKY ORIGINAL</p>
+          <h1 id="club-heading">Ten Signature Machines. Tap-to-Stop Reels.</h1>
           <p class="club-subtitle">
-            Play 40-line 5×4 high-variance cabinets with Stacked Wilds alongside six Emerald &amp; Brushed Gold 5×3 machines—with bankroll payouts formatted automatically by your profile country in USD (DLL) or MXN (Pesos).
+            Play 40-line 5×4 high-variance cabinets with Stacked Wilds, six Emerald &amp; Brushed Gold 5×3 machines, and Lucky Slots Original—with payouts formatted automatically in USD or MXN (Pesos).
           </p>
           <div class="club-quick-actions" role="toolbar" aria-label="Cabinet presentation and widget menus">
+            <button id="back-to-slots-lobby-btn" type="button" class="club-widget-trigger club-lobby-back-btn">
+              ← Slots Lobby
+            </button>
             <button id="club-fullscreen-btn" type="button" class="club-fs-trigger" aria-pressed="false">
               <span aria-hidden="true">⛶</span> Full Screen Arcade
             </button>
             <button id="club-inline-machines-btn" type="button" class="club-widget-trigger" data-panel-toggle="machines" aria-expanded="false" aria-controls="club-machines-dropdown">
-              Machines (9) <span aria-hidden="true">▾</span>
+              Machines (10) <span aria-hidden="true">▾</span>
             </button>
             <button id="club-inline-widgets-btn" type="button" class="club-widget-trigger" data-panel-toggle="widgets" aria-expanded="false" aria-controls="club-sidebar-drawer">
               Paytable &amp; Widgets <span aria-hidden="true">▾</span>
@@ -109,6 +342,7 @@
       <div id="club-fs-hud" class="club-fs-hud" aria-label="Full screen slot arcade controls">
         <div class="fs-hud-left">
           <a class="fs-brand-link" href="/" title="Back to Lounge">L</a>
+          <button id="fs-lobby-btn" type="button" class="fs-hud-btn">← Lobby</button>
           <button id="fs-machines-btn" type="button" class="fs-hud-btn fs-machine-pill" data-panel-toggle="machines" aria-expanded="false" aria-controls="club-machines-dropdown">
             <span id="fs-machine-name">Cosmic Fortune</span>
             <span aria-hidden="true">▾</span>
@@ -133,9 +367,9 @@
 
       <div id="club-panel-backdrop" class="club-panel-backdrop" hidden></div>
 
-      <div id="club-machines-dropdown" class="club-dropdown-sheet" role="dialog" aria-label="Select slot machine and navigation" hidden>
+      <div id="club-machines-dropdown" class="club-dropdown-sheet" role="dialog" aria-label="Select slot machine" hidden>
         <div class="panel-popover-head">
-          <strong>Select Machine (9)</strong>
+          <strong>Select Machine (10)</strong>
           <button type="button" class="panel-close-btn" data-panel-close aria-label="Close machine selector">✕</button>
         </div>
         <div class="dropdown-section-label">5×4 Variance Cabinets</div>
@@ -153,54 +387,43 @@
           <button type="button" class="dd-machine-btn" data-dd-realm="pirate"><strong>Corsair Plunder</strong><span>Chest Scatter +3×</span></button>
           <button type="button" class="dd-machine-btn" data-dd-realm="western"><strong>Outlaw Gold Rush</strong><span>Sheriff 2× · 1/12</span></button>
         </div>
+        <div class="dropdown-section-label">Classic Original</div>
+        <div class="dropdown-machine-grid" id="dropdown-original-list">
+          <button type="button" class="dd-machine-btn" data-dd-realm="lucky"><strong>Lucky Slots</strong><span>10 Lines · 1/20 Wheel</span></button>
+        </div>
         <div class="dropdown-nav-links">
+          <button type="button" class="dd-lobby-return-btn" data-return-lobby>← Slots Lobby</button>
           <a href="/">Lounge</a>
-          <a href="/table-room">Table Room</a>
           <a href="/wallet" data-nav-wallet>Wallet</a>
           <a href="/login" data-nav-account>Account</a>
         </div>
       </div>
 
-      <section class="jackpot-marquee" aria-label="Mystery Jackpot Tiers">
-        <div class="jackpot-tier mini">
-          <span>MINI MYSTERY · 15×</span>
-          <strong id="jp-mini">$3.75 USD</strong>
-        </div>
-        <div class="jackpot-tier major">
-          <span>MAJOR MYSTERY · 40×</span>
-          <strong id="jp-major">$10.00 USD</strong>
-        </div>
-        <div class="jackpot-tier grand">
-          <span>GRAND JACKPOT · 100×</span>
-          <strong id="jp-grand">$25.00 USD</strong>
-        </div>
-      </section>
-
       <section class="variance-floor-strip" aria-label="Select 5 by 4 variance slot machine">
-        <button type="button" class="variance-machine-card roaring-card" data-realm-btn="roaring" aria-pressed="false">
-          <div class="variance-card-top">
-            <strong><span class="variance-card-icon" aria-hidden="true">7</span> Roaring Forties</strong>
-            <span class="variance-badge roaring-badge">CLASSIC 40</span>
+        <button type="button" class="club-machine-card roaring-card" data-realm-btn="roaring" aria-pressed="false">
+          <img src="/src/assets/images/slot_cabinet_roaring_1796834631091.jpg" alt="Roaring Forties slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Roaring Forties</strong>
+            <span>40 Lines · Stacked Wild</span>
           </div>
-          <p>40 Paylines · Stacked Wilds · 500× Scatter</p>
         </button>
-        <button type="button" class="variance-machine-card aztec-card" data-realm-btn="aztec" aria-pressed="false">
-          <div class="variance-card-top">
-            <strong><span class="variance-card-icon sun" aria-hidden="true">☀</span> Aztec Sun Temple</strong>
-            <span class="variance-badge aztec-badge">SOLAR ×10</span>
+        <button type="button" class="club-machine-card aztec-card" data-realm-btn="aztec" aria-pressed="false">
+          <img src="/src/assets/images/slot_cabinet_aztec_1796834631869.jpg" alt="Aztec Sun Temple slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Aztec Sun Temple</strong>
+            <span>25 Lines · Solar ×10</span>
           </div>
-          <p>25 Paylines · Solar Multipliers · Free Spins</p>
         </button>
-        <button type="button" class="variance-machine-card cyber-card" data-realm-btn="cybervault" aria-pressed="false">
-          <div class="variance-card-top">
-            <strong><span class="variance-card-icon bolt" aria-hidden="true">⚡</span> Cyber Neon Vault</strong>
-            <span class="variance-badge cyber-badge">HACK ×12</span>
+        <button type="button" class="club-machine-card cyber-card" data-realm-btn="cybervault" aria-pressed="false">
+          <img src="/src/assets/images/slot_cabinet_cybervault_1796834632084.jpg" alt="Cyber Neon Vault slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Cyber Neon Vault</strong>
+            <span>30 Lines · Hack ×12</span>
           </div>
-          <p>30 Paylines · Vault Hack Boost · Wild Reels</p>
         </button>
       </section>
 
-      <section class="club-floor-strip" aria-label="Select themed slot machine">
+      <section class="club-floor-strip" aria-label="Select 5 by 3 slot machine">
         <button type="button" class="club-machine-card active" data-realm-btn="cosmic" aria-pressed="true">
           <img src="/src/assets/images/slot_machine_cosmic_1796377263400.jpg" alt="Cosmic Fortune slot machine" referrerPolicy="no-referrer" />
           <div class="machine-card-meta">
@@ -243,6 +466,13 @@
             <span>Sheriff 2× · 1/12 Bounty</span>
           </div>
         </button>
+        <button type="button" class="club-machine-card" data-realm-btn="lucky" aria-pressed="false">
+          <img src="/src/assets/images/slot_cabinet_lucky_1796861336324.jpg" alt="Lucky Slots Original slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Lucky Slots</strong>
+            <span>Original · 1/20 Wheel</span>
+          </div>
+        </button>
       </section>
 
       <section class="club-arena">
@@ -252,6 +482,7 @@
               <h2 id="variance-marquee-title">ROARING FORTIES</h2>
               <div class="variance-marquee-actions">
                 <span id="variance-bonus-pill" class="variance-bonus-pill">BONUS: STACKED WILD</span>
+                <button type="button" class="club-util-btn club-fs-inline-btn" data-return-lobby>← Lobby</button>
                 <button id="variance-fullscreen-btn" type="button" class="club-util-btn club-fs-inline-btn" aria-pressed="false" title="Toggle full screen cabinet">⛶ Full Screen</button>
               </div>
             </div>
@@ -398,9 +629,9 @@
             <div class="drawer-jp-row"><span>Major · 40×</span><strong id="drawer-jp-major">$10.00 USD</strong></div>
             <div class="drawer-jp-row"><span>Grand · 100×</span><strong id="drawer-jp-grand">$25.00 USD</strong></div>
           </div>
-          <article class="club-side-card">
+          <article id="club-bonus-card" class="club-side-card">
             <div class="side-card-head">
-              <h3>3×3 Relic Pattern Board</h3>
+              <h3 id="club-bonus-title">3×3 Relic Pattern Board</h3>
               <span id="club-bonus-tag">+1× / Line</span>
             </div>
             <p id="club-bonus-desc" class="side-card-sub">

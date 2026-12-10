@@ -23,9 +23,7 @@
     <script src="/soundtracks.js" defer></script>
     <script src="/client/bonus-audio.js" defer></script>
     <script src="/client/fx-controller.js" defer></script>
-    <script src="/client/slots-3d.js" defer></script>
-    <script src="/client/slot-presentation.js" defer></script>
-    <script src="/client/app.js?v=thematic-wide-2" defer></script>
+    <script src="/client/app.js?v=thematic-wide-3" defer></script>
     <script src="/client/artifacts.js" defer></script>
   </head>
   <body class="game-room ll-theme" data-active-game="blackjack" data-room-view="gallery">
@@ -47,8 +45,7 @@
           <span id="app-loader-progress" class="app-loader-progress"></span>
         </div>
         <p class="app-loader-hint">
-          Phaser stays primary; WebGL 3D loads only when needed, with a 2D
-          fallback
+          Server-settled live felt tables, cards, wheels, and dice pits
         </p>
         <button
           id="app-loader-retry"
@@ -97,9 +94,6 @@
             <p class="table-gallery-subtitle">
               Select a live table to take your seat—switch between blackjack, punto banco, roulette, poker, and dice pits anytime.
             </p>
-          </div>
-          <div class="table-gallery-header-actions">
-            <a class="table-gallery-slots-link" href="/slots-club">Unified Slots Club →</a>
           </div>
         </header>
 
@@ -309,11 +303,9 @@
           <span class="board-menu-kicker">BOARD &amp; TABLE GAMES MENU</span>
           <div class="board-menu-links">
             <button id="board-gallery-link" class="board-menu-gallery-btn" type="button">← Table Gallery</button>
-            <a class="board-menu-slots-link" href="/slots-club">Unified Slots Club →</a>
           </div>
         </div>
         <div class="game-tabs" role="group" aria-label="Choose a board or table game">
-          <button id="slots-tab" class="game-tab" type="button" aria-pressed="false" hidden>Slots</button>
           <button id="blackjack-tab" class="game-tab active" type="button" aria-pressed="true">
             <span class="game-tab-title">♠ Blackjack</span>
             <small>21 · Split &amp; Double</small>
@@ -349,14 +341,6 @@
         </div>
       </section>
 
-      <div id="game-marquee" class="game-marquee" aria-hidden="true" hidden>
-        <img src="/client/assets/slots/cherry.svg" alt="" />
-        <div>
-          <span>LUCKY LOUNGE ORIGINAL</span><strong>Lucky Reels</strong>
-        </div>
-        <img src="/client/assets/slots/seven.svg" alt="" />
-      </div>
-
       <div
         id="game-container"
         class="game-container wide-mode"
@@ -364,24 +348,6 @@
         aria-label="Blackjack table"
         aria-describedby="game-accessible-status"
       ></div>
-      <div
-        id="slot-reel-stops"
-        class="slot-reel-stops"
-        role="group"
-        aria-label="Touch reels to stop early"
-        hidden
-      >
-        <div class="slot-reel-stops-row">
-          <button type="button" class="slot-stop-btn" data-stop-col="0" disabled>Stop 1</button>
-          <button type="button" class="slot-stop-btn" data-stop-col="1" disabled>Stop 2</button>
-          <button type="button" class="slot-stop-btn" data-stop-col="2" disabled>Stop 3</button>
-          <button type="button" class="slot-stop-btn" data-stop-col="3" disabled>Stop 4</button>
-          <button type="button" class="slot-stop-btn" data-stop-col="4" disabled>Stop 5</button>
-          <button type="button" id="slot-slam-all" class="slot-slam-btn" disabled>Stop All</button>
-        </div>
-        <p class="slot-reel-stops-hint">Tap any spinning reel column or payline edge on the machine to lock your luck</p>
-      </div>
-      <p id="slots-3d-status" class="slot-3d-status" role="status" hidden></p>
       <div
         id="bonus-display"
         class="bonus-display"
@@ -715,9 +681,9 @@
                 id="bet"
                 name="bet"
                 type="number"
-                value="1"
+                value="10"
                 min="1"
-                max="10"
+                max="100"
                 step="1"
                 required
               />
@@ -788,107 +754,7 @@
           </div>
         </div>
 
-        <div
-          id="slot-button-panel"
-          class="slot-button-panel"
-          role="group"
-          aria-label="Slot machine controls"
-          hidden
-        >
-          <button
-            id="slot-credit-button"
-            class="slot-deck-button"
-            type="button"
-            aria-label="Increase the slot line bet by one virtual credit; this does not add credits to your balance"
-          >
-            <span>CRÉDITO</span>
-            <small id="slot-credit-value">1 / LINE</small>
-          </button>
-          <button
-            id="slot-spin-button"
-            class="slot-spin-button"
-            type="submit"
-            disabled
-            aria-label="Spin the slots"
-          >
-            <span>GIRAR</span>
-            <small>SPIN</small>
-          </button>
-          <button
-            id="slot-max-button"
-            class="slot-deck-button"
-            type="button"
-            aria-label="Set the maximum slot line bet of 10 virtual credits"
-          >
-            <span>APUESTA MÁXIMA</span>
-            <small>MAX BET · 10</small>
-          </button>
-        </div>
-
         <p id="bet-summary" class="bet-summary" hidden aria-live="polite"></p>
-        <section
-          id="slot-options"
-          class="slot-options"
-          aria-labelledby="slot-options-title"
-          hidden
-        >
-          <div class="slot-options-heading">
-            <div>
-              <p>LUCKY LOUNGE SLOTS</p>
-              <h2 id="slot-options-title">Three reel styles</h2>
-            </div>
-            <span>5 REELS <span aria-hidden="true">/</span> 10 LINES</span>
-          </div>
-          <div class="slot-options-controls">
-            <label for="slot-style"
-              >Automatic presentation
-              <select
-                id="slot-style"
-                disabled
-                aria-describedby="slot-presentation-ranges"
-              >
-                <option value="slots">Modern reels · 1–3 per line</option>
-                <option value="mechanical-slots">
-                  Classic reels · 4–7 per line
-                </option>
-                <option value="slots-3d">3D WebGL reels · 8–10 per line</option>
-              </select>
-              <small id="slot-presentation-ranges"
-                >The line bet changes the presentation, not the rules or
-                payouts.</small
-              >
-            </label>
-            <label class="slot-wheel-control">
-              <input id="slot-wheel" type="checkbox" />
-              <span
-                ><strong>Fortune Wheel</strong
-                ><small>Optional bonus · 1 in 20 spins</small></span
-              >
-            </label>
-          </div>
-          <p class="slot-arcade-bridge">
-            Want themed physical cabinets? <a href="/slots-club">Open Unified Slots Club →</a>
-          </p>
-        </section>
-
-        <p id="slot-rules-note" class="slot-rules-note" hidden>
-          Each winning payline pays 1× the line bet for 3 matching symbols, 2×
-          for 4, or 3× for 5 from left to right. Each complete row or column in
-          the 3×3 bonus puzzle returns one line bet.
-        </p>
-        <p id="fortune-rules-note" class="slot-rules-note" hidden>
-          Fortune Wheel additionally triggers on 1 in 20 spins. Its six equally
-          likely awards are 1, 2, 3, 5, 8 or 10 times the line bet; the server
-          selects and settles the award.
-        </p>
-        <p id="mechanical-rules-note" class="slot-rules-note" hidden>
-          Classic Reels is an alternate presentation of Lucky Slots, with the
-          same rules and payouts, not a separate game.
-        </p>
-        <p id="slots-3d-rules-note" class="slot-rules-note" hidden>
-          3D Slots uses Babylon.js WebGL presentation. Its symbols and awards
-          are selected by the server, using the same rules and payouts.
-        </p>
       </form>
 
       <div class="room-enhancements-bar" aria-label="Live game utilities">
@@ -1148,28 +1014,19 @@
         ×
       </button>
       <p class="eyebrow">60 SECOND TOUR</p>
-      <h2 id="tutorial-title">One machine, three worlds</h2>
+      <h2 id="tutorial-title">Table Room at your pace</h2>
       <ol id="tutorial-steps">
         <li data-step="1">
-          <strong>Set your line bet</strong
-          ><span
-            >1–3 opens modern reels, 4–7 classic reels, and 8–10 cinematic
-            3D.</span
-          >
+          <strong>Choose a live table</strong>
+          <span>Pick Blackjack, Baccarat, European Roulette, Video Poker, Three Card Poker, Craps, Dice Roll, or Coin Toss.</span>
         </li>
         <li data-step="2">
-          <strong>Choose your bonus</strong
-          ><span
-            >Fortune Wheel is optional. Every symbol and award still comes from
-            the server.</span
-          >
+          <strong>Set your wager</strong>
+          <span>Select a chip preset or multi-number roulette pick. All cards, wheels, and dice outcomes settle on the server.</span>
         </li>
         <li data-step="3">
-          <strong>Make it yours</strong
-          ><span
-            >Open Experience Lab for themes, intensity, haptics, music and
-            accessibility.</span
-          >
+          <strong>Make it yours</strong>
+          <span>Open Stats &amp; Tools for themes, audio levels, Paytable &amp; Odds, and Collectible Relics.</span>
         </li>
       </ol>
       <button id="tutorial-start" type="button">Start playing</button>

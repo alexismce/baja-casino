@@ -49,11 +49,11 @@
           <a class="lounge-route-link" href="/login" data-nav-account>Account</a>
         </nav>
         <div class="header-actions">
-          <div class="balance-card premium-glow" aria-live="polite">
+          <div class="balance-card premium-glow" aria-live="polite" data-auth-only hidden>
             <span class="balance-label" data-i18n="demoCreditsLabel">BANKROLL</span>
-            <strong id="balance" class="font-display gold-foil-text" data-global-balance>Loading…</strong>
+            <strong id="balance" class="font-display gold-foil-text" data-global-balance>—</strong>
           </div>
-          <a class="header-button primary" href="/wallet">+ Wallet</a>
+          <a class="header-button primary" href="/wallet" data-auth-only hidden>+ Wallet</a>
         </div>
       </header>
 
@@ -108,7 +108,7 @@
         <section class="games-section" id="games" aria-labelledby="games-title">
           <div class="section-heading">
             <div><p class="eyebrow">EXPLORE THE LOUNGE</p><h2 class="font-display" id="games-title" data-i18n="gamesTitle">Find your next game</h2></div>
-            <span class="table-count">09 GAMES OPEN</span>
+            <span class="table-count">08 TABLES OPEN</span>
           </div>
 
           <div class="game-browser">
@@ -119,24 +119,13 @@
               <kbd aria-hidden="true">/</kbd>
             </label>
             <div class="game-filters" role="group" aria-label="Filter games by category">
-              <button class="game-filter active" type="button" data-game-filter="all" aria-pressed="true"><span aria-hidden="true">✦</span> All games</button>
-              <button class="game-filter" type="button" data-game-filter="slots" aria-pressed="false"><span aria-hidden="true">▤</span> Slots</button>
+              <button class="game-filter active" type="button" data-game-filter="all" aria-pressed="true"><span aria-hidden="true">✦</span> All tables</button>
               <button class="game-filter" type="button" data-game-filter="tables" aria-pressed="false"><span aria-hidden="true">♠</span> Tables</button>
               <button class="game-filter" type="button" data-game-filter="quick" aria-pressed="false"><span aria-hidden="true">◉</span> Quick play</button>
             </div>
           </div>
 
           <div class="game-grid" id="game-grid">
-            <article class="game-card slots-card premium-card" data-game-category="slots">
-              <div class="game-art slot-art" aria-hidden="true">
-                <img class="card-bg-art" src="/src/assets/images/art_slots_cabinet_1796376653017.jpg" alt="" referrerPolicy="no-referrer">
-                <img src="/client/assets/slots/cherry.svg" alt=""><img src="/client/assets/slots/watermelon.svg" alt=""><img src="/client/assets/slots/seven.svg" alt="">
-                <span class="art-kicker">LUCKY LOUNGE ORIGINAL</span>
-                <span class="art-title">Lucky<br>Slots</span>
-                <span class="art-caption">5 REELS · 10 LINES · CROSSWORD BONUS</span>
-              </div>
-              <div class="game-info"><div class="game-title-row"><h3 class="font-display">Lucky Slots</h3><span class="tag feature-tag">5 × 3 · 10 LINES</span></div><p>One machine with modern, classic and 3D reels, touch-to-stop columns, a pattern puzzle and Fortune Wheel bonus.</p><a class="play-button" href="/table-room?game=slots">Play slots <span>→</span></a></div>
-            </article>
             <article class="game-card blackjack-card premium-card" data-game-category="tables">
               <div class="game-art card-art" aria-hidden="true">
                 <img class="card-bg-art" src="/src/assets/images/art_blackjack_felt_1796376654523.jpg" alt="" referrerPolicy="no-referrer">
@@ -225,11 +214,11 @@
           </div>
           <div class="destinations-grid">
             <article class="destination-card">
-              <img src="/src/assets/images/art_slots_cabinet_1796376653017.jpg" alt="Multi-theme slot cabinet vault" referrerPolicy="no-referrer">
+              <img src="/src/assets/images/slots_lobby_banner_1796861337586.jpg" alt="Dedicated VIP Slots Club hall with glowing themed reel cabinets" referrerPolicy="no-referrer">
               <div class="destination-copy">
-                <p class="eyebrow">6 CABINETS · TAP-TO-STOP</p>
-                <h3 class="font-display">Unified Slots Club</h3>
-                <p>Switch between Cosmic Fortune, Pharaoh's Tomb, Imperial Dragon, Cyber Vault, Corsair Kraken, and Outlaw Gold Rush with tap-to-stop reels and Fever Respins.</p>
+                <p class="eyebrow">10 CABINETS · DEDICATED SLOTS LOBBY</p>
+                <h3 class="font-display">VIP Slots Club</h3>
+                <p>Enter a dedicated slots hall featuring 5×4 high-variance vaults (Roaring Forties, Aztec Sun Temple, Cyber Neon Vault), six 5×3 themed cabinets, and Lucky Slots Original.</p>
                 <a class="play-button" href="/slots-club">Open Slots Club <span>→</span></a>
               </div>
             </article>
@@ -247,10 +236,46 @@
 
         <section class="slot-showcase-section" aria-labelledby="slot-showcase-title">
           <div class="section-heading">
-            <div><p class="eyebrow">THEMED SLOT FLOOR</p><h2 class="font-display" id="slot-showcase-title">Six Physical Slot Cabinets</h2></div>
-            <span class="table-count">COSMIC · PHARAOH · DRAGON · CYBER · CORSAIR · WESTERN</span>
+            <div><p class="eyebrow">DEDICATED SLOTS FLOOR</p><h2 class="font-display" id="slot-showcase-title">Ten Bespoke Slot Cabinets</h2></div>
+            <span class="table-count">5×4 VARIANCE · 5×3 SIGNATURE · LUCKY ORIGINAL</span>
           </div>
           <div class="slot-showcase-grid">
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_cabinet_lucky_1796861336324.jpg" alt="Lucky Slots Classic Original cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">CLASSIC ORIGINAL · 5×3</p>
+                <h3 class="font-display">Lucky Slots</h3>
+                <p>5×3 reels · 10 paylines · Crossword 3×3 bonus &amp; Fortune Wheel.</p>
+                <a class="play-button" href="/slots-club?machine=lucky">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_cabinet_roaring_1796834631091.jpg" alt="Roaring Forties 5×4 slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">5×4 VARIANCE · 40 LINES</p>
+                <h3 class="font-display">Roaring Forties</h3>
+                <p>5×4 reels · 40 paylines · Stacked Wilds on reels 2–4 &amp; 500× Scatters.</p>
+                <a class="play-button" href="/slots-club?machine=roaring">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_cabinet_aztec_1796834631869.jpg" alt="Aztec Sun Temple 5×4 slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">5×4 VARIANCE · SOLAR ×10</p>
+                <h3 class="font-display">Aztec Sun Temple</h3>
+                <p>5×4 reels · 25 paylines · Expanding Solar Wild &amp; up to 10× bonus.</p>
+                <a class="play-button" href="/slots-club?machine=aztec">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_cabinet_cybervault_1796834632084.jpg" alt="Cyber Neon Vault 5×4 slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">5×4 VARIANCE · HACK ×12</p>
+                <h3 class="font-display">Cyber Neon Vault</h3>
+                <p>5×4 reels · 30 paylines · Vault Hack multipliers up to 12×.</p>
+                <a class="play-button" href="/slots-club?machine=cybervault">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
             <article class="slot-showcase-card">
               <img src="/src/assets/images/slot_machine_cosmic_1796377263400.jpg" alt="Cosmic Fortune slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
@@ -335,7 +360,7 @@
           <p class="eyebrow">HOW IT WORKS</p>
           <h2 class="font-display" id="how-title" data-i18n="howTitle">Simple, transparent, just for fun</h2>
           <div class="how-grid">
-            <article><span>01</span><h3 class="font-display">Pick a table</h3><p>Try Slots, Blackjack, Baccarat, Video Poker, Three Card Poker, Roulette, Craps, Dice Roll, or Coin Toss.</p></article>
+            <article><span>01</span><h3 class="font-display">Pick a table</h3><p>Enjoy Blackjack, Baccarat, Video Poker, Three Card Poker, Roulette, Craps, Dice Roll, or Coin Toss—or step into the dedicated Slots Club.</p></article>
             <article><span>02</span><h3 class="font-display">Play with demo credits</h3><p>Outcomes and balances are handled by the local game server.</p></article>
             <article><span>03</span><h3 class="font-display">Save progress if you like</h3><p>Create an account to keep your demo balance between visits.</p></article>
           </div>
@@ -371,6 +396,14 @@
           <label class="auth-field"><span>Email</span><input name="email" type="email" maxlength="254" autocomplete="email" required></label>
           <label id="display-name-field" class="auth-field" hidden><span>Display name (new accounts only)</span><input name="displayName" minlength="3" maxlength="20" autocomplete="nickname" disabled></label>
           <label class="auth-field"><span>Password</span><span class="password-input-row"><input name="password" type="password" maxlength="128" autocomplete="current-password" required><button id="toggle-auth-password" class="password-toggle-btn" type="button" aria-label="Show password" aria-pressed="false">Show</button></span><small id="auth-password-hint" class="privacy-note" hidden>New accounts require at least 12 characters.</small></label>
+          <label id="auth-country-field" class="auth-field" hidden><span>Country</span>
+            <select name="country" disabled>
+              <option value="US">United States (USD)</option>
+              <option value="MX">Mexico (MXN — Pesos)</option>
+              <option value="CA">Canada (USD)</option>
+              <option value="OTHER">Other Region (USD)</option>
+            </select>
+          </label>
           <label id="leaderboard-opt-in-field" class="checkbox-field" hidden><input name="leaderboardOptIn" type="checkbox" disabled><span>Show my display name on the public leaderboard</span></label>
           <p id="auth-note" class="privacy-note">Email is unverified in this local demo. Password recovery is not available; use a unique password.</p>
           <aside class="demo-credentials" aria-label="Demo player credentials">
@@ -389,6 +422,22 @@
         <div class="profile-stats"><span>Best balance<strong id="profile-best">0</strong></span><span>Games played<strong id="profile-games">0</strong></span><span>Wins<strong id="profile-wins">0</strong></span></div>
         <form id="profile-form">
           <label class="auth-field"><span>Display name</span><input name="displayName" minlength="3" maxlength="20" required></label>
+          <label class="auth-field"><span>Country</span>
+            <select id="profile-country" name="country">
+              <option value="US">United States (USD)</option>
+              <option value="MX">Mexico (MXN — Pesos)</option>
+              <option value="CA">Canada (USD)</option>
+              <option value="OTHER">Other Region (USD)</option>
+            </select>
+          </label>
+          <label class="auth-field"><span>Display currency</span>
+            <select id="profile-currency" name="preferredCurrency">
+              <option value="">Auto (from country)</option>
+              <option value="USD">USD — Dollars</option>
+              <option value="MXN">MXN — Mexican Pesos</option>
+              <option value="credits">Credits only</option>
+            </select>
+          </label>
           <label class="checkbox-field"><input name="leaderboardOptIn" type="checkbox"><span>Opt in to the public balance leaderboard</span></label>
           <button class="panel-button" type="submit">Save profile</button>
         </form>

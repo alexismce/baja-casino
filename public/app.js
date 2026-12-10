@@ -11,6 +11,7 @@ const authMessage = document.querySelector("#auth-message");
 const profileMessage = document.querySelector("#profile-message");
 const authNote = document.querySelector("#auth-note");
 const displayNameField = document.querySelector("#display-name-field");
+const authCountryField = document.querySelector("#auth-country-field");
 const leaderboardOptInField = document.querySelector("#leaderboard-opt-in-field");
 const loginTab = document.querySelector("#login-tab");
 const registerTab = document.querySelector("#register-tab");
@@ -304,6 +305,12 @@ document.addEventListener("click", (event) => {
 });
 
 function updateBalance(balance, { broadcast = false } = {}) {
+  const signedIn = Boolean(currentAccount) || Boolean(window.LuckyLoungeShell?.isAuthenticated?.());
+  if (!signedIn) {
+    displayedBalance = undefined;
+    balanceElement.textContent = "—";
+    return;
+  }
   const numeric = Number(balance);
   if (!Number.isFinite(numeric)) return;
   window.LuckyLoungeShell?.setBalance(numeric, { broadcast });
@@ -321,7 +328,12 @@ function updateBalance(balance, { broadcast = false } = {}) {
   }
 }
 
-window.LuckyLoungeShell?.onChange(({ balance }) => {
+window.LuckyLoungeShell?.onChange(({ authenticated, balance }) => {
+  if (!authenticated) {
+    displayedBalance = undefined;
+    balanceElement.textContent = "—";
+    return;
+  }
   if (typeof balance === "number") {
     updateBalance(balance);
   } else if (typeof displayedBalance === "number") {
@@ -349,9 +361,11 @@ function setAuthMode(mode) {
   loginTab.setAttribute("aria-selected", String(!registering));
   registerTab.setAttribute("aria-selected", String(registering));
   displayNameField.hidden = !registering;
+  if (authCountryField) authCountryField.hidden = !registering;
   leaderboardOptInField.hidden = !registering;
   authForm.elements.displayName.disabled = !registering;
   authForm.elements.displayName.required = registering;
+  if (authForm.elements.country) authForm.elements.country.disabled = !registering;
   authForm.elements.leaderboardOptIn.disabled = !registering;
   if (registering) {
     authForm.elements.password.setAttribute("minlength", "12");
@@ -386,34 +400,53 @@ function renderAchievements(achievements = []) {
 }
 
 function renderAccount(account, balance, dailyRewardAvailable) {
-  currentAccount = account;
+  currentAccount = account ?? null;
+  const signedIn = Boolean(currentAccount);
   document.body.classList.remove("auth-loading");
   window.LuckyLoungeShell?.setAuthState({
-    authenticated: Boolean(account),
-    displayName: account?.displayName ?? null,
-    balance,
+    authenticated: signedIn,
+    scopeKey: currentAccount?.scopeKey ?? "guest",
+    displayName: currentAccount?.displayName ?? null,
+    country: currentAccount?.country ?? null,
+    preferredCurrency: currentAccount?.preferredCurrency ?? null,
+    currency: currentAccount?.currency ?? null,
+    balance: signedIn && typeof balance === "number" ? balance : null,
   });
-  const signedIn = Boolean(account);
   document.querySelector("#hero-signup").textContent = signedIn ? "Manage your profile →" : "Save your progress →";
   document.querySelector("#community-signup").textContent = signedIn ? "Open your profile →" : "Create a free account →";
   document.querySelector(".demo-credentials").hidden = signedIn;
   accountAuth.hidden = signedIn;
   accountProfile.hidden = !signedIn;
+  const profileForm = document.querySelector("#profile-form");
   if (!signedIn) {
+    displayedBalance = undefined;
+    balanceElement.textContent = "—";
+    document.querySelector("#account-welcome").textContent = "";
+    document.querySelector("#profile-best").textContent = "0";
+    document.querySelector("#profile-games").textContent = "0";
+    document.querySelector("#profile-wins").textContent = "0";
+    profileForm?.reset();
+    profileMessage.textContent = "";
+    renderAchievements([]);
     dailyRewardButton.disabled = true;
     dailyRewardButton.textContent = "Sign in to claim";
     rewardStatus.textContent = "Create a free account to collect a daily demo-credit grant.";
     return;
   }
 
-  document.querySelector("#account-welcome").textContent = `Welcome, ${account.displayName}`;
-  document.querySelector("#profile-best").textContent = account.bestBalance.toLocaleString();
-  document.querySelector("#profile-games").textContent = account.gamesPlayed.toLocaleString();
-  document.querySelector("#profile-wins").textContent = account.wins.toLocaleString();
-  const profileForm = document.querySelector("#profile-form");
-  profileForm.elements.displayName.value = account.displayName;
-  profileForm.elements.leaderboardOptIn.checked = account.leaderboardOptIn;
-  renderAchievements(account.achievements);
+  document.querySelector("#account-welcome").textContent = `Welcome, ${currentAccount.displayName}`;
+  document.querySelector("#profile-best").textContent = currentAccount.bestBalance.toLocaleString();
+  document.querySelector("#profile-games").textContent = currentAccount.gamesPlayed.toLocaleString();
+  document.querySelector("#profile-wins").textContent = currentAccount.wins.toLocaleString();
+  profileForm.elements.displayName.value = currentAccount.displayName;
+  if (profileForm.elements.country) {
+    profileForm.elements.country.value = currentAccount.country || "US";
+  }
+  if (profileForm.elements.preferredCurrency) {
+    profileForm.elements.preferredCurrency.value = currentAccount.preferredCurrency || "";
+  }
+  profileForm.elements.leaderboardOptIn.checked = Boolean(currentAccount.leaderboardOptIn);
+  renderAchievements(currentAccount.achievements);
   dailyRewardButton.disabled = !dailyRewardAvailable;
   dailyRewardButton.textContent = dailyRewardAvailable ? "Claim 100 demo credits" : "Today's grant claimed";
   rewardStatus.textContent = dailyRewardAvailable
@@ -504,7 +537,7 @@ socket.on("connect_error", (error) => {
     fetch("/api/state", { credentials: "same-origin", cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((state) => {
-        if (state && typeof state.balance === "number") updateBalance(state.balance);
+        if (state?.authenticated && typeof state.balance === "number") updateBalance(state.balance);
         if (!socket.connected) socket.connect();
       })
       .catch(() => {})
@@ -527,7 +560,12 @@ socket.on("lobby_config_updated", (nextConfig) => {
 request("/api/state")
   .then(async (state) => {
     updateAppLoader("Session ready. Loading your account and game catalog…", 58);
-    updateBalance(state.balance);
+    if (state?.authenticated && typeof state.balance === "number") {
+      updateBalance(state.balance);
+    } else {
+      displayedBalance = undefined;
+      balanceElement.textContent = "—";
+    }
     socket.connect();
     await Promise.all([loadAccount(), loadLeaderboard()]);
     updateAppLoader("Live catalog synchronized…", 90);
@@ -566,6 +604,7 @@ authForm.addEventListener("submit", async (event) => {
   };
   if (authMode === "register") {
     payload.displayName = formData.get("displayName");
+    payload.country = formData.get("country") || "US";
     payload.leaderboardOptIn = formData.has("leaderboardOptIn");
   }
   try {
@@ -573,11 +612,20 @@ authForm.addEventListener("submit", async (event) => {
       method: "POST",
       body: JSON.stringify(payload),
     });
-    updateBalance(data.balance, { broadcast: true });
+    currentAccount = data.account ?? null;
     window.LuckyLoungeShell?.setAuthState(
-      { authenticated: true, displayName: data.account?.displayName ?? null, balance: data.balance },
+      {
+        authenticated: Boolean(data.account),
+        scopeKey: data.account?.scopeKey ?? "guest",
+        displayName: data.account?.displayName ?? null,
+        country: data.account?.country ?? null,
+        preferredCurrency: data.account?.preferredCurrency ?? null,
+        currency: data.currency ?? data.account?.currency ?? null,
+        balance: data.balance,
+      },
       { broadcast: true },
     );
+    updateBalance(data.balance, { broadcast: true });
     await loadAccount();
     await loadLeaderboard();
     socket.disconnect();
@@ -598,13 +646,30 @@ document.querySelector("#profile-form").addEventListener("submit", async (event)
   submitButton.disabled = true;
   profileMessage.textContent = "";
   try {
-    await request("/api/account/profile", {
+    const res = await request("/api/account/profile", {
       method: "POST",
       body: JSON.stringify({
         displayName: form.elements.displayName.value,
         leaderboardOptIn: form.elements.leaderboardOptIn.checked,
+        country: form.elements.country?.value || "US",
+        preferredCurrency: form.elements.preferredCurrency?.value || "",
       }),
     });
+    if (res.account) {
+      currentAccount = res.account;
+      window.LuckyLoungeShell?.setAuthState(
+        {
+          authenticated: true,
+          scopeKey: res.account.scopeKey ?? "guest",
+          displayName: res.account.displayName ?? null,
+          country: res.account.country ?? null,
+          preferredCurrency: res.account.preferredCurrency ?? null,
+          currency: res.currency ?? res.account.currency ?? null,
+          balance: typeof res.balance === "number" ? res.balance : undefined,
+        },
+        { broadcast: true },
+      );
+    }
     await Promise.all([loadAccount(), loadLeaderboard()]);
     profileMessage.textContent = "Profile saved.";
   } catch (error) {
@@ -655,11 +720,12 @@ document.querySelector("#share-achievements").addEventListener("click", async (e
 
 document.querySelector("#sign-out").addEventListener("click", async () => {
   try {
-    const result = await request("/api/auth/logout", { method: "POST", body: "{}" });
-    updateBalance(result.balance, { broadcast: true });
+    await request("/api/auth/logout", { method: "POST", body: "{}" });
     currentAccount = null;
+    displayedBalance = undefined;
+    balanceElement.textContent = "—";
     window.LuckyLoungeShell?.setAuthState(
-      { authenticated: false, displayName: null, balance: result.balance },
+      { authenticated: false, scopeKey: "guest", displayName: null, balance: null },
       { broadcast: true },
     );
     await loadAccount();
@@ -750,7 +816,7 @@ function inferGameKeyFromElement(el) {
   const card = el.closest("[data-game], .game-card");
   if (card?.dataset?.game) return card.dataset.game.toLowerCase();
   const className = card?.className || "";
-  for (const key of ["slots", "fortune-slots", "blackjack", "baccarat", "poker", "threecard", "roulette", "craps", "coin", "dice"]) {
+  for (const key of ["blackjack", "baccarat", "poker", "threecard", "roulette", "craps", "coin", "dice"]) {
     if (className.includes(`${key}-card`)) return key;
   }
   return "";

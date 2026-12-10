@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
   commandScope,
@@ -160,6 +160,42 @@ const staticFiles = new Map([
     "/src/assets/images/slot_machine_western_1796377265438.jpg",
     ["../src/assets/images/slot_machine_western_1796377265438.jpg", "image/jpeg"],
   ],
+  [
+    "/src/assets/images/slot_cabinet_roaring_1796834631091.jpg",
+    ["../src/assets/images/slot_cabinet_roaring_1796834631091.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_cabinet_aztec_1796834631869.jpg",
+    ["../src/assets/images/slot_cabinet_aztec_1796834631869.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_cabinet_cybervault_1796834632084.jpg",
+    ["../src/assets/images/slot_cabinet_cybervault_1796834632084.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_cabinet_lucky_1796861336324.jpg",
+    ["../src/assets/images/slot_cabinet_lucky_1796861336324.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slots_lobby_banner_1796861337586.jpg",
+    ["../src/assets/images/slots_lobby_banner_1796861337586.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_backdrop_roaring_1796861337531.jpg",
+    ["../src/assets/images/slot_backdrop_roaring_1796861337531.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_backdrop_aztec_1796861336716.jpg",
+    ["../src/assets/images/slot_backdrop_aztec_1796861336716.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_backdrop_pirate_1796861337113.jpg",
+    ["../src/assets/images/slot_backdrop_pirate_1796861337113.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_backdrop_pharaoh_1796861338744.jpg",
+    ["../src/assets/images/slot_backdrop_pharaoh_1796861338744.jpg", "image/jpeg"],
+  ],
   ["/welcome", ["../public/welcome.html", "text/html; charset=utf-8"]],
   ["/welcome/", ["../public/welcome.html", "text/html; charset=utf-8"]],
   ["/join", ["../public/welcome.html", "text/html; charset=utf-8"]],
@@ -169,6 +205,10 @@ const staticFiles = new Map([
 
   ["/arcade", ["../public/slots-club.html", "text/html; charset=utf-8"]],
   ["/arcade/", ["../public/slots-club.html", "text/html; charset=utf-8"]],
+  ["/slots", ["../public/slots-club.html", "text/html; charset=utf-8"]],
+  ["/slots/", ["../public/slots-club.html", "text/html; charset=utf-8"]],
+  ["/slots-lobby", ["../public/slots-club.html", "text/html; charset=utf-8"]],
+  ["/slots-lobby/", ["../public/slots-club.html", "text/html; charset=utf-8"]],
   ["/slots-sfx.js", ["../public/slots-sfx.js", "text/javascript; charset=utf-8"]],
   ["/slots-club", ["../public/slots-club.html", "text/html; charset=utf-8"]],
   ["/slots-club/", ["../public/slots-club.html", "text/html; charset=utf-8"]],
@@ -203,10 +243,6 @@ const staticFiles = new Map([
   ["/tables", ["../client/index.html", "text/html; charset=utf-8"]],
   ["/client/artifacts.js", ["../client/artifacts.js", "text/javascript; charset=utf-8"]],
   ["/client/styles.css", ["../client/styles.css", "text/css; charset=utf-8"]],
-  [
-    "/client/slots-layout.css",
-    ["../client/slots-layout.css", "text/css; charset=utf-8"],
-  ],
   ["/client/app.js", ["../client/app.js", "text/javascript; charset=utf-8"]],
   [
     "/client/bonus-audio.js",
@@ -215,18 +251,6 @@ const staticFiles = new Map([
   [
     "/client/fx-controller.js",
     ["../client/fx-controller.js", "text/javascript; charset=utf-8"],
-  ],
-  [
-    "/client/slots-3d.js",
-    ["../client/slots-3d.js", "text/javascript; charset=utf-8"],
-  ],
-  [
-    "/client/slot-presentation.js",
-    ["../client/slot-presentation.js", "text/javascript; charset=utf-8"],
-  ],
-  [
-    "/client/babylon.js",
-    ["../node_modules/babylonjs/babylon.js", "text/javascript; charset=utf-8"],
   ],
   [
     "/client/phaser.min.js",
@@ -898,11 +922,17 @@ function resolveAccountCurrency(account) {
   return countryToCurrency(account.country);
 }
 
+function accountScopeKey(userId) {
+  if (!userId) return "guest";
+  return createHash("sha256").update(`scope:${userId}`).digest("hex").slice(0, 16);
+}
+
 function publicAccount(session) {
   if (!session?.account) return null;
   const country = session.account.country || "US";
   const preferredCurrency = session.account.preferredCurrency ?? null;
   return {
+    scopeKey: accountScopeKey(session.userId),
     displayName: session.account.displayName,
     email: session.account.email,
     country,
@@ -1412,6 +1442,17 @@ async function serveStatic(pathname, response) {
   return true;
 }
 
+function disconnectSessionSockets(sessionId) {
+  const targetIo = globalThis.__luckyLoungeIo;
+  const sockets = targetIo?.sockets?.sockets;
+  if (!sockets || !sessionId) return;
+  for (const sock of sockets.values()) {
+    if (sock.data?.sessionId === sessionId) {
+      sock.disconnect(true);
+    }
+  }
+}
+
 export function createApp(store = sessionStore) {
   function broadcastLobbyEvent(type, text, severity = "info") {
     const targetIo = globalThis.__luckyLoungeIo;
@@ -1693,6 +1734,7 @@ export function createApp(store = sessionStore) {
             authenticated: Boolean(session.account),
           };
           if (session.account) {
+            statePayload.scopeKey = accountScopeKey(session.userId);
             if (session.account.displayName) {
               statePayload.displayName = session.account.displayName;
             }
@@ -1718,6 +1760,7 @@ export function createApp(store = sessionStore) {
             currencies: CURRENCY_CONFIG,
             ...(session.account
               ? {
+                  scopeKey: accountScopeKey(session.userId),
                   country: session.account.country || "US",
                   currency: resolveAccountCurrency(session.account),
                 }
@@ -1729,18 +1772,17 @@ export function createApp(store = sessionStore) {
 
         if (request.method === "GET" && url.pathname === "/api/account") {
           const session = store.get(cookieValue(request, SESSION_COOKIE));
-          if (!session) {
+          if (!session || !session.account) {
             sendJson(response, 200, { authenticated: false });
             return;
           }
           sendJson(response, 200, {
-            authenticated: Boolean(session.account),
+            authenticated: true,
             account: publicAccount(session),
             balance: session.balance,
             dailyRewardAvailable:
-              Boolean(session.account) &&
               session.account.lastDailyRewardDay !==
-                new Date().toISOString().slice(0, 10),
+              new Date().toISOString().slice(0, 10),
           });
           return;
         }
@@ -2079,6 +2121,7 @@ export function createApp(store = sessionStore) {
             sendJson(response, 409, { error: message });
             return;
           }
+          disconnectSessionSockets(anonymousSession.id);
           setSessionCookie(request, response, sessionId);
           sendJson(response, 201, {
             authenticated: true,
@@ -2137,6 +2180,7 @@ export function createApp(store = sessionStore) {
             country: loginCountry,
             createdAt: Date.now(),
           });
+          disconnectSessionSockets(currentSession.id);
           setSessionCookie(request, response, sessionId);
           sendJson(response, 200, {
             authenticated: true,
@@ -2166,6 +2210,7 @@ export function createApp(store = sessionStore) {
             balance: STARTING_BALANCE,
             createdAt: Date.now(),
           });
+          disconnectSessionSockets(currentSession.id);
           setSessionCookie(request, response, sessionId);
           sendJson(response, 200, {
             authenticated: false,
@@ -2214,6 +2259,7 @@ export function createApp(store = sessionStore) {
             });
             sendJson(response, 200, {
               account: publicAccount(updated),
+              balance: updated.balance,
               currency: resolveAccountCurrency(updated.account),
             });
           } catch (error) {
@@ -2309,6 +2355,64 @@ export function createApp(store = sessionStore) {
       if (request.method !== "GET") {
         sendJson(response, 405, { error: "Method not allowed." });
         return;
+      }
+
+      if (
+        url.pathname === "/table-room" ||
+        url.pathname === "/table-room/" ||
+        url.pathname === "/tables" ||
+        url.pathname === "/tables/" ||
+        url.pathname === "/client" ||
+        url.pathname === "/client/"
+      ) {
+        const requestedGame = url.searchParams.get("game");
+        const machineMap = {
+          slots: "lucky",
+          "fortune-slots": "lucky",
+          "mechanical-slots": "lucky",
+          "slots-3d": "lucky",
+          lucky: "lucky",
+          "lucky-slots": "lucky",
+          roaring: "roaring",
+          "roaring-forties": "roaring",
+          aztec: "aztec",
+          "aztec-temple": "aztec",
+          cybervault: "cybervault",
+          "cyber-vault": "cybervault",
+          cosmic: "cosmic",
+          "cosmic-slots": "cosmic",
+          pharaoh: "pharaoh",
+          "pharaoh-slots": "pharaoh",
+          dragon: "dragon",
+          "dragon-slots": "dragon",
+          cyber: "cyber",
+          "cyber-slots": "cyber",
+          pirate: "pirate",
+          "pirate-slots": "pirate",
+          western: "western",
+          "western-slots": "western",
+        };
+        const isMappedSlotQuery =
+          typeof requestedGame === "string" &&
+          (Object.prototype.hasOwnProperty.call(machineMap, requestedGame) ||
+            THEMED_SLOT_IDS.includes(requestedGame) ||
+            requestedGame.endsWith("-slots"));
+        if (isMappedSlotQuery) {
+          const target = new URL("/slots-club", "http://localhost");
+          target.searchParams.set("machine", machineMap[requestedGame] || "lucky");
+          if (requestedGame === "fortune-slots" || url.searchParams.get("wheel") === "1") {
+            target.searchParams.set("wheel", "1");
+          }
+          if (url.searchParams.get("fullscreen") === "1" || url.searchParams.get("fs") === "1") {
+            target.searchParams.set("fullscreen", "1");
+          }
+          response.writeHead(302, {
+            Location: `${target.pathname}${target.search}`,
+            "Cache-Control": "no-store",
+          });
+          response.end();
+          return;
+        }
       }
 
       if (await serveStatic(url.pathname, response)) return;

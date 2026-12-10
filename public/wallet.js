@@ -651,30 +651,55 @@ function setMethodFormType(type) {
   showFeedback(methodFeedback, "");
 }
 
+function resetWalletState() {
+  walletState = {
+    balance: 0,
+    account: null,
+    methods: [],
+    transactions: [],
+    totals: { totalDeposited: 0, totalBonusEarned: 0, totalWithdrawn: 0, depositCount: 0, withdrawalCount: 0 },
+    dailyRewardAvailable: false,
+  };
+  selectedMethodChoice = { mode: "fallback", type: "card", id: null, label: "Instant Card" };
+  navBalance.textContent = "—";
+  if (walletOwnerMeta) walletOwnerMeta.textContent = "";
+  if (kpiBalance) kpiBalance.textContent = "0";
+  if (kpiBalanceMoney) kpiBalanceMoney.textContent = "—";
+  if (kpiDeposited) kpiDeposited.textContent = "0";
+  if (kpiDepositedCount) kpiDepositedCount.textContent = "0 deposits";
+  if (kpiBonus) kpiBonus.textContent = "+0";
+  if (kpiWithdrawn) kpiWithdrawn.textContent = "0";
+  if (kpiWithdrawnCount) kpiWithdrawnCount.textContent = "0 withdrawals";
+  savedMethodsList?.replaceChildren();
+  transferMethodOptions?.replaceChildren();
+  ledgerBody?.replaceChildren();
+  if (transferReceipt) transferReceipt.hidden = true;
+  showFeedback(transferFeedback, "");
+  showFeedback(methodFeedback, "");
+}
+
 async function loadWallet({ broadcast = false } = {}) {
   if (isLoadingWallet) return;
   isLoadingWallet = true;
   try {
     const state = await apiRequest("/api/state");
-    const bal = Number(state.balance ?? 0);
-    window.LuckyLoungeShell?.setBalance(bal, { broadcast });
-    navBalance.textContent = window.LuckyLoungeShell
-      ? window.LuckyLoungeShell.formatReadout(bal)
-      : `${bal.toLocaleString()} credits · ${formatMoney(bal)}`;
     if (!state.authenticated) {
+      resetWalletState();
       window.LuckyLoungeShell?.setAuthState(
-        { authenticated: false, displayName: null, balance: bal },
+        { authenticated: false, scopeKey: "guest", displayName: null, balance: null },
         { broadcast },
       );
       guestView.hidden = false;
       workspace.hidden = true;
       return;
     }
+    const bal = Number(state.balance ?? 0);
     const data = await apiRequest("/api/wallet");
     walletState = data;
     window.LuckyLoungeShell?.setAuthState(
       {
         authenticated: true,
+        scopeKey: data.account?.scopeKey ?? state.scopeKey ?? "guest",
         displayName: data.account?.displayName ?? state.displayName ?? null,
         country: data.account?.country ?? state.country ?? null,
         preferredCurrency: data.account?.preferredCurrency ?? state.preferredCurrency ?? null,
@@ -683,6 +708,9 @@ async function loadWallet({ broadcast = false } = {}) {
       },
       { broadcast },
     );
+    navBalance.textContent = window.LuckyLoungeShell
+      ? window.LuckyLoungeShell.formatReadout(Number(data.balance ?? bal))
+      : `${Number(data.balance ?? bal).toLocaleString()} credits · ${formatMoney(Number(data.balance ?? bal))}`;
     const resolvedWalletCurrency = data.account?.currency ?? state.currency ?? "USD";
     setActiveCurrency(resolvedWalletCurrency, { fromShell: true });
     guestView.hidden = true;
@@ -696,7 +724,11 @@ async function loadWallet({ broadcast = false } = {}) {
     renderLedger();
   } catch (error) {
     if (error.status === 401) {
-      window.LuckyLoungeShell?.setAuthState({ authenticated: false, displayName: null }, { broadcast });
+      resetWalletState();
+      window.LuckyLoungeShell?.setAuthState(
+        { authenticated: false, scopeKey: "guest", displayName: null, balance: null },
+        { broadcast },
+      );
       guestView.hidden = false;
       workspace.hidden = true;
       return;
@@ -763,6 +795,7 @@ guestAuthForm.addEventListener("submit", async (event) => {
     window.LuckyLoungeShell?.setAuthState(
       {
         authenticated: Boolean(authResult.account),
+        scopeKey: authResult.account?.scopeKey ?? "guest",
         displayName: authResult.account?.displayName ?? null,
         country: authResult.account?.country ?? null,
         preferredCurrency: authResult.account?.preferredCurrency ?? null,
@@ -787,6 +820,7 @@ walletSignOutBtn?.addEventListener("click", async () => {
     } else {
       await apiRequest("/api/auth/logout", { method: "POST", body: "{}" });
     }
+    resetWalletState();
     await loadWallet({ broadcast: true });
   } catch (error) {
     showFeedback(transferFeedback, error.message, "error");
@@ -796,8 +830,14 @@ walletSignOutBtn?.addEventListener("click", async () => {
 });
 
 // Currency & daily grant handlers
-window.LuckyLoungeShell?.onChange(({ currency, authChanged }) => {
+window.LuckyLoungeShell?.onChange(({ authenticated, currency, authChanged }) => {
   setActiveCurrency(currency, { fromShell: true });
+  if (!authenticated) {
+    resetWalletState();
+    guestView.hidden = false;
+    workspace.hidden = true;
+    return;
+  }
   if (authChanged && !isLoadingWallet) {
     void loadWallet();
   }

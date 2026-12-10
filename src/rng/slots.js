@@ -720,6 +720,7 @@ export function spinThemedSlotMachine(
 
   const strip = createReelStrip(machine.weights);
   const grid = createGrid(strip, ROW_COUNT, SLOT_COUNT, nextRandomInt);
+  let activeGrid = grid;
   const bonusGrid = createGrid(strip, BONUS_SIZE, BONUS_SIZE, nextRandomInt);
   let paylines = evaluatePaylines(grid, lineBet, machine.crownBoost, THEMED_PAYTABLE);
   const patternBonus = evaluatePatternBonus(bonusGrid, lineBet, machine.bonusMultiplier);
@@ -752,6 +753,7 @@ export function spinThemedSlotMachine(
       )),
     };
     paylines = respinEval;
+    activeGrid = respinGrid;
   }
 
   let scatterCount = 0;
@@ -759,7 +761,7 @@ export function spinThemedSlotMachine(
   if (machine.scatterSymbol) {
     for (let r = 0; r < ROW_COUNT; r += 1) {
       for (let c = 0; c < SLOT_COUNT; c += 1) {
-        if (grid[r][c] === machine.scatterSymbol) scatterCount += 1;
+        if (activeGrid[r][c] === machine.scatterSymbol) scatterCount += 1;
       }
     }
     if (scatterCount >= 3) {

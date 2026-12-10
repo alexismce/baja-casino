@@ -15,6 +15,7 @@
   let authState = {
     known: false,
     authenticated: false,
+    scopeKey: "guest",
     displayName: null,
     country: null,
     preferredCurrency: null,
@@ -105,14 +106,16 @@
   }
 
   function syncNavBalances() {
-    if (lastBalance === null) return;
+    const showCredits = authState.known && authState.authenticated && lastBalance !== null;
     const els = document.querySelectorAll("[data-global-balance]");
     for (const el of els) {
-      el.textContent = formatReadout(lastBalance, activeCurrency);
+      el.textContent = showCredits ? formatReadout(lastBalance, activeCurrency) : "—";
     }
     const creditSubEls = document.querySelectorAll("[data-global-credits]");
     for (const el of creditSubEls) {
-      el.textContent = `${Math.round(lastBalance).toLocaleString("en-US")} credits`;
+      el.textContent = showCredits
+        ? `${Math.round(lastBalance).toLocaleString("en-US")} credits`
+        : "—";
     }
   }
 
@@ -128,7 +131,12 @@
       });
     }
 
-    if (!authState.known) return;
+    if (!authState.known) {
+      document.querySelectorAll("[data-auth-only]").forEach((el) => {
+        el.hidden = true;
+      });
+      return;
+    }
 
     const accountLinks = document.querySelectorAll('.lounge-route-nav a[href="/login"], [data-nav-account]');
     for (const link of accountLinks) {
@@ -175,8 +183,9 @@
       try {
         listener({
           currency: activeCurrency,
-          balance: lastBalance,
+          balance: authState.authenticated ? lastBalance : null,
           authenticated: authState.authenticated,
+          scopeKey: authState.authenticated ? authState.scopeKey : "guest",
           displayName: authState.displayName,
           country: authState.country,
           preferredCurrency: authState.preferredCurrency,
@@ -211,6 +220,11 @@
   }
 
   function setBalance(credits, { broadcast = false } = {}) {
+    if (!authState.authenticated) {
+      lastBalance = null;
+      syncNavBalances();
+      return;
+    }
     const num = Number(credits);
     if (!Number.isFinite(num)) return;
     lastBalance = num;
@@ -222,6 +236,12 @@
 
   function setAuthState(next = {}, { broadcast = false } = {}) {
     const nextAuth = Boolean(next.authenticated);
+    const nextScope =
+      nextAuth && typeof next.scopeKey === "string" && next.scopeKey.trim()
+        ? next.scopeKey.trim()
+        : nextAuth
+          ? authState.scopeKey
+          : "guest";
     const nextName = nextAuth && typeof next.displayName === "string" && next.displayName.trim()
       ? next.displayName.trim()
       : null;
@@ -234,6 +254,7 @@
     const authChanged =
       authState.known &&
       (authState.authenticated !== nextAuth ||
+        authState.scopeKey !== nextScope ||
         authState.displayName !== nextName ||
         authState.country !== nextCountry ||
         authState.preferredCurrency !== nextPreferredCurrency);
@@ -251,12 +272,15 @@
     authState = {
       known: true,
       authenticated: nextAuth,
+      scopeKey: nextAuth ? nextScope : "guest",
       displayName: nextName,
       country: nextCountry,
       preferredCurrency: nextPreferredCurrency,
     };
 
-    if (typeof next.balance === "number" && Number.isFinite(next.balance)) {
+    if (!nextAuth) {
+      lastBalance = null;
+    } else if (typeof next.balance === "number" && Number.isFinite(next.balance)) {
       lastBalance = next.balance;
     }
 
@@ -278,11 +302,16 @@
         if (!response.ok) return null;
         const state = await response.json();
         const prevAuth = authState.authenticated;
+        const prevScope = authState.scopeKey;
         const prevName = authState.displayName;
         const prevCountry = authState.country;
         const prevPref = authState.preferredCurrency;
         const prevKnown = authState.known;
         const nextAuth = Boolean(state.authenticated);
+        const nextScope =
+          nextAuth && typeof state.scopeKey === "string" && state.scopeKey.trim()
+            ? state.scopeKey.trim()
+            : "guest";
         const nextName = nextAuth && typeof state.displayName === "string" && state.displayName.trim()
           ? state.displayName.trim()
           : null;
@@ -295,6 +324,7 @@
         const authChanged =
           prevKnown &&
           (prevAuth !== nextAuth ||
+            prevScope !== nextScope ||
             prevName !== nextName ||
             prevCountry !== nextCountry ||
             prevPref !== nextPref);
@@ -309,12 +339,15 @@
           persistCurrency(guestMode);
         }
 
-        if (typeof state.balance === "number") {
+        if (nextAuth && typeof state.balance === "number") {
           lastBalance = state.balance;
+        } else if (!nextAuth) {
+          lastBalance = null;
         }
         authState = {
           known: true,
           authenticated: nextAuth,
+          scopeKey: nextScope,
           displayName: nextName,
           country: nextCountry,
           preferredCurrency: nextPref,
@@ -342,7 +375,7 @@
       throw new Error(typeof data.error === "string" ? data.error : "Sign out failed.");
     }
     setAuthState(
-      { authenticated: false, displayName: null, balance: typeof data.balance === "number" ? data.balance : lastBalance },
+      { authenticated: false, scopeKey: "guest", displayName: null, balance: null },
       { broadcast: true },
     );
     return data;
@@ -397,9 +430,10 @@
   window.LuckyLoungeShell = Object.freeze({
     getCurrency: () => activeCurrency,
     setCurrency,
-    getBalance: () => lastBalance,
+    getBalance: () => (authState.authenticated ? lastBalance : null),
     setBalance,
     getAuthState: () => ({ ...authState }),
+    getUserScope: () => (authState.authenticated && authState.scopeKey ? authState.scopeKey : "guest"),
     isAuthenticated: () => authState.authenticated,
     setAuthState,
     refreshBalance,

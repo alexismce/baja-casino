@@ -50,7 +50,7 @@ after(async () => {
   store.close();
 });
 
-test("serves the game room and creates a virtual-credit session", async () => {
+test("serves the separated lounge, table room, and slots club with virtual-credit session", async () => {
   const page = await fetch(baseUrl);
   assert.equal(page.status, 200);
   assert.match(
@@ -73,7 +73,6 @@ test("serves the game room and creates a virtual-credit session", async () => {
     /id="demo-wallet"|id="wallet-form"|href="#demo-wallet"/,
   );
   assert.doesNotMatch(landingHtml, /Demo wallet|Recent simulations/);
-  assert.match(landingHtml, /5 × 3 · 10 LINES/);
   assert.match(landingHtml, /id="sound-volume"/);
   assert.match(landingHtml, /id="app-loader"/);
   assert.match(landingHtml, /casino-entrance\.jpg/);
@@ -84,7 +83,6 @@ test("serves the game room and creates a virtual-credit session", async () => {
     /cascading mega wins|VIP leaderboard|MULTI-LINE/,
   );
   for (const game of [
-    "slots",
     "blackjack",
     "baccarat",
     "poker",
@@ -96,17 +94,21 @@ test("serves the game room and creates a virtual-credit session", async () => {
   ]) {
     assert.match(landingHtml, new RegExp(`href="/table-room\\?game=${game}"`));
   }
-  assert.match(landingHtml, /09 GAMES OPEN/);
+  assert.doesNotMatch(landingHtml, /href="\/table-room\?game=slots"/);
+  assert.match(landingHtml, /08 TABLES OPEN/);
   assert.equal(
     (landingHtml.match(/data-game-category="slots"/g) ?? []).length,
-    1,
+    0,
   );
   assert.match(landingHtml, /FIVE-CARD DRAW/);
   assert.match(landingHtml, /id="game-search"/);
-  assert.match(landingHtml, /data-game-filter="slots"/);
+  assert.doesNotMatch(landingHtml, /data-game-filter="slots"/);
   assert.match(landingHtml, /data-game-filter="tables"/);
+  assert.match(landingHtml, /data-game-filter="quick"/);
   assert.match(landingHtml, /id="game-empty-state"/);
-  assert.match(landingHtml, /class="art-title">Lucky<br>Slots/);
+  assert.match(landingHtml, /href="\/slots-club"/);
+  assert.match(landingHtml, /slots_lobby_banner_1796861337586\.jpg/);
+  assert.match(landingHtml, /slot_cabinet_lucky_1796861336324\.jpg/);
   assert.doesNotMatch(landingHtml, /id="game-dialog"/);
   const favicon = await fetch(`${baseUrl}/favicon.svg`);
   assert.equal(favicon.status, 200);
@@ -128,34 +130,26 @@ test("serves the game room and creates a virtual-credit session", async () => {
   const quickClientHtml = await quickClient.text();
   assert.match(quickClientHtml, /Table Room/);
   assert.match(quickClientHtml, /data-active-game="blackjack"/);
+  assert.match(quickClientHtml, /data-room-view="gallery"/);
   assert.match(quickClientHtml, /BOARD &amp; TABLE GAMES MENU/);
-  assert.match(quickClientHtml, /id="slots-tab"[^>]*\bhidden\b/);
+  assert.doesNotMatch(quickClientHtml, /id="slots-tab"|id="slot-style"|id="slot-wheel"|id="slot-button-panel"|id="slot-reel-stops"|id="slot-rules-note"|id="fortune-slots-tab"|id="slot-theme"/);
+  assert.doesNotMatch(quickClientHtml, /slot-presentation\.js|slots-3d\.js/);
   assert.match(quickClientHtml, /Blackjack/);
   assert.match(quickClientHtml, /Dice Roll/);
+  assert.match(quickClientHtml, /id="blackjack-tab"/);
   assert.match(quickClientHtml, /id="baccarat-tab"/);
+  assert.match(quickClientHtml, /id="roulette-tab"/);
+  assert.match(quickClientHtml, /id="poker-tab"/);
   assert.match(quickClientHtml, /id="threecard-tab"/);
   assert.match(quickClientHtml, /id="craps-tab"/);
-  assert.match(quickClientHtml, /id="slot-reel-stops"/);
-  assert.match(quickClientHtml, /id="roulette-outside-picks"/);
+  assert.match(quickClientHtml, /id="dice-tab"/);
   assert.match(quickClientHtml, /id="coin-tab"/);
-  assert.match(quickClientHtml, /id="slot-style"/);
-  assert.match(quickClientHtml, /id="slot-wheel"/);
-  assert.doesNotMatch(quickClientHtml, /id="fortune-slots-tab"/);
-  assert.doesNotMatch(quickClientHtml, /id="slot-theme"/);
-  assert.match(quickClientHtml, /id="slot-rules-note"/);
+  assert.match(quickClientHtml, /id="roulette-outside-picks"/);
+  assert.match(quickClientHtml, /id="guest-refill-btn"/);
   assert.match(quickClientHtml, /id="bet-summary"/);
-  assert.match(quickClientHtml, /id="slot-button-panel"/);
-  assert.match(quickClientHtml, /id="slot-credit-button"/);
-  assert.match(quickClientHtml, /id="slot-spin-button"/);
-  assert.match(quickClientHtml, /id="slot-max-button"/);
-  assert.match(quickClientHtml, /CRÉDITO/);
-  assert.match(quickClientHtml, /APUESTA MÁXIMA/);
-  assert.match(quickClientHtml, /GIRAR/);
   assert.match(quickClientHtml, /id="sound-volume"/);
   assert.match(quickClientHtml, /id="bonus-voice-toggle"/);
   assert.match(quickClientHtml, /id="bonus-display"/);
-  assert.match(quickClientHtml, /Automatic presentation/);
-  assert.match(quickClientHtml, /3D WebGL reels · 8–10 per line/);
   assert.match(quickClientHtml, /id="page-celebration"/);
   assert.match(quickClientHtml, /id="experience-panel"/);
   assert.match(quickClientHtml, /id="session-insights-title"/);
@@ -163,14 +157,6 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(quickClientHtml, /id="app-loader"/);
   assert.match(quickClientHtml, /Phaser 4/);
   assert.match(quickClientHtml, /fx-controller\.js/);
-  const scripts = [
-    ...quickClientHtml.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g),
-  ].map((match) => match[1]);
-  assert.ok(scripts.includes("/client/slot-presentation.js"));
-  const appScriptIndex = scripts.findIndex((src) =>
-    src.startsWith("/client/app.js"),
-  );
-  assert.ok(appScriptIndex > scripts.indexOf("/client/slot-presentation.js"));
   const bonusAudioScript = await fetch(`${baseUrl}/client/bonus-audio.js`);
   assert.equal(bonusAudioScript.status, 200);
   assert.match(bonusAudioScript.headers.get("content-type"), /javascript/);
@@ -193,35 +179,31 @@ test("serves the game room and creates a virtual-credit session", async () => {
   assert.match(gameClientCode, /Phaser\.BlendModes\.ADD/);
   assert.match(gameClientCode, /prefers-reduced-motion/);
   assert.match(gameClientCode, /drawTableBackdrop\("roulette"\)/);
-  assert.match(gameClientCode, /drawTableBackdrop\("slots"\)/);
-  assert.match(gameClientCode, /FIVE REEL SLOTS/);
-  assert.doesNotMatch(gameClientCode, /lucky-lounge-slot-theme/);
+  assert.match(gameClientCode, /SLOT_REDIRECT_MAP/);
+  assert.match(gameClientCode, /enterTableGame/);
+  assert.match(gameClientCode, /returnToTableGallery/);
+  assert.doesNotMatch(gameClientCode, /drawTableBackdrop\("slots"\)|FIVE REEL SLOTS|lucky-lounge-slot-theme/);
   assert.match(gameClientCode, /getMasterGainNode/);
-  assert.match(gameClientCode, /1650 \+ column \* 520/);
-  assert.match(gameClientCode, /reel-tick/);
-  assert.match(
-    gameClientCode,
-    /Math\.min\(10, Number\(betInput\.value\) \+ 1\)/,
-  );
-  assert.match(gameClientCode, /betInput\.value = "10"/);
-  assert.match(gameClientCode, /this\.addText\(655, 38, "TOP BOX"/);
-  assert.match(gameClientCode, /slotWinLights/);
-  assert.match(gameClientCode, /reelSpinTimers/);
-  assert.match(gameClientCode, /column \* 72/);
-  assert.match(gameClientCode, /110 \+ column \* 8/);
-  assert.match(
-    gameClientCode,
-    /reelTexts\[index\]\.setDisplaySize\(\s*this\.mode === "slots-3d" \? 58 : 52,\s*52,\s*\)/,
-  );
-  assert.match(
-    gameClientCode,
-    /text\.setDisplaySize\(\s*this\.mode === "slots-3d" \? 58 : 52,\s*56\s*\)/,
-  );
-  assert.match(gameClientCode, /stopSlotSpinTimers\(\)/);
-  assert.match(
-    gameClientCode,
-    /document\s*\.querySelector\("\.controls"\)\s*\??\.classList\.toggle\("casino-deck", isSlots\)/,
-  );
+
+  const slotsClubPage = await fetch(`${baseUrl}/slots-club`);
+  assert.equal(slotsClubPage.status, 200);
+  const slotsClubHtml = await slotsClubPage.text();
+  assert.match(slotsClubHtml, /data-slots-view="gallery"/);
+  assert.match(slotsClubHtml, /slots_lobby_banner_1796861337586\.jpg/);
+  assert.match(slotsClubHtml, /slot_cabinet_lucky_1796861336324\.jpg/);
+  assert.match(slotsClubHtml, /id="club-bonus-card"/);
+  assert.match(slotsClubHtml, /\/slots-sfx\.js/);
+  const slotsSfxScript = await (await fetch(`${baseUrl}/slots-sfx.js`)).text();
+  assert.match(slotsSfxScript, /REALM_SFX_PROFILES/);
+  assert.match(slotsSfxScript, /playWildExpand/);
+  assert.match(slotsSfxScript, /playScatterChime/);
+  assert.match(slotsSfxScript, /playMultiplierSurge/);
+  const slotsClubCode = await (await fetch(`${baseUrl}/slots-club.js`)).text();
+  assert.match(slotsClubCode, /has-wild-surge/);
+  assert.match(slotsClubCode, /has-scatter-burst/);
+  assert.match(slotsClubCode, /has-mult-surge/);
+  assert.match(slotsClubCode, /syncSlotsView\("gallery"/);
+
   const homeStyles = await fetch(`${baseUrl}/styles.css`);
   assert.equal(homeStyles.status, 200);
   const homeCss = await homeStyles.text();
@@ -241,24 +223,10 @@ test("serves the game room and creates a virtual-credit session", async () => {
   const roomCss = await gameStyles.text();
   assert.doesNotMatch(roomCss, /action-led-glow/);
   assert.match(roomCss, /inset 0 1px rgba\(255, 255, 255, \.28\)/);
-  assert.match(roomCss, /\.game-container\.casino-cabinet/);
-  assert.match(roomCss, /\.slot-button-panel\.casino-deck/);
-  assert.match(roomCss, /\.slot-spin-button/);
-  assert.match(roomCss, /\.controls\.casino-deck > input/);
-  assert.match(
-    roomCss,
-    /\.slot-button-panel \{\s*display: flex;\s*align-items: stretch;\s*width: min\(100%, 760px\);\s*gap: 6px/s,
-  );
-  assert.match(
-    roomCss,
-    /\.slot-deck-button span \{\s*color: #f8e2a5;\s*font-size: 15px/s,
-  );
-  assert.match(roomCss, /\.slot-spin-button span \{ font-size: 23px; \}/);
   assert.match(
     roomCss,
     /\.game-tab \{\s*min-height: 40px;[\s\S]*font-size: 14px;/,
   );
-  assert.match(roomCss, /@keyframes slot-control-press/);
   assert.doesNotMatch(roomCss, /animation:\s*led-pulse/);
   assert.match(roomCss, /@media \(min-width: 521px\)/);
   assert.match(roomCss, /@media \(max-width: 520px\)/);
@@ -332,7 +300,24 @@ test("serves every registered static route and rejects unknown pages and methods
     ["/src/assets/images/slot_machine_cyber_1796377270648.jpg", /image\/jpeg/],
     ["/src/assets/images/slot_machine_pirate_1796377265321.jpg", /image\/jpeg/],
     ["/src/assets/images/slot_machine_western_1796377265438.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_cabinet_roaring_1796834631091.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_cabinet_aztec_1796834631869.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_cabinet_cybervault_1796834632084.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_cabinet_lucky_1796861336324.jpg", /image\/jpeg/],
+    ["/src/assets/images/slots_lobby_banner_1796861337586.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_backdrop_roaring_1796861337531.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_backdrop_aztec_1796861336716.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_backdrop_pirate_1796861337113.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_backdrop_pharaoh_1796861338744.jpg", /image\/jpeg/],
 
+    ["/slots-club", /text\/html/],
+    ["/slots-club/", /text\/html/],
+    ["/slots", /text\/html/],
+    ["/slots/", /text\/html/],
+    ["/slots-lobby", /text\/html/],
+    ["/slots-club.css", /text\/css/],
+    ["/slots-club.js", /javascript/],
+    ["/slots-sfx.js", /javascript/],
     ["/arcade", /text\/html/],
     ["/arcade/", /text\/html/],
     ["/games/cosmic-slots.html", /text\/html/],
@@ -345,13 +330,9 @@ test("serves every registered static route and rejects unknown pages and methods
     ["/client/", /text\/html/],
     ["/client/artifacts.js", /javascript/],
     ["/client/styles.css", /text\/css/],
-    ["/client/slots-layout.css", /text\/css/],
     ["/client/app.js", /javascript/],
     ["/client/bonus-audio.js", /javascript/],
     ["/client/fx-controller.js", /javascript/],
-    ["/client/slots-3d.js", /javascript/],
-    ["/client/slot-presentation.js", /javascript/],
-    ["/client/babylon.js", /javascript/],
     ["/client/phaser.min.js", /javascript/],
     ...["question", "seven", "cherry", "orange", "watermelon", "grapes"].map(
       (symbol) => [`/client/assets/slots/${symbol}.svg`, /image\/svg\+xml/],
@@ -378,10 +359,6 @@ test("serves every registered static route and rejects unknown pages and methods
   }
 
   for (const game of [
-    "slots",
-    "fortune-slots",
-    "mechanical-slots",
-    "slots-3d",
     "blackjack",
     "baccarat",
     "poker",
@@ -392,8 +369,37 @@ test("serves every registered static route and rejects unknown pages and methods
     "dice",
   ]) {
     const response = await fetch(`${baseUrl}/table-room?game=${game}`);
-    assert.equal(response.status, 200, `${game} game link should load`);
+    assert.equal(response.status, 200, `${game} table link should load`);
   }
+
+  for (const legacySlot of [
+    "slots",
+    "fortune-slots",
+    "mechanical-slots",
+    "slots-3d",
+    "roaring-forties",
+    "cosmic",
+  ]) {
+    const redirectResponse = await fetch(
+      `${baseUrl}/table-room?game=${legacySlot}`,
+      { redirect: "manual" },
+    );
+    assert.equal(
+      redirectResponse.status,
+      302,
+      `${legacySlot} should redirect out of Table Room to Slots Club`,
+    );
+    assert.match(
+      redirectResponse.headers.get("location"),
+      /^\/slots-club\?machine=/,
+    );
+  }
+
+  const tablesRedirect = await fetch(`${baseUrl}/tables?game=slots`, {
+    redirect: "manual",
+  });
+  assert.equal(tablesRedirect.status, 302);
+  assert.equal(tablesRedirect.headers.get("location"), "/slots-club?machine=lucky");
 
   const missingPage = await fetch(`${baseUrl}/not-a-route`);
   assert.equal(missingPage.status, 404);
