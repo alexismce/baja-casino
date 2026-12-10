@@ -7,14 +7,18 @@
     "repositoryId": null,
     "repositoryName": null,
     "createdAt": "2026-11-27T13:44:47.051Z",
-    "updatedAt": "2026-11-27T13:44:47.051Z",
+    "updatedAt": "2026-12-10T04:37:12.845Z",
     "languages": [
       "CSS",
+      "CSharp",
       "HTML",
       "JSON",
       "Javascript",
       "Markdown",
-      "TypeScript"
+      "Powershell",
+      "Shell",
+      "TypeScript",
+      "YAML"
     ]
   },
   "tools": [
@@ -86,159 +90,6 @@
           "patternId": "Semgrep_javascript.deno.security.audit.deno-dangerous-run.deno-dangerous-run"
         },
         {
-          "patternId": "Semgrep_javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-check-directory-listing.express-check-directory-listing"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-cookie-settings.express-cookie-session-default-name"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-cookie-settings.express-cookie-session-no-domain"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-cookie-settings.express-cookie-session-no-expires"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-cookie-settings.express-cookie-session-no-httponly"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-cookie-settings.express-cookie-session-no-path"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-cookie-settings.express-cookie-session-no-secure"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-detect-notevil-usage.express-detect-notevil-usage"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-jwt-not-revoked.express-jwt-not-revoked"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-libxml-noent.express-libxml-noent"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-libxml-vm-noent.express-libxml-vm-noent"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-open-redirect.express-open-redirect"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-path-join-resolve-traversal.express-path-join-resolve-traversal"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-res-sendfile.express-res-sendfile"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-session-hardcoded-secret.express-session-hardcoded-secret"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-ssrf.express-ssrf"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-third-party-object-deserialization.express-third-party-object-deserialization"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.express-xml2json-xxe-event.express-xml2json-xxe-event"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.possible-user-input-redirect.unknown-value-in-redirect"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.remote-property-injection.remote-property-injection"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.res-render-injection.res-render-injection"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.direct-response-write.direct-response-write"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.ejs.explicit-unescape.template-explicit-unescape"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.ejs.var-in-href.var-in-href"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.ejs.var-in-script-src.var-in-script-src"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.ejs.var-in-script-tag.var-in-script-tag"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.mustache.escape-function-overwrite.escape-function-overwrite"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.mustache.explicit-unescape.template-explicit-unescape"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.mustache.var-in-script-tag.var-in-script-tag"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.pug.and-attributes.template-and-attributes"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.pug.explicit-unescape.template-explicit-unescape"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.pug.var-in-href.var-in-href"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.audit.xss.pug.var-in-script-tag.var-in-script-tag"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.cors-misconfiguration.cors-misconfiguration"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-data-exfiltration.express-data-exfiltration"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-expat-xxe.express-expat-xxe"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-insecure-template-usage.express-insecure-template-usage"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-jwt-hardcoded-secret.express-jwt-hardcoded-secret"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-phantom-injection.express-phantom-injection"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-puppeteer-injection.express-puppeteer-injection"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-sandbox-injection.express-sandbox-code-injection"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-vm2-injection.express-vm2-injection"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-vm-injection.express-vm-injection"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-wkhtml-injection.express-wkhtmltoimage-injection"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-wkhtml-injection.express-wkhtmltopdf-injection"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.express-xml2json-xxe.express-xml2json-xxe"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.injection.raw-html-format.raw-html-format"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.injection.tainted-sql-string.tainted-sql-string"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.require-request.require-request"
-        },
-        {
-          "patternId": "Semgrep_javascript.express.security.x-frame-options-misconfiguration.x-frame-options-misconfiguration"
-        },
-        {
           "patternId": "Semgrep_javascript.intercom.security.audit.intercom-settings-user-identifier-without-user-hash.intercom-settings-user-identifier-without-user-hash"
         },
         {
@@ -306,6 +157,144 @@
         },
         {
           "patternId": "Semgrep_problem-based-packs.insecure-transport.js-node.telnet-request.telnet-request"
+        },
+        {
+          "patternId": "Semgrep_bash.curl.security.curl-eval.curl-eval"
+        },
+        {
+          "patternId": "Semgrep_csharp.dotnet.security.audit.ldap-injection.ldap-injection"
+        },
+        {
+          "patternId": "Semgrep_csharp.dotnet.security.audit.mass-assignment.mass-assignment"
+        },
+        {
+          "patternId": "Semgrep_csharp.dotnet.security.audit.missing-or-broken-authorization.missing-or-broken-authorization"
+        },
+        {
+          "patternId": "Semgrep_csharp.dotnet.security.audit.open-directory-listing.open-directory-listing"
+        },
+        {
+          "patternId": "Semgrep_csharp.dotnet.security.audit.xpath-injection.xpath-injection"
+        },
+        {
+          "patternId": "Semgrep_csharp.dotnet.security.razor-template-injection.razor-template-injection"
+        },
+        {
+          "patternId": "Semgrep_csharp.dotnet.security.use_deprecated_cipher_algorithm.use_deprecated_cipher_algorithm"
+        },
+        {
+          "patternId": "Semgrep_csharp.dotnet.security.use_ecb_mode.use_ecb_mode"
+        },
+        {
+          "patternId": "Semgrep_csharp.dotnet.security.use_weak_rng_for_keygeneration.use_weak_rng_for_keygeneration"
+        },
+        {
+          "patternId": "Semgrep_csharp.dotnet.security.use_weak_rsa_encryption_padding.use_weak_rsa_encryption_padding"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.correctness.double.double-epsilon-equality.correctness-double-epsilon-equality"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.correctness.regioninfo.regioninfo-interop.correctness-regioninfo-interop"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.correctness.sslcertificatetrust.sslcertificatetrust-handshake-no-trust.correctness-sslcertificatetrust-handshake-no-trust"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.ad.jwt-tokenvalidationparameters-no-expiry-validation.jwt-tokenvalidationparameters-no-expiry-validation"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.cryptography.unsigned-security-token.unsigned-security-token"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.cryptography.x509-subject-name-validation.x509-subject-name-validation"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.filesystem.unsafe-path-combine.unsafe-path-combine"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.http.http-listener-wildcard-bindings.http-listener-wildcard-bindings"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.insecure-deserialization.binary-formatter.insecure-binaryformatter-deserialization"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.insecure-deserialization.fs-pickler.insecure-fspickler-deserialization"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.insecure-deserialization.los-formatter.insecure-losformatter-deserialization"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.insecure-deserialization.net-data-contract.insecure-netdatacontract-deserialization"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.insecure-deserialization.soap-formatter.insecure-soapformatter-deserialization"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.regular-expression-dos.regular-expression-dos-infinite-timeout.regular-expression-dos-infinite-timeout"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.regular-expression-dos.regular-expression-dos.regular-expression-dos"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.sqli.csharp-sqli.csharp-sqli"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.stacktrace-disclosure.stacktrace-disclosure"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.xxe.xmldocument-unsafe-parser-override.xmldocument-unsafe-parser-override"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.xxe.xmlreadersettings-unsafe-parser-override.xmlreadersettings-unsafe-parser-override"
+        },
+        {
+          "patternId": "Semgrep_csharp.lang.security.xxe.xmltextreader-unsafe-defaults.xmltextreader-unsafe-defaults"
+        },
+        {
+          "patternId": "Semgrep_dockerfile.security.dockerd-socket-mount.dockerfile-dockerd-socket-mount"
+        },
+        {
+          "patternId": "Semgrep_yaml.argo.security.argo-workflow-parameter-command-injection.argo-workflow-parameter-command-injection"
+        },
+        {
+          "patternId": "Semgrep_yaml.docker-compose.security.privileged-service.privileged-service"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.allowed-unsecure-commands.allowed-unsecure-commands"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.audit.unsafe-add-mask-workflow-command.unsafe-add-mask-workflow-command"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.curl-eval.curl-eval"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.github-script-injection.github-script-injection"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.pull-request-target-code-checkout.pull-request-target-code-checkout"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.run-shell-injection.run-shell-injection"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.third-party-action-not-pinned-to-commit-sha.third-party-action-not-pinned-to-commit-sha"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.workflow-run-target-code-checkout.workflow-run-target-code-checkout"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.semgrep-configuration.semgrep-github-action-push-without-branches.semgrep-github-action-push-without-branches"
+        },
+        {
+          "patternId": "Semgrep_yaml.openapi.security.openai-consequential-action-false.openai-consequential-action-false"
+        },
+        {
+          "patternId": "Semgrep_yaml.openapi.security.use-of-basic-authentication.use-of-basic-authentication"
+        },
+        {
+          "patternId": "Semgrep_yaml_spring_rule-SpringActuatorFullyEnabled"
         }
       ]
     },
@@ -565,6 +554,93 @@
         },
         {
           "patternId": "spectral_path-params"
+        },
+        {
+          "patternId": "spectral_array-items"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-channel-servers"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-server-no-trailing-slash"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-tags-uniqueness"
+        },
+        {
+          "patternId": "spectral_asyncapi-channel-servers"
+        },
+        {
+          "patternId": "spectral_asyncapi-info-contact"
+        },
+        {
+          "patternId": "spectral_asyncapi-info-contact-properties"
+        },
+        {
+          "patternId": "spectral_asyncapi-info-license"
+        },
+        {
+          "patternId": "spectral_asyncapi-message-examples"
+        },
+        {
+          "patternId": "spectral_asyncapi-message-messageId-uniqueness"
+        },
+        {
+          "patternId": "spectral_asyncapi-operation-operationId-uniqueness"
+        },
+        {
+          "patternId": "spectral_asyncapi-payload-default"
+        },
+        {
+          "patternId": "spectral_asyncapi-payload-examples"
+        },
+        {
+          "patternId": "spectral_asyncapi-server-no-trailing-slash"
+        },
+        {
+          "patternId": "spectral_asyncapi-tags-uniqueness"
+        },
+        {
+          "patternId": "spectral_duplicated-entry-in-enum"
+        },
+        {
+          "patternId": "spectral_info-contact"
+        },
+        {
+          "patternId": "spectral_no-$ref-siblings"
+        },
+        {
+          "patternId": "spectral_oas3_1-callbacks-in-webhook"
+        },
+        {
+          "patternId": "spectral_oas3_1-servers-in-webhook"
+        },
+        {
+          "patternId": "spectral_oas3-examples-value-or-externalValue"
+        },
+        {
+          "patternId": "spectral_oas3-server-trailing-slash"
+        },
+        {
+          "patternId": "spectral_oas3-server-variables"
+        },
+        {
+          "patternId": "spectral_oas3-valid-media-example"
+        },
+        {
+          "patternId": "spectral_oas3-valid-schema-example"
+        },
+        {
+          "patternId": "spectral_openapi-tags-uniqueness"
+        },
+        {
+          "patternId": "spectral_operation-operationId-unique"
+        },
+        {
+          "patternId": "spectral_operation-operationId-valid-in-url"
+        },
+        {
+          "patternId": "spectral_typed-enum"
         }
       ]
     },
@@ -1367,6 +1443,30 @@
         },
         {
           "patternId": "Checkov_CKV_SECRET_9"
+        },
+        {
+          "patternId": "Checkov_CKV2_GHA_1"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_1"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_2"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_3"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_4"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_5"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_6"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_7"
         }
       ]
     },
@@ -1385,6 +1485,10 @@
         {
           "patternId": "Lizard_parameter-count-medium"
         }
+      ],
+      "exclude": [
+        "test/**",
+        "tests/**"
       ]
     },
     {
@@ -1409,9 +1513,612 @@
           "patternId": "PMD7_category_jsp_design_NoInlineScript"
         }
       ]
+    },
+    {
+      "toolId": "shellcheck",
+      "patterns": [
+        {
+          "patternId": "shellcheck_SC2001"
+        },
+        {
+          "patternId": "shellcheck_SC2002"
+        },
+        {
+          "patternId": "shellcheck_SC2003"
+        },
+        {
+          "patternId": "shellcheck_SC2004"
+        },
+        {
+          "patternId": "shellcheck_SC2006"
+        },
+        {
+          "patternId": "shellcheck_SC2015"
+        },
+        {
+          "patternId": "shellcheck_SC2016"
+        },
+        {
+          "patternId": "shellcheck_SC2020"
+        },
+        {
+          "patternId": "shellcheck_SC2022"
+        },
+        {
+          "patternId": "shellcheck_SC2024"
+        },
+        {
+          "patternId": "shellcheck_SC2025"
+        },
+        {
+          "patternId": "shellcheck_SC2026"
+        },
+        {
+          "patternId": "shellcheck_SC2027"
+        },
+        {
+          "patternId": "shellcheck_SC2028"
+        },
+        {
+          "patternId": "shellcheck_SC2029"
+        },
+        {
+          "patternId": "shellcheck_SC2031"
+        },
+        {
+          "patternId": "shellcheck_SC2033"
+        },
+        {
+          "patternId": "shellcheck_SC2034"
+        },
+        {
+          "patternId": "shellcheck_SC2035"
+        },
+        {
+          "patternId": "shellcheck_SC2036"
+        },
+        {
+          "patternId": "shellcheck_SC2086"
+        },
+        {
+          "patternId": "shellcheck_SC2148"
+        }
+      ]
+    },
+    {
+      "toolId": "psscriptanalyzer",
+      "patterns": [
+        {
+          "patternId": "psscriptanalyzer_psavoidassignmenttoautomaticvariable"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoiddefaultvalueformandatoryparameter"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoiddefaultvalueswitchparameter"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidglobalaliases"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidglobalfunctions"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidglobalvars"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidinvokingemptymembers"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidshouldcontinuewithoutforce"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingcomputernamehardcoded"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingconverttosecurestringwithplaintext"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingdeprecatedmanifestfields"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingemptycatchblock"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusinginvokeexpression"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingplaintextforpassword"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingpositionalparameters"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingusernameandpasswordparams"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingwmicmdlet"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingwritehost"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscdscexamplespresent"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscdsctestspresent"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscreturncorrecttypesfordscfunctions"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscstandarddscfunctionsinresource"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscuseidenticalmandatoryparametersfordsc"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscuseidenticalparametersfordsc"
+        },
+        {
+          "patternId": "psscriptanalyzer_psmissingmodulemanifestfield"
+        },
+        {
+          "patternId": "psscriptanalyzer_pspossibleincorrectcomparisonwithnull"
+        },
+        {
+          "patternId": "psscriptanalyzer_pspossibleincorrectusageofassignmentoperator"
+        },
+        {
+          "patternId": "psscriptanalyzer_pspossibleincorrectusageofredirectionoperator"
+        },
+        {
+          "patternId": "psscriptanalyzer_psreservedcmdletchar"
+        },
+        {
+          "patternId": "psscriptanalyzer_psreservedparams"
+        },
+        {
+          "patternId": "psscriptanalyzer_psshouldprocess"
+        },
+        {
+          "patternId": "psscriptanalyzer_psuseapprovedverbs"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusebomforunicodeencodedfile"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusecmdletcorrectly"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusecompatiblecmdlets"
+        },
+        {
+          "patternId": "psscriptanalyzer_psuseliteralinitializerforhashtable"
+        },
+        {
+          "patternId": "psscriptanalyzer_psuseoutputtypecorrectly"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusepscredentialtype"
+        },
+        {
+          "patternId": "psscriptanalyzer_psuseshouldprocessforstatechangingfunctions"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusesupportsshouldprocess"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusetoexportfieldsinmanifest"
+        }
+      ]
+    },
+    {
+      "toolId": "SonarCSharp",
+      "patterns": [
+        {
+          "patternId": "SonarCSharp_S1006"
+        },
+        {
+          "patternId": "SonarCSharp_S110"
+        },
+        {
+          "patternId": "SonarCSharp_S1104"
+        },
+        {
+          "patternId": "SonarCSharp_S1118"
+        },
+        {
+          "patternId": "SonarCSharp_S112"
+        },
+        {
+          "patternId": "SonarCSharp_S1163"
+        },
+        {
+          "patternId": "SonarCSharp_S1172"
+        },
+        {
+          "patternId": "SonarCSharp_S1186"
+        },
+        {
+          "patternId": "SonarCSharp_S1206"
+        },
+        {
+          "patternId": "SonarCSharp_S1210"
+        },
+        {
+          "patternId": "SonarCSharp_S1215"
+        },
+        {
+          "patternId": "SonarCSharp_S1226"
+        },
+        {
+          "patternId": "SonarCSharp_S1244"
+        },
+        {
+          "patternId": "SonarCSharp_S127"
+        },
+        {
+          "patternId": "SonarCSharp_S131"
+        },
+        {
+          "patternId": "SonarCSharp_S1313"
+        },
+        {
+          "patternId": "SonarCSharp_S1449"
+        },
+        {
+          "patternId": "SonarCSharp_S1450"
+        },
+        {
+          "patternId": "SonarCSharp_S1481"
+        },
+        {
+          "patternId": "SonarCSharp_S1643"
+        },
+        {
+          "patternId": "SonarCSharp_S1656"
+        },
+        {
+          "patternId": "SonarCSharp_S1698"
+        },
+        {
+          "patternId": "SonarCSharp_S1699"
+        },
+        {
+          "patternId": "SonarCSharp_S1764"
+        },
+        {
+          "patternId": "SonarCSharp_S1854"
+        },
+        {
+          "patternId": "SonarCSharp_S1862"
+        },
+        {
+          "patternId": "SonarCSharp_S1871"
+        },
+        {
+          "patternId": "SonarCSharp_S1944"
+        },
+        {
+          "patternId": "SonarCSharp_S1994"
+        },
+        {
+          "patternId": "SonarCSharp_S2123"
+        },
+        {
+          "patternId": "SonarCSharp_S2156"
+        },
+        {
+          "patternId": "SonarCSharp_S2178"
+        },
+        {
+          "patternId": "SonarCSharp_S2184"
+        },
+        {
+          "patternId": "SonarCSharp_S2190"
+        },
+        {
+          "patternId": "SonarCSharp_S2197"
+        },
+        {
+          "patternId": "SonarCSharp_S2201"
+        },
+        {
+          "patternId": "SonarCSharp_S2223"
+        },
+        {
+          "patternId": "SonarCSharp_S2225"
+        },
+        {
+          "patternId": "SonarCSharp_S2234"
+        },
+        {
+          "patternId": "SonarCSharp_S2259"
+        },
+        {
+          "patternId": "SonarCSharp_S2275"
+        },
+        {
+          "patternId": "SonarCSharp_S2291"
+        },
+        {
+          "patternId": "SonarCSharp_S2306"
+        },
+        {
+          "patternId": "SonarCSharp_S2326"
+        },
+        {
+          "patternId": "SonarCSharp_S2328"
+        },
+        {
+          "patternId": "SonarCSharp_S2330"
+        },
+        {
+          "patternId": "SonarCSharp_S2339"
+        },
+        {
+          "patternId": "SonarCSharp_S2345"
+        },
+        {
+          "patternId": "SonarCSharp_S2357"
+        },
+        {
+          "patternId": "SonarCSharp_S2360"
+        },
+        {
+          "patternId": "SonarCSharp_S2368"
+        },
+        {
+          "patternId": "SonarCSharp_S2372"
+        },
+        {
+          "patternId": "SonarCSharp_S2376"
+        },
+        {
+          "patternId": "SonarCSharp_S2386"
+        },
+        {
+          "patternId": "SonarCSharp_S2387"
+        },
+        {
+          "patternId": "SonarCSharp_S2486"
+        },
+        {
+          "patternId": "SonarCSharp_S2551"
+        },
+        {
+          "patternId": "SonarCSharp_S2583"
+        },
+        {
+          "patternId": "SonarCSharp_S2674"
+        },
+        {
+          "patternId": "SonarCSharp_S2681"
+        },
+        {
+          "patternId": "SonarCSharp_S2688"
+        },
+        {
+          "patternId": "SonarCSharp_S2692"
+        },
+        {
+          "patternId": "SonarCSharp_S2696"
+        },
+        {
+          "patternId": "SonarCSharp_S2737"
+        },
+        {
+          "patternId": "SonarCSharp_S2743"
+        },
+        {
+          "patternId": "SonarCSharp_S2757"
+        },
+        {
+          "patternId": "SonarCSharp_S2760"
+        },
+        {
+          "patternId": "SonarCSharp_S2761"
+        },
+        {
+          "patternId": "SonarCSharp_S2930"
+        },
+        {
+          "patternId": "SonarCSharp_S2931"
+        },
+        {
+          "patternId": "SonarCSharp_S2933"
+        },
+        {
+          "patternId": "SonarCSharp_S2934"
+        },
+        {
+          "patternId": "SonarCSharp_S2952"
+        },
+        {
+          "patternId": "SonarCSharp_S2953"
+        },
+        {
+          "patternId": "SonarCSharp_S2955"
+        },
+        {
+          "patternId": "SonarCSharp_S2995"
+        },
+        {
+          "patternId": "SonarCSharp_S2996"
+        },
+        {
+          "patternId": "SonarCSharp_S2997"
+        },
+        {
+          "patternId": "SonarCSharp_S3005"
+        },
+        {
+          "patternId": "SonarCSharp_S3010"
+        },
+        {
+          "patternId": "SonarCSharp_S3168"
+        },
+        {
+          "patternId": "SonarCSharp_S3169"
+        },
+        {
+          "patternId": "SonarCSharp_S3172"
+        },
+        {
+          "patternId": "SonarCSharp_S3215"
+        },
+        {
+          "patternId": "SonarCSharp_S3216"
+        },
+        {
+          "patternId": "SonarCSharp_S3217"
+        },
+        {
+          "patternId": "SonarCSharp_S3218"
+        },
+        {
+          "patternId": "SonarCSharp_S3220"
+        },
+        {
+          "patternId": "SonarCSharp_S3234"
+        },
+        {
+          "patternId": "SonarCSharp_S3236"
+        },
+        {
+          "patternId": "SonarCSharp_S3237"
+        },
+        {
+          "patternId": "SonarCSharp_S3241"
+        },
+        {
+          "patternId": "SonarCSharp_S3244"
+        },
+        {
+          "patternId": "SonarCSharp_S3246"
+        },
+        {
+          "patternId": "SonarCSharp_S3247"
+        },
+        {
+          "patternId": "SonarCSharp_S3249"
+        },
+        {
+          "patternId": "SonarCSharp_S3251"
+        },
+        {
+          "patternId": "SonarCSharp_S3263"
+        },
+        {
+          "patternId": "SonarCSharp_S3264"
+        },
+        {
+          "patternId": "SonarCSharp_S3397"
+        },
+        {
+          "patternId": "SonarCSharp_S3427"
+        },
+        {
+          "patternId": "SonarCSharp_S3440"
+        },
+        {
+          "patternId": "SonarCSharp_S3442"
+        },
+        {
+          "patternId": "SonarCSharp_S3443"
+        },
+        {
+          "patternId": "SonarCSharp_S3444"
+        },
+        {
+          "patternId": "SonarCSharp_S3445"
+        },
+        {
+          "patternId": "SonarCSharp_S3447"
+        },
+        {
+          "patternId": "SonarCSharp_S3449"
+        },
+        {
+          "patternId": "SonarCSharp_S3450"
+        },
+        {
+          "patternId": "SonarCSharp_S3451"
+        },
+        {
+          "patternId": "SonarCSharp_S3453"
+        },
+        {
+          "patternId": "SonarCSharp_S3456"
+        },
+        {
+          "patternId": "SonarCSharp_S3457"
+        },
+        {
+          "patternId": "SonarCSharp_S3459"
+        },
+        {
+          "patternId": "SonarCSharp_S3466"
+        },
+        {
+          "patternId": "SonarCSharp_S3597"
+        },
+        {
+          "patternId": "SonarCSharp_S3598"
+        },
+        {
+          "patternId": "SonarCSharp_S3600"
+        },
+        {
+          "patternId": "SonarCSharp_S3603"
+        },
+        {
+          "patternId": "SonarCSharp_S3610"
+        },
+        {
+          "patternId": "SonarCSharp_S3655"
+        },
+        {
+          "patternId": "SonarCSharp_S3869"
+        },
+        {
+          "patternId": "SonarCSharp_S3871"
+        },
+        {
+          "patternId": "SonarCSharp_S3872"
+        },
+        {
+          "patternId": "SonarCSharp_S3874"
+        },
+        {
+          "patternId": "SonarCSharp_S3875"
+        },
+        {
+          "patternId": "SonarCSharp_S3876"
+        },
+        {
+          "patternId": "SonarCSharp_S3877"
+        },
+        {
+          "patternId": "SonarCSharp_S3880"
+        },
+        {
+          "patternId": "SonarCSharp_S3889"
+        },
+        {
+          "patternId": "SonarCSharp_S3897"
+        },
+        {
+          "patternId": "SonarCSharp_S3898"
+        },
+        {
+          "patternId": "SonarCSharp_S3926"
+        },
+        {
+          "patternId": "SonarCSharp_S927"
+        }
+      ]
     }
-  ],
-  "exclude": [
-    "node_modules/**"
   ]
 }

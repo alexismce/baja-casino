@@ -347,10 +347,15 @@ test("serves every registered static route and rejects unknown pages and methods
       contentType,
       `${path} should have the expected content type`,
     );
+    const expectedCache = response.headers
+      .get("content-type")
+      ?.includes("text/html")
+      ? "no-cache"
+      : "public, max-age=3600";
     assert.equal(
       response.headers.get("cache-control"),
-      "no-cache",
-      `${path} should be revalidated`,
+      expectedCache,
+      `${path} should use the expected cache policy`,
     );
     assert.ok(
       (await response.arrayBuffer()).byteLength > 0,

@@ -1,0 +1,289 @@
+/* ==========================================================================
+   Slots Club — Per-Cabinet Theme Palettes & Visual Treatments
+   Drop-in CSS custom properties for all 10 slot cabinets.
+   Activate by setting `data-realm="<key>"` (or `data-machine="<key>"`)
+   on <body> or the Slots Club stage container.
+   ========================================================================== */
+
+:root {
+  --slot-bg-deep: #090b16;
+  --slot-bg-mid: #12172d;
+  --slot-surface: #171e38;
+  --slot-surface-raised: #1e2747;
+  --slot-primary: #7c5cff;
+  --slot-secondary: #38bdf8;
+  --slot-accent: #f4d06f;
+  --slot-glow: rgba(124, 92, 255, 0.42);
+  --slot-border: rgba(124, 92, 255, 0.36);
+  --slot-text: #f3f6ff;
+  --slot-text-muted: #a6b2d4;
+  --slot-reel-bg: rgba(8, 11, 24, 0.88);
+  --slot-reel-frame: rgba(244, 208, 111, 0.45);
+  --slot-win-flash: #fde047;
+  --slot-marquee-grad: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #f472b6 100%);
+}
+
+/* 1. Cosmic Odyssey */
+[data-realm="cosmic"],
+[data-machine="cosmic"] {
+  --slot-bg-deep: #060714;
+  --slot-bg-mid: #111433;
+  --slot-surface: #171b42;
+  --slot-surface-raised: #202659;
+  --slot-primary: #8b5cf6;
+  --slot-secondary: #38bdf8;
+  --slot-accent: #f472b6;
+  --slot-glow: rgba(139, 92, 246, 0.48);
+  --slot-border: rgba(56, 189, 248, 0.38);
+  --slot-text: #f1f5ff;
+  --slot-text-muted: #a5b4fc;
+  --slot-reel-bg: rgba(7, 9, 26, 0.9);
+  --slot-reel-frame: rgba(56, 189, 248, 0.55);
+  --slot-win-flash: #67e8f9;
+  --slot-marquee-grad: linear-gradient(135deg, #38bdf8 0%, #a855f7 52%, #f472b6 100%);
+}
+
+/* 2. Pharaoh's Gold */
+[data-realm="pharaoh"],
+[data-machine="pharaoh"] {
+  --slot-bg-deep: #140d04;
+  --slot-bg-mid: #261808;
+  --slot-surface: #30200b;
+  --slot-surface-raised: #3e2a10;
+  --slot-primary: #eab308;
+  --slot-secondary: #2dd4bf;
+  --slot-accent: #fde047;
+  --slot-glow: rgba(234, 179, 8, 0.44);
+  --slot-border: rgba(250, 204, 21, 0.42);
+  --slot-text: #fef9c3;
+  --slot-text-muted: #d6bc82;
+  --slot-reel-bg: rgba(20, 13, 4, 0.92);
+  --slot-reel-frame: rgba(250, 204, 21, 0.62);
+  --slot-win-flash: #2dd4bf;
+  --slot-marquee-grad: linear-gradient(135deg, #fde047 0%, #d97706 55%, #2dd4bf 100%);
+}
+
+/* 3. Dragon's Fortune */
+[data-realm="dragon"],
+[data-machine="dragon"] {
+  --slot-bg-deep: #160506;
+  --slot-bg-mid: #2a0a0d;
+  --slot-surface: #380e12;
+  --slot-surface-raised: #4a1419;
+  --slot-primary: #ef4444;
+  --slot-secondary: #f59e0b;
+  --slot-accent: #fde047;
+  --slot-glow: rgba(239, 68, 68, 0.48);
+  --slot-border: rgba(245, 158, 11, 0.45);
+  --slot-text: #fff5f5;
+  --slot-text-muted: #f2b4aa;
+  --slot-reel-bg: rgba(20, 5, 6, 0.92);
+  --slot-reel-frame: rgba(245, 158, 11, 0.6);
+  --slot-win-flash: #fbbf24;
+  --slot-marquee-grad: linear-gradient(135deg, #fde047 0%, #ef4444 55%, #f97316 100%);
+}
+
+/* 4. Cyber Neon */
+[data-realm="cyber"],
+[data-machine="cyber"] {
+  --slot-bg-deep: #050811;
+  --slot-bg-mid: #0a1428;
+  --slot-surface: #0f1d38;
+  --slot-surface-raised: #16294d;
+  --slot-primary: #06b6d4;
+  --slot-secondary: #ec4899;
+  --slot-accent: #22d3ee;
+  --slot-glow: rgba(6, 182, 212, 0.5);
+  --slot-border: rgba(236, 72, 153, 0.44);
+  --slot-text: #ecfeff;
+  --slot-text-muted: #8be0f0;
+  --slot-reel-bg: rgba(4, 8, 18, 0.92);
+  --slot-reel-frame: rgba(34, 211, 238, 0.62);
+  --slot-win-flash: #f472b6;
+  --slot-marquee-grad: linear-gradient(135deg, #22d3ee 0%, #3b82f6 50%, #ec4899 100%);
+}
+
+/* 5. Pirate's Bounty */
+[data-realm="pirate"],
+[data-machine="pirate"] {
+  --slot-bg-deep: #041118;
+  --slot-bg-mid: #09212e;
+  --slot-surface: #0e2c3d;
+  --slot-surface-raised: #143a4f;
+  --slot-primary: #14b8a6;
+  --slot-secondary: #f59e0b;
+  --slot-accent: #fcd34d;
+  --slot-glow: rgba(20, 184, 166, 0.42);
+  --slot-border: rgba(245, 158, 11, 0.42);
+  --slot-text: #f0fdfa;
+  --slot-text-muted: #99d5cc;
+  --slot-reel-bg: rgba(4, 15, 22, 0.91);
+  --slot-reel-frame: rgba(245, 158, 11, 0.55);
+  --slot-win-flash: #fde047;
+  --slot-marquee-grad: linear-gradient(135deg, #fcd34d 0%, #14b8a6 60%, #38bdf8 100%);
+}
+
+/* 6. Wild Western */
+[data-realm="western"],
+[data-machine="western"] {
+  --slot-bg-deep: #140b06;
+  --slot-bg-mid: #26160c;
+  --slot-surface: #331e11;
+  --slot-surface-raised: #422817;
+  --slot-primary: #d97706;
+  --slot-secondary: #ef4444;
+  --slot-accent: #fbbf24;
+  --slot-glow: rgba(217, 119, 6, 0.44);
+  --slot-border: rgba(251, 191, 36, 0.38);
+  --slot-text: #fef3c7;
+  --slot-text-muted: #d6b692;
+  --slot-reel-bg: rgba(18, 10, 5, 0.92);
+  --slot-reel-frame: rgba(217, 119, 6, 0.58);
+  --slot-win-flash: #fde047;
+  --slot-marquee-grad: linear-gradient(135deg, #fbbf24 0%, #b45309 55%, #dc2626 100%);
+}
+
+/* 7. Roaring Forties (Art Deco) */
+[data-realm="roaring"],
+[data-machine="roaring"] {
+  --slot-bg-deep: #0d0b09;
+  --slot-bg-mid: #1c1812;
+  --slot-surface: #252017;
+  --slot-surface-raised: #322b1e;
+  --slot-primary: #e6c77e;
+  --slot-secondary: #f5f0e1;
+  --slot-accent: #fde68a;
+  --slot-glow: rgba(230, 199, 126, 0.42);
+  --slot-border: rgba(230, 199, 126, 0.48);
+  --slot-text: #faf6eb;
+  --slot-text-muted: #cbc0a6;
+  --slot-reel-bg: rgba(12, 10, 8, 0.93);
+  --slot-reel-frame: rgba(230, 199, 126, 0.65);
+  --slot-win-flash: #fef08a;
+  --slot-marquee-grad: linear-gradient(135deg, #fef3c7 0%, #e6c77e 50%, #b48a3e 100%);
+}
+
+/* 8. Aztec Temple */
+[data-realm="aztec"],
+[data-machine="aztec"] {
+  --slot-bg-deep: #06140d;
+  --slot-bg-mid: #0c2618;
+  --slot-surface: #123321;
+  --slot-surface-raised: #18442c;
+  --slot-primary: #10b981;
+  --slot-secondary: #f59e0b;
+  --slot-accent: #fcd34d;
+  --slot-glow: rgba(16, 185, 129, 0.45);
+  --slot-border: rgba(245, 158, 11, 0.42);
+  --slot-text: #ecfdf5;
+  --slot-text-muted: #98d4b7;
+  --slot-reel-bg: rgba(5, 18, 11, 0.92);
+  --slot-reel-frame: rgba(245, 158, 11, 0.56);
+  --slot-win-flash: #6ee7b7;
+  --slot-marquee-grad: linear-gradient(135deg, #34d399 0%, #10b981 45%, #fbbf24 100%);
+}
+
+/* 9. Cyber Vault */
+[data-realm="cybervault"],
+[data-machine="cybervault"] {
+  --slot-bg-deep: #060a10;
+  --slot-bg-mid: #0d1624;
+  --slot-surface: #122034;
+  --slot-surface-raised: #192b45;
+  --slot-primary: #38bdf8;
+  --slot-secondary: #a3e635;
+  --slot-accent: #7dd3fc;
+  --slot-glow: rgba(56, 189, 248, 0.46);
+  --slot-border: rgba(163, 230, 53, 0.38);
+  --slot-text: #f0f9ff;
+  --slot-text-muted: #9bc4df;
+  --slot-reel-bg: rgba(6, 10, 18, 0.93);
+  --slot-reel-frame: rgba(56, 189, 248, 0.58);
+  --slot-win-flash: #a3e635;
+  --slot-marquee-grad: linear-gradient(135deg, #a3e635 0%, #38bdf8 52%, #818cf8 100%);
+}
+
+/* 10. Lucky Classic */
+[data-realm="lucky"],
+[data-machine="lucky"] {
+  --slot-bg-deep: #06150c;
+  --slot-bg-mid: #0c2918;
+  --slot-surface: #123821;
+  --slot-surface-raised: #194a2c;
+  --slot-primary: #22c55e;
+  --slot-secondary: #eab308;
+  --slot-accent: #fde047;
+  --slot-glow: rgba(34, 197, 94, 0.46);
+  --slot-border: rgba(250, 204, 21, 0.46);
+  --slot-text: #f0fdf4;
+  --slot-text-muted: #9fd9b2;
+  --slot-reel-bg: rgba(5, 19, 10, 0.91);
+  --slot-reel-frame: rgba(250, 204, 21, 0.62);
+  --slot-win-flash: #fde047;
+  --slot-marquee-grad: linear-gradient(135deg, #4ade80 0%, #22c55e 45%, #fde047 100%);
+}
+
+/* ==========================================================================
+   Stage & Cabinet Surface Helpers
+   ========================================================================== */
+
+.slots-stage-themed {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 12%, var(--slot-glow), transparent 58%),
+    linear-gradient(180deg, var(--slot-bg-mid) 0%, var(--slot-bg-deep) 100%);
+  color: var(--slot-text);
+  transition: background 0.45s ease, color 0.3s ease;
+}
+
+.slots-particle-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.slots-cabinet-frame {
+  position: relative;
+  z-index: 1;
+  background: var(--slot-surface);
+  border: 1px solid var(--slot-border);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    0 0 36px var(--slot-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: border-color 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
+}
+
+.slots-cabinet-marquee {
+  background: var(--slot-marquee-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.slots-reel-window {
+  background: var(--slot-reel-bg);
+  border: 1px solid var(--slot-reel-frame);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.75);
+}
+
+.slots-spin-cta {
+  background: linear-gradient(135deg, var(--slot-primary), var(--slot-secondary));
+  color: #090b10;
+  box-shadow: 0 8px 24px var(--slot-glow);
+  transition: transform 0.14s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.slots-spin-cta:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slots-particle-canvas {
+    display: none;
+  }
+}
