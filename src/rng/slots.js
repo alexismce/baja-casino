@@ -244,10 +244,96 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
     maxFeatureMultiplier: 12,
     crownBoost: 1,
   }),
+  "jungle-slots": Object.freeze({
+    id: "jungle-slots",
+    theme: "jungle",
+    name: "Jungle Temple Riches",
+    category: "JUNGLE",
+    subtitle: "Vine Wilds ×2 · Monkey Scatter Pays Anywhere",
+    featureName: "VINE WILDS: ×2 MULTIPLIER",
+    featureRule: "Jungle Vine Wilds substitute and double line wins; 3+ Monkey Scatters pay anywhere.",
+    rows: 3,
+    paylineCount: 10,
+    isVariance: false,
+    weights: Object.freeze({
+      SEVEN: 2,
+      WATERMELON: 3,
+      GRAPES: 3,
+      ORANGE: 4,
+      CHERRY: 4,
+      WILD: 3,
+      SCATTER: 3,
+    }),
+    wheelOdds: 16,
+    bonusMultiplier: 1,
+    scatterSymbol: "SCATTER",
+    stackedWildCols: Object.freeze([]),
+    maxFeatureMultiplier: 2,
+    crownBoost: 1,
+  }),
+  "norse-slots": Object.freeze({
+    id: "norse-slots",
+    theme: "norse",
+    name: "Asgard Thunder Reels",
+    category: "NORSE",
+    subtitle: "Hammer Wilds Stack · Rune Bonus Wheel 1/14",
+    featureName: "THOR'S HAMMER: STACKED WILD",
+    featureRule: "Hammer Wilds stack on the center reel and award a 1-in-14 Thunder Bonus Wheel spin.",
+    rows: 3,
+    paylineCount: 15,
+    isVariance: false,
+    weights: Object.freeze({
+      SEVEN: 2,
+      WATERMELON: 3,
+      GRAPES: 3,
+      ORANGE: 4,
+      CHERRY: 4,
+      WILD: 2,
+      SCATTER: 2,
+    }),
+    wheelOdds: 14,
+    bonusMultiplier: 1,
+    scatterSymbol: "SCATTER",
+    stackedWildCols: Object.freeze([2]),
+    maxFeatureMultiplier: 3,
+    crownBoost: 1,
+  }),
+  "neon-royale": Object.freeze({
+    id: "neon-royale",
+    theme: "neon",
+    name: "Neon Royale Jackpot",
+    category: "NEON",
+    subtitle: "5×4 Neon Variance · 40 Lines · Stacked Neon Wilds & 500× Jackpot Scatter",
+    featureName: "NEON JACKPOT: STACKED WILD",
+    featureRule: "Stacked Neon Wilds expand on reels 2–4 across 40 paylines; 5× Jackpot Scatters pay 500×.",
+    rows: 4,
+    paylineCount: 40,
+    isVariance: true,
+    weights: Object.freeze({
+      SEVEN: 2,
+      BELL: 3,
+      WATERMELON: 4,
+      GRAPES: 5,
+      CHERRY: 6,
+      WILD: 2,
+      SCATTER: 2,
+    }),
+    wheelOdds: 11,
+    bonusMultiplier: 1,
+    scatterSymbol: "SCATTER",
+    stackedWildCols: Object.freeze([1, 2, 3]),
+    maxFeatureMultiplier: 10,
+    crownBoost: 1,
+  }),
 });
 
 export const THEMED_SLOT_IDS = Object.freeze(Object.keys(THEMED_SLOT_MACHINES));
-export const VARIANCE_SLOT_IDS = Object.freeze(["roaring-forties", "aztec-temple", "cyber-vault"]);
+export const VARIANCE_SLOT_IDS = Object.freeze([
+  "roaring-forties",
+  "aztec-temple",
+  "cyber-vault",
+  "neon-royale",
+]);
 
 // 40 distinct 5-column x 4-row paylines (rows 0..3)
 export const PAYLINES_5X4 = Object.freeze([
@@ -314,6 +400,13 @@ const VARIANCE_PAYTABLES = Object.freeze({
     WATERMELON: Object.freeze({ 3: 14, 4: 48, 5: 190 }),
     GRAPES: Object.freeze({ 3: 14, 4: 48, 5: 190 }),
     CHERRY: Object.freeze({ 3: 9, 4: 22, 5: 95 }),
+  }),
+  "neon-royale": Object.freeze({
+    SEVEN: Object.freeze({ 3: 38, 4: 190, 5: 950 }),
+    BELL: Object.freeze({ 3: 22, 4: 75, 5: 300 }),
+    WATERMELON: Object.freeze({ 3: 15, 4: 50, 5: 200 }),
+    GRAPES: Object.freeze({ 3: 15, 4: 50, 5: 200 }),
+    CHERRY: Object.freeze({ 3: 10, 4: 24, 5: 100 }),
   }),
 });
 
@@ -421,6 +514,7 @@ function evaluatePaylines(grid, lineBet, crownBoost = 1, paytable = PAYTABLE) {
     }
 
     if (matchingCount < 3) return;
+    if (!paytable[symbol]) return;
     const baseMultiplier = paytable[symbol][matchingCount];
     const effectiveBoost = symbol === "SEVEN" ? crownBoost : 1;
     const multiplier = baseMultiplier * effectiveBoost;

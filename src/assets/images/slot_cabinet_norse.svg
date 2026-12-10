@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="660" viewBox="0 0 420 660">
+  <defs>
+    <linearGradient id="norseBg" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#2c3e50"/>
+      <stop offset="100%" stop-color="#12181b"/>
+    </linearGradient>
+    <linearGradient id="norsePanel" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#4a5a6a"/>
+      <stop offset="100%" stop-color="#2c3e50"/>
+    </linearGradient>
+    <linearGradient id="reelGrad" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="runeGrad" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#4a5a6a"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+  <rect width="420" height="660" fill="url(#norseBg)"/>
+  <rect x="60" y="40" w="300" h="580" rx="24" fill="url(#norsePanel)" stroke="#7c8a9a" stroke-width="4"/>
+  <rect x="80" y="130" w="260" h="330" rx="12" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+  <text x="210" y="110" text-anchor="middle" fill="#f1f5f9" font-family="sans-serif" font-size="22" font-weight="900" letter-spacing="6">ASGARD THUNDER</text>
+  <text x="210" y="128" text-anchor="middle" fill="#cbd5e1" font-family="sans-serif" font-size="13">HAMMER WILD STACK · RUNE WHEEL 1/14</text>
+  <g filter="url(#glow)">
+    <rect x="95" y="160" w="60" h="90" rx="8" fill="url(#reelGrad)" stroke="#f1f5f9" stroke-width="2"/>
+    <rect x="165" y="160" w="60" h="90" rx="8" fill="url(#reelGrad)" stroke="#f1f5f9" stroke-width="2"/>
+    <rect x="235" y="160" w="60" h="90" rx="8" fill="url(#reelGrad)" stroke="#f1f5f9" stroke-width="2"/>
+  </g>
+  <path d="M 70 420 Q 110 380 150 420 T 260 420 T 350 420" fill="none" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="210" cy="445" r="16" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+  <text x="210" y="452" text-anchor="middle" fill="#1e293b" font-family="sans-serif" font-size="11" font-weight="900">SPIN</text>
+  <rect x="95" y="490" w="230" h="40" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+  <text x="210" y="518" text-anchor="middle" fill="#f1f5f9" font-family="sans-serif" font-size="15" font-weight="700">5×3 · 15 PAYLINES · NORSE VARIANCE</text>
+  <text x="210" y="620" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="13">Lucky Lounge · Virtual Credits Only</text>
+  <path d="M 110 560 Q 140 530 170 560" fill="none" stroke="#cbd5e1" stroke-width="4"/>
+  <path d="M 250 560 Q 280 530 310 560" fill="none" stroke="#cbd5e1" stroke-width="4"/>
+  <ellipse cx="140" cy="545" rx="10" ry="6" fill="#cbd5e1"/>
+  <ellipse cx="280" cy="545" rx="10" ry="6" fill="#cbd5e1"/>
+</svg>
