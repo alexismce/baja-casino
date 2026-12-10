@@ -1,5 +1,43 @@
+/// <reference types="node" />
+
 import { sessionStore } from "./session-store.js";
 import { publish } from "./events.js";
+
+/**
+ * @typedef {Object} OperatorState
+ * @property {"user" | "dev"} mode
+ * @property {{ enabled: boolean, title: string, message: string, estimatedReturn: string }} maintenance
+ * @property {string[]} disabledGames
+ * @property {{ enabled: boolean, severity: "info" | "warning" | "critical", text: string }} banner
+ * @property {Deal[]} deals
+ * @property {Ticket[]} tickets
+ */
+
+/**
+ * @typedef {Object} Deal
+ * @property {string} id
+ * @property {string} title
+ * @property {number} bonusCredits
+ * @property {string} description
+ * @property {boolean} active
+ * @property {string} createdAt
+ */
+
+/**
+ * @typedef {Object} Ticket
+ * @property {string} id
+ * @property {string} email
+ * @property {string} subject
+ * @property {string} message
+ * @property {string} status
+ * @property {string} response
+ * @property {string} createdAt
+ * @property {string} updatedAt
+ */
+
+/**
+ * @returns {OperatorState}
+ */
 const KNOWN_GAMES = [
   "slots",
   "fortune-slots",
@@ -29,24 +67,25 @@ const KNOWN_GAMES = [
 
 function createInitialState() {
   return {
-    mode: "user", // Always default to "user"; "dev" requires explicit dev/test opt-in
+    mode: /** @type {"user" | "dev"} */ ("user"), // Always default to "user"; "dev" requires explicit dev/test opt-in
     maintenance: {
       enabled: false,
       title: "Scheduled Server Maintenance",
       message: "We are updating the game server. Please check back shortly.",
       estimatedReturn: "",
     },
-    disabledGames: [],
+    disabledGames: /** @type {string[]} */ ([]),
     banner: {
       enabled: false,
-      severity: "info", // "info" | "warning" | "critical"
+      severity: /** @type {"info" | "warning" | "critical"} */ ("info"), // "info" | "warning" | "critical"
       text: "",
     },
-    deals: [],
-    tickets: [],
+    deals: /** @type {OperatorState["deals"]} */ ([]),
+    tickets: /** @type {OperatorState["tickets"]} */ ([]),
   };
 }
 
+/** @type {OperatorState} */
 let state = createInitialState();
 let nextDealId = 1;
 let nextTicketId = 1;
@@ -78,10 +117,12 @@ export function getAdminConfig() {
   };
 }
 
+/** @param {string} game */
 export function isGameDisabled(game) {
   return state.disabledGames.includes(String(game || "").toLowerCase());
 }
 
+/** @param {string} game */
 export function assertGamePlayable(game) {
   if (state.maintenance.enabled) {
     return { ok: false, status: 503, error: state.maintenance.message || "Server is currently in maintenance mode." };
@@ -92,6 +133,7 @@ export function assertGamePlayable(game) {
   return { ok: true };
 }
 
+/** @param {string} game @param {boolean} disabled */
 export function setGameDisabled(game, disabled) {
   const normalized = String(game || "").toLowerCase();
   if (!KNOWN_GAMES.includes(normalized)) {
@@ -102,15 +144,18 @@ export function setGameDisabled(game, disabled) {
   else set.delete(normalized);
   state.disabledGames = [...set];
   saveConfigKey("disabledGames", state.disabledGames);
-  publish({
-    type: "operator",
-    text: `Game ${disabled ? "disabled" : "enabled"}: ${normalized}`,
-    severity: "info",
-    game: normalized,
-  });
+  publish(
+    /** @type {{ type: string, text: string, severity: string, game: string }} */ ({
+      type: "operator",
+      text: `Game ${disabled ? "disabled" : "enabled"}: ${normalized}`,
+      severity: "info",
+      game: normalized,
+    }),
+  );
   return [...state.disabledGames];
 }
 
+/** @param {{ enabled?: boolean, title?: string, message?: string, estimatedReturn?: string }} options */
 export function setMaintenanceMode({ enabled, title, message, estimatedReturn } = {}) {
   state.maintenance = {
     enabled: typeof enabled === "boolean" ? enabled : state.maintenance.enabled,
@@ -119,31 +164,37 @@ export function setMaintenanceMode({ enabled, title, message, estimatedReturn } 
     estimatedReturn: typeof estimatedReturn === "string" ? estimatedReturn.trim().slice(0, 80) : state.maintenance.estimatedReturn,
   };
   saveConfigKey("maintenance", state.maintenance);
-  publish({
-    type: "maintenance",
-    text: `Maintenance mode ${state.maintenance.enabled ? "enabled" : "disabled"}`,
-    severity: state.maintenance.enabled ? "warning" : "info",
-  });
+  publish(
+    /** @type {{ type: string, text: string, severity: string }} */ ({
+      type: "maintenance",
+      text: `Maintenance mode ${state.maintenance.enabled ? "enabled" : "disabled"}`,
+      severity: state.maintenance.enabled ? "warning" : "info",
+    }),
+  );
   return { ...state.maintenance };
 }
 
+/** @param {{ enabled?: boolean, severity?: "info" | "warning" | "critical", text?: string }} options */
 export function setWarningBanner({ enabled, severity, text } = {}) {
   const allowedSeverity = new Set(["info", "warning", "critical"]);
-  const nextSeverity = allowedSeverity.has(severity) ? severity : state.banner.severity;
+  const nextSeverity = (severity && allowedSeverity.has(severity)) ? severity : state.banner.severity;
   state.banner = {
     enabled: typeof enabled === "boolean" ? enabled : state.banner.enabled,
     severity: nextSeverity,
     text: typeof text === "string" ? text.trim().slice(0, 240) : state.banner.text,
   };
   saveConfigKey("banner", state.banner);
-  publish({
-    type: "banner",
-    text: state.banner.enabled ? state.banner.text : "Banner cleared",
-    severity: state.banner.severity,
-  });
+  publish(
+    /** @type {{ type: string, text: string, severity: string }} */ ({
+      type: "banner",
+      text: state.banner.enabled ? state.banner.text : "Banner cleared",
+      severity: state.banner.severity,
+    }),
+  );
   return { ...state.banner };
 }
 
+/** @param {string} requestedMode */
 export function setRuntimeMode(requestedMode) {
   if (requestedMode === "user") {
     state.mode = "user";
@@ -162,7 +213,11 @@ export function setRuntimeMode(requestedMode) {
 }
 
 function getDb() {
-  return sessionStore?.db && typeof sessionStore.db.exec === "function" ? sessionStore.db : null;
+  const store = /** @type {{ db: { exec: (sql: string) => unknown; prepare: (sql: string) => { all: () => unknown[]; run: (...args: any[]) => unknown } } | undefined }} */ (
+    /** @type {unknown} */ (sessionStore)
+  );
+  const db = store?.db;
+  return db && typeof db.exec === "function" ? db : null;
 }
 
 function ensureOperatorTables() {
@@ -195,6 +250,7 @@ function ensureOperatorTables() {
   `);
 }
 
+/** @param {string} key @param {unknown} value */
 function saveConfigKey(key, value) {
   const db = getDb();
   if (!db) return;
@@ -206,6 +262,7 @@ function saveConfigKey(key, value) {
   `).run(key, JSON.stringify(value), new Date().toISOString());
 }
 
+/** @param {Deal} deal */
 function upsertDealRow(deal) {
   const db = getDb();
   if (!db) return;
@@ -221,6 +278,7 @@ function upsertDealRow(deal) {
   `).run(deal.id, deal.title, deal.bonusCredits, deal.description, deal.active ? 1 : 0, deal.createdAt);
 }
 
+/** @param {Ticket} ticket */
 function upsertTicketRow(ticket) {
   const db = getDb();
   if (!db) return;
@@ -250,7 +308,9 @@ function hydrateFromDb() {
   ensureOperatorTables();
 
   const initial = createInitialState();
-  const configRows = db.prepare("SELECT key, value_json FROM operator_config").all();
+  const configRows = /** @type {{ key: string, value_json: string }[]} */ (
+    db.prepare("SELECT key, value_json FROM operator_config").all()
+  );
   for (const row of configRows) {
     try {
       const parsed = JSON.parse(row.value_json);
@@ -270,18 +330,23 @@ function hydrateFromDb() {
 
   initial.deals = db.prepare(
     "SELECT id, title, bonus_credits, description, active, created_at FROM operator_deals ORDER BY created_at DESC, id DESC"
-  ).all().map((r) => ({
-    id: r.id,
-    title: r.title,
-    bonusCredits: Number(r.bonus_credits) || 0,
-    description: r.description || "",
-    active: Boolean(r.active),
-    createdAt: r.created_at,
-  }));
+  ).all().map(
+    /** @param {any} r */
+    (r) => ({
+      id: r.id,
+      title: r.title,
+      bonusCredits: Number(r.bonus_credits) || 0,
+      description: r.description || "",
+      active: Boolean(r.active),
+      createdAt: r.created_at,
+    }),
+  );
 
   initial.tickets = db.prepare(
     "SELECT id, email, subject, message, status, response, created_at, updated_at FROM support_tickets ORDER BY created_at DESC, id DESC"
-  ).all().map((r) => ({
+  ).all().map(
+    /** @param {any} r */
+    (r) => ({
     id: r.id,
     email: r.email || "",
     subject: r.subject,
@@ -307,6 +372,7 @@ function hydrateFromDb() {
 
 hydrateFromDb();
 
+/** @param {{ title: string, bonusCredits?: number, description?: string, active?: boolean }} options */
 export function createDeal({ title, bonusCredits = 0, description = "", active = true }) {
   const cleanTitle = String(title || "").trim();
   const cleanBonus = Number(bonusCredits);
@@ -324,27 +390,33 @@ export function createDeal({ title, bonusCredits = 0, description = "", active =
   };
   state.deals.unshift(deal);
   upsertDealRow(deal);
-  publish({
-    type: "deal",
-    text: `Promo deal created: ${deal.title} (+${deal.bonusCredits} credits)`,
-    severity: "info",
-  });
+  publish(
+    /** @type {{ type: string, text: string, severity: string }} */ ({
+      type: "deal",
+      text: `Promo deal created: ${deal.title} (+${deal.bonusCredits} credits)`,
+      severity: "info",
+    }),
+  );
   return deal;
 }
 
+/** @param {string} id @param {boolean} active */
 export function toggleDeal(id, active) {
   const deal = state.deals.find((item) => item.id === id);
   if (!deal) throw new Error("Deal not found.");
   deal.active = Boolean(active);
   upsertDealRow(deal);
-  publish({
-    type: "deal",
-    text: `Promo deal ${deal.active ? "activated" : "paused"}: ${deal.title}`,
-    severity: "info",
-  });
+  publish(
+    /** @type {{ type: string, text: string, severity: string }} */ ({
+      type: "deal",
+      text: `Promo deal ${deal.active ? "activated" : "paused"}: ${deal.title}`,
+      severity: "info",
+    }),
+  );
   return deal;
 }
 
+/** @param {{ email?: string, subject: string, message: string }} options */
 export function createSupportTicket({ email = "", subject, message }) {
   const cleanSubject = String(subject || "").trim();
   const cleanMessage = String(message || "").trim();
@@ -363,14 +435,17 @@ export function createSupportTicket({ email = "", subject, message }) {
   };
   state.tickets.unshift(ticket);
   upsertTicketRow(ticket);
-  publish({
-    type: "ticket",
-    text: `Support ticket ${ticket.id} submitted: ${ticket.subject}`,
-    severity: "info",
-  });
+  publish(
+    /** @type {{ type: string, text: string, severity: string }} */ ({
+      type: "ticket",
+      text: `Support ticket ${ticket.id} submitted: ${ticket.subject}`,
+      severity: "info",
+    }),
+  );
   return ticket;
 }
 
+/** @param {string} id @param {{ decision: "approved" | "denied", response?: string }} options */
 export function reviewSupportTicket(id, { decision, response = "" }) {
   const ticket = state.tickets.find((item) => item.id === id);
   if (!ticket) throw new Error("Support ticket not found.");
@@ -381,11 +456,13 @@ export function reviewSupportTicket(id, { decision, response = "" }) {
   ticket.response = String(response || "").trim().slice(0, 600);
   ticket.updatedAt = new Date().toISOString();
   upsertTicketRow(ticket);
-  publish({
-    type: "ticket",
-    text: `Support ticket ${ticket.id} ${decision}`,
-    severity: "info",
-  });
+  publish(
+    /** @type {{ type: string, text: string, severity: string }} */ ({
+      type: "ticket",
+      text: `Support ticket ${ticket.id} ${decision}`,
+      severity: "info",
+    }),
+  );
   return ticket;
 }
 

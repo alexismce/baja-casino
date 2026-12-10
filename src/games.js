@@ -12,15 +12,27 @@ import {
   playThreeCardPoker,
 } from "./table-games.js";
 
+/** @param {string} rank */
 function cardValue(rank) {
   if (rank === "A") return 11;
   if (["K", "Q", "J"].includes(rank)) return 10;
   return Number(rank);
 }
 
+/**
+ * @param {{ rank: string }[]} cards
+ * @returns {number}
+ */
 export function scoreHand(cards) {
-  let total = cards.reduce((sum, card) => sum + cardValue(card.rank), 0);
-  let aces = cards.filter((card) => card.rank === "A").length;
+  let total = cards.reduce(
+    /** @param {number} sum @param {{ rank: string }} card */
+    (sum, card) => sum + cardValue(card.rank),
+    0,
+  );
+  let aces = cards.filter(
+    /** @param {{ rank: string }} card */
+    (card) => card.rank === "A",
+  ).length;
 
   while (total > 21 && aces > 0) {
     total -= 10;
@@ -30,14 +42,17 @@ export function scoreHand(cards) {
   return total;
 }
 
+/** @param {(max: number) => number} randomInt @param {number} bet */
 function playSlots(randomInt, bet) {
   return spinReels(bet, randomInt);
 }
 
+/** @param {(max: number) => number} randomInt @param {number} bet @param {unknown} choice */
 function playRoulette(randomInt, bet, choice) {
   return playRouletteChoice(randomInt, bet, choice);
 }
 
+/** @param {(max: number) => number} randomInt @param {number} bet @param {unknown} choice */
 function playCoinFlip(randomInt, bet, choice) {
   const result = randomInt(2) === 0 ? "heads" : "tails";
   const won = result === choice;
@@ -52,6 +67,7 @@ function playCoinFlip(randomInt, bet, choice) {
   };
 }
 
+/** @param {(max: number) => number} randomInt @param {number} bet @param {unknown} choice */
 function playDiceRoll(randomInt, bet, choice) {
   const number = randomInt(6) + 1;
   const won = number === choice;
@@ -68,7 +84,14 @@ function playDiceRoll(randomInt, bet, choice) {
   };
 }
 
-export function playGame({ game, bet, choice, fortune, streak = 0 }, randomInt = (max) => getSecureRandomNumber(0, max - 1)) {
+/**
+ * @param {{ game: string, bet: number, choice: unknown, fortune: unknown, streak?: number }} param0
+ * @param {(max: number) => number} [randomInt]
+ */
+export function playGame(
+  { game, bet, choice, fortune, streak = 0 },
+  randomInt = (max) => getSecureRandomNumber(0, max - 1),
+) {
   if (THEMED_SLOT_IDS.includes(game)) {
     return spinThemedSlotMachine(game, bet, { fortune: Boolean(fortune), streak }, randomInt);
   }
@@ -94,9 +117,9 @@ export function playGame({ game, bet, choice, fortune, streak = 0 }, randomInt =
     case "plinko":
       return playPlinko(randomInt, bet, choice);
     case "wheel":
-      return playWheel(randomInt, bet, choice);
+      return playWheel(randomInt, bet);
     case "scratch":
-      return playScratch(randomInt, bet, choice);
+      return playScratch(randomInt, bet);
     default:
       throw new Error("Unsupported game.");
   }
@@ -111,6 +134,7 @@ export function playGame({ game, bet, choice, fortune, streak = 0 }, randomInt =
 const CRASH_MAX = 100;
 const CRASH_HOUSE_EDGE = 1.01;
 
+/** @param {(max: number) => number} randomInt @returns {number} */
 function crashPoint(randomInt) {
   const roll = Math.max(0, Math.min(9999, randomInt(10000)));
   // Fair curve: P(crashPoint >= m) ~ 1/m, then apply house edge.
@@ -118,12 +142,18 @@ function crashPoint(randomInt) {
   return Math.max(1, Math.floor((fair / CRASH_HOUSE_EDGE) * 100) / 100);
 }
 
+/**
+ * @param {(max: number) => number} randomInt
+ * @param {number} bet
+ * @param {unknown} choice
+ */
 function playCrash(randomInt, bet, choice) {
-  const cashout = Number.isFinite(Number(choice?.cashoutMultiplier))
-    ? Number(choice.cashoutMultiplier)
+  const c = /** @type {{ cashoutMultiplier?: unknown; autoCashout?: unknown } | undefined} */ (choice);
+  const cashout = Number.isFinite(Number(c?.cashoutMultiplier))
+    ? Number(c?.cashoutMultiplier)
     : 0;
-  const autoCashout = Number.isFinite(Number(choice?.autoCashout))
-    ? Number(choice.autoCashout)
+  const autoCashout = Number.isFinite(Number(c?.autoCashout))
+    ? Number(c?.autoCashout)
     : 0;
   const effectiveCashout = autoCashout > 0 ? autoCashout : cashout;
 
@@ -154,20 +184,30 @@ function playCrash(randomInt, bet, choice) {
 // Server-selected drop bucket. Risk widens the payout spread; rows set the peg
 // count (visual only on the client). Payout multipliers sit at the board edges
 // for high risk and concentrate near the center for low risk.
-const PLINKO_ROWS = Object.freeze({ low: 8, medium: 12, high: 16 });
+const PLINKO_ROWS = /** @type {Readonly<Record<"low" | "medium" | "high", number>>} */ (
+  Object.freeze({ low: 8, medium: 12, high: 16 })
+);
 
-const PLINKO_PAYOUTS = Object.freeze({
-  low: Object.freeze([0.5, 1, 1.5, 2, 3, 5, 3, 2, 1.5, 1, 0.5]),
-  medium: Object.freeze([0.2, 0.5, 1, 2, 4, 10, 4, 2, 1, 0.5, 0.2]),
-  high: Object.freeze([0.1, 0.3, 1, 3, 10, 50, 10, 3, 1, 0.3, 0.1]),
-});
+const PLINKO_PAYOUTS = /** @type {Readonly<Record<"low" | "medium" | "high", readonly number[]>>} */ (
+  Object.freeze({
+    low: Object.freeze([0.5, 1, 1.5, 2, 3, 5, 3, 2, 1.5, 1, 0.5]),
+    medium: Object.freeze([0.2, 0.5, 1, 2, 4, 10, 4, 2, 1, 0.5, 0.2]),
+    high: Object.freeze([0.1, 0.3, 1, 3, 10, 50, 10, 3, 1, 0.3, 0.1]),
+  })
+);
 
+/**
+ * @param {(max: number) => number} randomInt
+ * @param {number} bet
+ * @param {unknown} choice
+ */
 function playPlinko(randomInt, bet, choice) {
-  const risk = ["low", "medium", "high"].includes(choice?.risk)
-    ? choice.risk
-    : "medium";
-  const rows = Number.isFinite(Number(choice?.rows))
-    ? Math.max(4, Math.min(16, Number(choice.rows)))
+  const c = /** @type {{ risk?: unknown; rows?: unknown } | undefined} */ (choice);
+  const risk = /** @type {"low" | "medium" | "high"} */ (
+    ["low", "medium", "high"].includes(String(c?.risk)) ? c?.risk : "medium"
+  );
+  const rows = Number.isFinite(Number(c?.rows))
+    ? Math.max(4, Math.min(16, Number(c?.rows)))
     : PLINKO_ROWS[risk];
   const payouts = PLINKO_PAYOUTS[risk];
   const bucketCount = payouts.length;
@@ -211,6 +251,7 @@ const WHEEL_SEGMENTS = Object.freeze([
   { label: "2×", multiplier: 2 },
 ]);
 
+/** @param {(max: number) => number} randomInt @param {number} bet */
 function playWheel(randomInt, bet) {
   const index = Math.max(0, Math.min(WHEEL_SEGMENTS.length - 1, randomInt(WHEEL_SEGMENTS.length)));
   const segment = WHEEL_SEGMENTS[index];
@@ -239,14 +280,17 @@ function playWheel(randomInt, bet) {
 // client performs the destination-out scratch reveal; the symbols and payout
 // are server-authoritative.
 const SCRATCH_SYMBOLS = Object.freeze(["7", "★", "BAR", "♥", "♦"]);
-const SCRATCH_WINS = Object.freeze({
-  "7": 20,
-  "★": 10,
-  BAR: 5,
-  "♥": 2,
-  "♦": 2,
-});
+const SCRATCH_WINS = /** @type {Record<string, number>} */ (
+  Object.freeze({
+    "7": 20,
+    "★": 10,
+    BAR: 5,
+    "♥": 2,
+    "♦": 2,
+  })
+);
 
+/** @param {(max: number) => number} randomInt @param {number} bet */
 function playScratch(randomInt, bet) {
   // Build a 3x3 card. Decide upfront whether it's a winner and which symbol.
   const isWinner = randomInt(4) === 0; // ~25% win rate
@@ -304,7 +348,7 @@ function playScratch(randomInt, bet) {
     }
   }
 
-  const multiplier = winLines > 0 ? SCRATCH_WINS[winningSymbol] || 1 : 0;
+  const multiplier = winLines > 0 && winningSymbol ? (SCRATCH_WINS[winningSymbol] || 1) : 0;
   const payout = Math.floor(bet * multiplier);
 
   return {
@@ -336,6 +380,7 @@ const MINES_TILES = MINES_ROWS * MINES_COLS;
 
 const minesSessions = new Map();
 
+/** @param {number} revealedCount @param {number} mineCount @returns {number} */
 function minesMultiplier(revealedCount, mineCount) {
   // Each safe reveal raises the cash-out value; more mines = steeper curve.
   const safeTiles = MINES_TILES - mineCount;
@@ -343,6 +388,7 @@ function minesMultiplier(revealedCount, mineCount) {
   return Math.min(100, (safeTiles / Math.max(1, safeTiles - revealedCount)) * 1.15);
 }
 
+/** @param {(max: number) => number} randomInt @param {number} mineCount @returns {Set<number>} */
 function generateMines(randomInt, mineCount) {
   const mines = new Set();
   const count = Math.max(1, Math.min(24, mineCount));
@@ -352,6 +398,11 @@ function generateMines(randomInt, mineCount) {
   return mines;
 }
 
+/**
+ * @param {(max: number) => number} randomInt
+ * @param {number} bet
+ * @param {number} mineCount
+ */
 export function startMines(randomInt, bet, mineCount) {
   const mines = generateMines(randomInt, mineCount);
   const state = {
@@ -366,6 +417,10 @@ export function startMines(randomInt, bet, mineCount) {
   return state;
 }
 
+/**
+ * @param {{ mines: Set<number>, revealed: Set<number>, active: boolean, mineCount: number, bet: number, cashValue: number }} minesState
+ * @param {number} tileIndex
+ */
 export function revealMines(minesState, tileIndex) {
   if (!minesState || !minesState.active) {
     return { error: "No active mines game.", payout: 0 };
@@ -409,6 +464,9 @@ export function revealMines(minesState, tileIndex) {
   };
 }
 
+/**
+ * @param {{ cashValue: number, revealed: { size: number }, active: boolean }} minesState
+ */
 export function cashoutMines(minesState) {
   if (!minesState || !minesState.revealed.size) {
     return { payout: 0, active: false };
@@ -422,15 +480,18 @@ export function cashoutMines(minesState) {
   };
 }
 
+/** @param {string} sessionId */
 export function getMinesState(sessionId) {
   return minesSessions.get(sessionId);
 }
 
+/** @param {string} sessionId @param {unknown} state */
 export function setMinesState(sessionId, state) {
   if (state) minesSessions.set(sessionId, state);
   else minesSessions.delete(sessionId);
 }
 
+/** @param {string} sessionId */
 export function clearMinesState(sessionId) {
   minesSessions.delete(sessionId);
 }
