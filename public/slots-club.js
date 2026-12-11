@@ -2305,6 +2305,25 @@
     setRealm(savedRealm || "cosmic");
     syncSlotsView("gallery", { pushHistory: false, updateUrl: false });
   }
+  function preloadSlotAssets() {
+    if (typeof slotAssetsReady !== "undefined" && slotAssetsReady) return Promise.resolve();
+    if (typeof slotAssetsReady !== "undefined") slotAssetsReady = true;
+    const syms = typeof SLOT_ASSET_SYMBOLS !== "undefined"
+      ? SLOT_ASSET_SYMBOLS
+      : ["SEVEN", "BELL", "WATERMELON", "GRAPES", "CHERRY", "WILD", "SCATTER"];
+    return Promise.all(
+      syms.map((symbol) =>
+        fetch(`/client/assets/slots/${symbol.toLowerCase()}.svg`, { cache: "no-store" })
+          .then((res) => (res.ok ? res.text() : ""))
+          .then((svg) => {
+            if (svg && typeof slotAssetCache !== "undefined") {
+              slotAssetCache.set(symbol, svg);
+            }
+          })
+          .catch(() => {})
+      )
+    );
+  }
 
   void preloadSlotAssets();
   syncTurboAndWheelUi();
