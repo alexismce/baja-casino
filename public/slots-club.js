@@ -895,25 +895,6 @@
     return `<polygon points="32,12 46,28 32,52 18,28" fill="#5eead4" stroke="#ccfbf1" stroke-width="2.2"/><line x1="18" y1="28" x2="46" y2="28" stroke="#0f766e" stroke-width="2"/>`;
   }
 
-  async function preloadSlotAssets() {
-    if (slotAssetsReady) return;
-    slotAssetsReady = true;
-    await Promise.all(
-      SLOT_ASSET_SYMBOLS.map(async (symbol) => {
-        try {
-          const res = await fetch(
-            `/client/assets/slots/${symbol.toLowerCase()}.svg`,
-            { cache: "no-store" },
-          );
-          if (!res.ok) return;
-          const text = await res.text();
-          const match = text.match(/<svg[^>]*>([\s\S]*)<\/svg>/i);
-          if (match) slotAssetCache.set(symbol, match[1]);
-        } catch {}
-      }),
-    );
-  }
-
   function createSymbolSvg(symbol, realmOverride = activeRealm) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 64 64");
@@ -1423,6 +1404,8 @@
   }
 
   function enterMachine(realmKey, { pushHistory = true, updateUrl = true } = {}) {
+    enterSlotImmersive();
+    showSlotSplash(realmKey);
     if (spinning) return;
     setRealm(realmKey);
     syncSlotsView("stage", { pushHistory, updateUrl });
@@ -1431,6 +1414,7 @@
   }
 
   function returnToSlotsLobby({ pushHistory = true } = {}) {
+    exitSlotImmersive();
     if (spinning) {
       winReadoutEl.className = "club-win-readout loss";
       resultTextEl.textContent = "Finish the current spin before returning to Slots Lobby.";
@@ -2331,3 +2315,8 @@
   syncAvailabilityUi();
   loadInitialState();
 })();
+
+  exitToLobbyBtn?.addEventListener("click", () => {
+    exitSlotImmersive();
+    if (typeof returnToSlotsLobby === "function") returnToSlotsLobby();
+  });
