@@ -1283,6 +1283,26 @@ function videoPokerResponse(store, sessionId, action, input) {
 
 export function attachRealtime(io, store = sessionStore) {
   globalThis.__luckyLoungeIo = io;
+  io.engine.on("headers", (headers, request) => {
+    if (!isSameOrigin(request)) return;
+    const existingId = cookieValue(request, SESSION_COOKIE);
+    if (existingId && store.get(existingId)) return;
+    const id = randomBytes(32).toString("base64url");
+    store.create(id, STARTING_BALANCE, Date.now());
+    request._provisionedSessionId = id;
+    const forwardedProto = String(request.headers["x-forwarded-proto"] ?? "")
+      .split(",")[0]
+      .trim()
+      .toLowerCase();
+    const isHttps = request.socket?.encrypted || forwardedProto === "https";
+    const attrs = isHttps
+      ? "SameSite=Lax; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS + "; Secure"
+      : "SameSite=Strict; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS;
+    const cookieStr = `${SESSION_COOKIE}=${id}; HttpOnly; ${attrs}`;
+    const prev = headers["Set-Cookie"];
+    headers["Set-Cookie"] = Array.isArray(prev) ? [...prev, cookieStr] : prev ? [prev, cookieStr] : cookieStr;
+  });
+
   io.use((socket, next) => {
     const request = socket.request;
     if (!isSameOrigin(request)) {
@@ -1290,7 +1310,7 @@ export function attachRealtime(io, store = sessionStore) {
       return;
     }
 
-    const sessionId = cookieValue(request, SESSION_COOKIE);
+    const sessionId = request._provisionedSessionId || cookieValue(request, SESSION_COOKIE);
     if (!store.get(sessionId)) {
       next(
         new Error(
@@ -1479,6 +1499,7 @@ export function createApp(store = sessionStore) {
         }
 
         if (request.method === "GET" && url.pathname === "/api/state") {
+          response.setHeader("Cache-Control", "no-store");
           const session = getOrCreateSession(request, response, store);
           if (!checkRateLimit(session.id)) {
             sendJson(response, 429, {
