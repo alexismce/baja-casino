@@ -565,6 +565,28 @@
   let streak = 0;
   let freeSpins = 0;
   let spinning = false;
+
+  function seedCachedBalance() {
+    if (balanceLoaded && typeof balance === "number") return;
+    try {
+      const raw = window.localStorage?.getItem("baja_casino_balance") || window.localStorage?.getItem("lucky_lounge_balance");
+      const parsed = raw !== null ? Number(raw) : NaN;
+      if (Number.isFinite(parsed) && parsed >= 0) {
+        balance = parsed;
+        balanceLoaded = true;
+        if (balanceCreditsEl) balanceCreditsEl.textContent = parsed.toLocaleString();
+        if (fsBalanceValueEl) fsBalanceValueEl.textContent = parsed.toLocaleString();
+      }
+    } catch (_) {}
+  }
+  seedCachedBalance();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      seedCachedBalance();
+      if (typeof syncControls === "function") syncControls();
+    }
+  });
+
   let turboMode = false;
   let autoRemaining = 0;
   let columnsState = Array.from({ length: 5 }, () => ["SEVEN", "WATERMELON", "GRAPES"]);
@@ -720,7 +742,7 @@
     }
 
     if (!spinning) {
-      const blocked = !balanceLoaded || isActiveMachinePaused();
+      const blocked = spinning || isActiveMachinePaused();
       spinBtn.disabled = blocked;
       freeSpinBtn.disabled = blocked;
       autoBtn.disabled = blocked;

@@ -4175,3 +4175,18 @@ body.game-room[data-room-view="stage"] .table-gallery-view {
 
 
 
+
+
+/* Slots Club full-width centered cabinet stage */
+body.slots-club-page .game-room .game-container.slot-mode,
+body.slots-club-page #club-cabinet,
+body.immersive-game .game-container.slot-mode {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  justify-self: center;
+}
+body.slots-club-page .game-room .game-container.slot-mode canvas {
+  max-width: 100%;
+  margin-inline: auto;
+}
