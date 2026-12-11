@@ -2324,6 +2324,25 @@
       )
     );
   }
+  function preloadSlotAssets() {
+    if (slotAssetsReady) return Promise.resolve();
+    slotAssetsReady = true;
+    return Promise.all(
+      SLOT_ASSET_SYMBOLS.map((symbol) =>
+        fetch(`/client/assets/slots/${symbol.toLowerCase()}.svg`, { cache: "no-store" })
+          .then((res) => (res.ok ? res.text() : ""))
+          .then((svg) => {
+            if (svg) slotAssetCache.set(symbol, svg);
+          })
+          .catch(() => {})
+      )
+    );
+  }
+
+  exitToLobbyBtn?.addEventListener("click", () => {
+    exitSlotImmersive();
+    returnToSlotsLobby({ pushHistory: true });
+  });
 
   void preloadSlotAssets();
   syncTurboAndWheelUi();
@@ -2334,8 +2353,3 @@
   syncAvailabilityUi();
   loadInitialState();
 })();
-
-  exitToLobbyBtn?.addEventListener("click", () => {
-    exitSlotImmersive();
-    if (typeof returnToSlotsLobby === "function") returnToSlotsLobby();
-  });
