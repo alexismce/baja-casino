@@ -399,18 +399,17 @@ h1 { color: var(--cream); font-family: var(--font-display); text-shadow: 0 2px 1
   touch-action: manipulation;
 }
 .slot-deck-button {
-  min-height: 64px;
+  min-height: calc(48px + 16vw);
+  min-height: min(64px, 88px);
   border: 2px solid #8f4cb2;
   border-radius: 10px;
   background: linear-gradient(160deg, #38234e, #1a1531);
   box-shadow: inset 0 1px #ffffff18, 0 4px 0 #090a09;
-  font-size: 14px;
+  font-size: clamp(13px, 2vw, 15px);
 }
 .slot-deck-button span {
+  font-size: clamp(12px, 1.8vw, 15px);
   color: #f8e2a5;
-  font-size: 15px;
-  font-weight: 900;
-  letter-spacing: .7px;
 }
 .slot-deck-button small,
 .slot-spin-button small {
@@ -449,18 +448,19 @@ h1 { color: var(--cream); font-family: var(--font-display); text-shadow: 0 2px 1
 }
 .slot-spin-button {
   flex: 1.15;
-  min-height: 78px;
+  min-height: calc(56px + 22vw);
+  min-height: min(78px, 104px);
   border: 4px solid #ffcc00;
   border-radius: 999px;
   color: #fff;
   background: radial-gradient(circle, #ff514f, #df1639 70%, #870b42);
-  box-shadow: 0 6px 0 #650c35, 0 10px 22px #ff2f825e, 0 0 18px #ff3c9b73;
+  box-shadow: 0 4px 0 #650c35, 0 7px 14px #ff2f825e, 0 0 12px #ff3c9b73;
   font-weight: 900;
-  letter-spacing: 2px;
+  letter-spacing: clamp(1px, 0.5vw, 2px);
   text-transform: uppercase;
-  transition: transform 80ms ease, box-shadow 80ms ease, filter 160ms ease;
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 160ms ease;
 }
-.slot-spin-button span { font-size: 23px; }
+.slot-spin-button span { font-size: clamp(20px, 3vw, 24px); }
 .slot-spin-button:hover:not(:disabled) {
   color: #fff;
   background: radial-gradient(circle, #ff7770, #ed2452 70%, #a80e57);
@@ -4189,4 +4189,14 @@ body.immersive-game .game-container.slot-mode {
 body.slots-club-page .game-room .game-container.slot-mode canvas {
   max-width: 100%;
   margin-inline: auto;
+}
+
+@media (max-width: 760px) {
+  .reel-col { grid-template-rows: repeat(3, 1fr); }
+  .reel-symbol-svg { width: 56px !important; height: 56px !important; }
+  .slot-deck-button { padding: 6px 8px; }
+  .slot-spin-button { min-height: 72px; padding: 6px 8px; }
+}
+@media (max-width: 520px) {
+  .reel-symbol-svg { width: 48px !important; height: 48px !important; }
 }
