@@ -190,6 +190,19 @@
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
+/* Two-line bankroll pill (Slots Club style): currency on top, credits sub-line below */
+.route-balance-readout.club-balance-box {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  padding: 5px 12px;
+}
+.route-balance-readout.club-balance-box small {
+  color: var(--ll-muted, #a9b8af);
+  font-family: var(--ll-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+}
+
 .route-balance-action:hover,
 .route-balance-action:focus-visible {
   background: var(--ll-brass, #e8c981);

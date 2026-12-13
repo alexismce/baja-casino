@@ -35,10 +35,10 @@
     <a class="skip-link" href="#games">Skip to games</a>
     <div class="page-shell">
       <div id="lobby-warning-banner" class="lobby-banner" role="status" aria-live="polite" hidden></div>
-      <header class="topbar">
-        <a class="brand" href="/" aria-label="Lucky Lounge home">
-          <span class="brand-mark glint-effect">L</span>
-          <span class="brand-text">Lucky Lounge <sup class="demo-badge">DEMO</sup></span>
+      <header class="route-topbar club-topbar">
+        <a class="route-brand" href="/" aria-label="Lucky Lounge home">
+          <span class="route-brand-mark" aria-hidden="true">L</span>
+        <span>Lucky Lounge <span class="demo-badge">DEMO</span></span>
         </a>
         <nav class="lounge-route-nav" aria-label="Primary sections">
           <a class="lounge-route-link" href="/" aria-current="page">Lounge</a>
@@ -48,13 +48,14 @@
           <a class="lounge-route-link" href="/wallet" data-nav-wallet>Wallet</a>
           <a class="lounge-route-link" href="/login" data-nav-account>Account</a>
         </nav>
-        <div class="header-actions">
-          <div class="balance-card premium-glow" aria-live="polite" data-auth-only hidden>
-            <span class="balance-label" data-i18n="demoCreditsLabel">BANKROLL</span>
-            <strong id="balance" class="font-display gold-foil-text" data-global-balance>—</strong>
-          </div>
-          <a class="header-button primary" href="/wallet" data-auth-only hidden>+ Wallet</a>
+        <div class="route-action-zone club-action-zone">
+        <div class="route-balance-readout club-balance-box" aria-live="polite">
+          <span id="club-currency-label">BANKROLL · USD</span>
+          <strong id="balance" data-global-balance>Loading…</strong>
+          <small id="balance-credits" data-global-credits>— credits</small>
         </div>
+        <a class="route-balance-action" href="/wallet">+ Wallet</a>
+      </div>
       </header>
 
       <main>
