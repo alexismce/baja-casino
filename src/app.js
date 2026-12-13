@@ -1,6 +1,16 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  SESSION_COOKIE,
+  SESSION_MAX_AGE_SECONDS,
+  STARTING_BALANCE,
+  MAX_BET,
+  RATE_WINDOW_MS,
+  RATE_LIMIT,
+  DAILY_REWARD,
+  ACHIEVEMENTS,
+} from "./config.js";
 import { createStaticHandler } from "./http/static-routes.js";
 import { createAdminHandler } from "./http/admin-routes.js";
 import { createApiRoutesHandler } from "./http/api-routes.js";
@@ -27,7 +37,6 @@ import { playGame } from "./games.js";
 import {
   assertGamePlayable,
   createDeal,
-  createSupportTicket,
   getAdminConfig,
   getPublicLobbyConfig,
   reviewSupportTicket,
@@ -54,37 +63,16 @@ import {
   startVideoPoker,
 } from "./video-poker.js";
 import {
-  BACCARAT_CHOICES,
-  CRAPS_CHOICES,
-  ROULETTE_OUTSIDE_CHOICES,
-  THREECARD_CHOICES,
-  normalizeRouletteChoices,
-} from "./table-games.js";
+  validatePlayRequest,
+  requestIdFrom,
+  achievementLabels,
+  getSlotHeat,
+} from "./game/service.js";
 
-const SESSION_COOKIE = "lucky_session";
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
-const STARTING_BALANCE = 1000;
-const MAX_BET = 100;
-const RATE_WINDOW_MS = 10_000;
-const RATE_LIMIT = 20;
 const rateLimits = new Map();
 const slotHeatByScope = new Map();
 const loginAttempts = new Map();
-const DAILY_REWARD = 100;
 let activeSocketCount = 0;
-const ACHIEVEMENTS = {
-  "first-game": { title: "First Play", description: "Play your first game." },
-  "ten-games": { title: "Game Explorer", description: "Complete 10 games." },
-  "first-win": { title: "First Win", description: "Win a game." },
-  "game-explorer": {
-    title: "Try Three",
-    description: "Play three different games.",
-  },
-  "pattern-finder": {
-    title: "Pattern Finder",
-    description: "Complete a row or column in the Slots bonus puzzle.",
-  },
-};
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
 
@@ -222,7 +210,6 @@ const staticFiles = new Map([
   ["/join/", ["public/welcome.html", "text/html; charset=utf-8"]],
   ["/welcome.css", ["public/welcome.css", "text/css; charset=utf-8"]],
   ["/welcome.js", ["public/welcome.js", "text/javascript; charset=utf-8"]],
-
   ["/arcade", ["public/slots-club.html", "text/html; charset=utf-8"]],
   ["/arcade/", ["public/slots-club.html", "text/html; charset=utf-8"]],
   ["/slots", ["public/slots-club.html", "text/html; charset=utf-8"]],
@@ -254,41 +241,10 @@ const staticFiles = new Map([
   ["/cashier/", ["public/wallet.html", "text/html; charset=utf-8"]],
   ["/wallet.css", ["public/wallet.css", "text/css; charset=utf-8"]],
   ["/wallet.js", ["public/wallet.js", "text/javascript; charset=utf-8"]],
-  ["/welcome", ["public/welcome.html", "text/html; charset=utf-8"]],
-  ["/welcome/", ["public/welcome.html", "text/html; charset=utf-8"]],
-  ["/join", ["public/welcome.html", "text/html; charset=utf-8"]],
-  ["/join/", ["public/welcome.html", "text/html; charset=utf-8"]],
-  ["/welcome.css", ["public/welcome.css", "text/css; charset=utf-8"]],
-  ["/welcome.js", ["public/welcome.js", "text/javascript; charset=utf-8"]],
   ["/architecture", ["public/architecture.html", "text/html; charset=utf-8"]],
   ["/architecture/", ["public/architecture.html", "text/html; charset=utf-8"]],
   ["/architecture.css", ["public/architecture.css", "text/css; charset=utf-8"]],
   ["/architecture.js", ["public/architecture.js", "text/javascript; charset=utf-8"]],
-  ["/arcade", ["public/slots-club.html", "text/html; charset=utf-8"]],
-  ["/arcade/", ["public/slots-club.html", "text/html; charset=utf-8"]],
-  ["/slots-sfx.js", ["public/slots-sfx.js", "text/javascript; charset=utf-8"]],
-  ["/slots-club", ["public/slots-club.html", "text/html; charset=utf-8"]],
-  ["/slots-club/", ["public/slots-club.html", "text/html; charset=utf-8"]],
-  ["/slots-club.css", ["public/slots-club.css", "text/css; charset=utf-8"]],
-  ["/slots-club.js", ["public/slots-club.js", "text/javascript; charset=utf-8"]],
-  ["/games/cosmic-slots.html", ["public/slots-club.html", "text/html; charset=utf-8"]],
-  ["/games/multi-theme-slots.html", ["public/slots-club.html", "text/html; charset=utf-8"]],
-  ["/admin", ["public/admin.html", "text/html; charset=utf-8"]],
-  ["/admin/", ["public/admin.html", "text/html; charset=utf-8"]],
-  ["/admin.css", ["public/admin.css", "text/css; charset=utf-8"]],
-  ["/admin.js", ["public/admin.js", "text/javascript; charset=utf-8"]],
-  ["/login", ["public/login.html", "text/html; charset=utf-8"]],
-  ["/login/", ["public/login.html", "text/html; charset=utf-8"]],
-  ["/account", ["public/login.html", "text/html; charset=utf-8"]],
-  ["/account/", ["public/login.html", "text/html; charset=utf-8"]],
-  ["/login.css", ["public/login.css", "text/css; charset=utf-8"]],
-  ["/login.js", ["public/login.js", "text/javascript; charset=utf-8"]],
-  ["/wallet", ["public/wallet.html", "text/html; charset=utf-8"]],
-  ["/wallet/", ["public/wallet.html", "text/html; charset=utf-8"]],
-  ["/cashier", ["public/wallet.html", "text/html; charset=utf-8"]],
-  ["/cashier/", ["public/wallet.html", "text/html; charset=utf-8"]],
-  ["/wallet.css", ["public/wallet.css", "text/css; charset=utf-8"]],
-  ["/wallet.js", ["public/wallet.js", "text/javascript; charset=utf-8"]],
   [
     "/assets/aistudio/baja-casino-bg_0c940577.jpg",
     ["public/assets/aistudio/baja-casino-bg_0c940577.jpg", "image/jpeg"],
@@ -301,18 +257,10 @@ const staticFiles = new Map([
   ["/client/artifacts.js", ["client/artifacts.js", "text/javascript; charset=utf-8"]],
   ["/client/styles.css", ["client/styles.css", "text/css; charset=utf-8"]],
   ["/client/app.js", ["client/app.js", "text/javascript; charset=utf-8"]],
-  ["/client", ["client/index.html", "text/html; charset=utf-8"]],
-  ["/client/", ["client/index.html", "text/html; charset=utf-8"]],
-  ["/table-room", ["client/index.html", "text/html; charset=utf-8"]],
-  ["/table-room/", ["client/index.html", "text/html; charset=utf-8"]],
-  ["/tables", ["client/index.html", "text/html; charset=utf-8"]],
-  ["/client/artifacts.js", ["client/artifacts.js", "text/javascript; charset=utf-8"]],
-  ["/client/styles.css", ["client/styles.css", "text/css; charset=utf-8"]],
   [
     "/client/slots-layout.css",
     ["client/slots-layout.css", "text/css; charset=utf-8"],
   ],
-  ["/client/app.js", ["client/app.js", "text/javascript; charset=utf-8"]],
   [
     "/client/bonus-audio.js",
     ["client/bonus-audio.js", "text/javascript; charset=utf-8"],
@@ -719,113 +667,6 @@ async function readJson(request) {
   }
 }
 
-function validatePlayRequest(input, balance, freeSpins = 0) {
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
-    return "Provide a valid game request.";
-  }
-
-  if (input.game === "blackjack") {
-    return "Blackjack uses the persistent deal/action flow; do not use /api/play or place_bet.";
-  }
-
-  if (
-    ![
-      "slots",
-      "fortune-slots",
-      ...THEMED_SLOT_IDS,
-      "roulette",
-      "baccarat",
-      "craps",
-      "threecard",
-      "coin",
-      "dice",
-    ].includes(input.game)
-  ) {
-    return "Choose a supported game.";
-  }
-
-  if (
-    input.currency !== undefined &&
-    !["USD", "MXN"].includes(String(input.currency).toUpperCase())
-  ) {
-    return "Choose a supported reward currency (USD or MXN).";
-  }
-
-  const isSlots = isSlotGameId(input.game);
-  const slotPaylineCount = isSlots ? getSlotPaylineCount(input.game) : 0;
-  const maximumBet = isSlots ? 10 : MAX_BET;
-  if (
-    !Number.isSafeInteger(input.bet) ||
-    input.bet < 1 ||
-    input.bet > maximumBet
-  ) {
-    return isSlots
-      ? "Slot line bet must be a whole number from 1 to 10 credits."
-      : `Bet must be a whole number from 1 to ${MAX_BET}.`;
-  }
-
-  let roulettePickCount = 1;
-  if (input.game === "roulette") {
-    try {
-      roulettePickCount = normalizeRouletteChoices(input.choice).picks.length;
-    } catch (error) {
-      return error.message;
-    }
-  }
-
-  const isThemedSlot = THEMED_SLOT_IDS.includes(input.game);
-  const usingFreeSpin = Boolean(input.useFreeSpin) && isThemedSlot;
-  if (usingFreeSpin) {
-    if (freeSpins < 1) {
-      return "No free bonus spins remaining.";
-    }
-  } else {
-    const totalBet = isSlots
-      ? input.bet * slotPaylineCount
-      : input.game === "roulette"
-        ? input.bet * roulettePickCount
-        : input.bet;
-    if (totalBet > balance) {
-      return isSlots
-        ? `Your total slot wager across ${slotPaylineCount} paylines cannot exceed your balance.`
-        : input.game === "roulette" && roulettePickCount > 1
-          ? `Your total roulette wager (${input.bet} × ${roulettePickCount} = ${totalBet} credits) cannot exceed your balance.`
-          : "Your bet cannot exceed your balance.";
-    }
-  }
-  if (
-    input.game === "baccarat" &&
-    !BACCARAT_CHOICES.includes(String(input.choice || "").toLowerCase())
-  ) {
-    return "Choose player, banker, or tie for Baccarat.";
-  }
-  if (
-    input.game === "craps" &&
-    !CRAPS_CHOICES.includes(String(input.choice || "").toLowerCase())
-  ) {
-    return "Choose pass, field, any7, yo11, or snakeeyes for Craps.";
-  }
-  if (
-    input.game === "threecard" &&
-    !THREECARD_CHOICES.includes(String(input.choice || "ante").toLowerCase())
-  ) {
-    return "Choose ante or pairplus for Three Card Poker.";
-  }
-  if (input.game === "coin" && !["heads", "tails"].includes(input.choice)) {
-    return "Choose heads or tails.";
-  }
-  if (
-    input.game === "dice" &&
-    (!Number.isInteger(input.choice) || input.choice < 1 || input.choice > 6)
-  ) {
-    return "Choose a die face from 1 to 6.";
-  }
-  if (!requestIdFrom(input))
-    return "Provide a valid requestId for this game command.";
-
-  return null;
-}
-
 function playForSession(store, sessionId, input) {
   return store.transaction(() => {
     const session = store.get(sessionId);
@@ -872,7 +713,7 @@ function playForSession(store, sessionId, input) {
     if (session.poker)
       return { error: "Finish your current video poker hand first." };
 
-    const progress = slotHeatByScope.get(scopeId) ?? { streak: 0, freeSpins: 0 };
+    const progress = getSlotHeat(scopeId, slotHeatByScope);
     const validationError = validatePlayRequest(input, session.balance, progress.freeSpins);
     if (validationError) return { error: validationError };
 
@@ -1060,12 +901,6 @@ function validDisplayName(value) {
   );
 }
 
-function achievementLabels(ids = []) {
-  return ids
-    .filter((id) => ACHIEVEMENTS[id])
-    .map((id) => ACHIEVEMENTS[id].title);
-}
-
 export function isSameOrigin(request) {
   const origin = request.headers.origin;
   if (!origin) return true;
@@ -1099,13 +934,6 @@ export function isSameOrigin(request) {
   } catch {
     return false;
   }
-}
-
-function requestIdFrom(input) {
-  return typeof input?.requestId === "string" &&
-    /^[\w-]{1,64}$/.test(input.requestId)
-    ? input.requestId
-    : null;
 }
 
 function blackjackResponse(store, sessionId, action, input) {
@@ -1408,7 +1236,6 @@ export function createApp(store = sessionStore) {
 
   const handleApiRoutes = createApiRoutesHandler({
     slotHeatByScope,
-    slotHeatByScope,
     activeSocketCount,
     maxBet: MAX_BET,
     getSlotConfiguration,
@@ -1465,670 +1292,6 @@ export function createApp(store = sessionStore) {
         if (await handleApiRoutes(request, response, url, store)) {
           return;
         }
-
-        if (request.method === "GET" && url.pathname === "/api/lobby-config") {
-          sendJson(response, 200, getPublicLobbyConfig());
-          return;
-        }
-
-
-        if (request.method === "POST" && url.pathname === "/api/tickets") {
-          const input = await readJson(request);
-          try {
-            const ticket = createSupportTicket(input ?? {});
-            sendJson(response, 201, { ticket });
-          } catch (error) {
-            sendJson(response, 400, { error: error.message });
-          }
-          return;
-        }
-
-        if (request.method === "GET" && url.pathname === "/api/leaderboard") {
-          if (
-            !checkRateLimit(
-              `leaderboard:${request.socket.remoteAddress ?? "unknown"}`,
-            )
-          ) {
-            sendJson(response, 429, {
-              error: "Too many requests. Please wait a moment.",
-            });
-            return;
-          }
-          sendJson(response, 200, { entries: store.leaderboard(10) });
-          return;
-        }
-
-        if (request.method === "GET" && url.pathname === "/api/state") {
-          response.setHeader("Cache-Control", "no-store");
-          const session = getOrCreateSession(request, response, store);
-          if (!checkRateLimit(session.id)) {
-            sendJson(response, 429, {
-              error: "Too many requests. Please wait a moment.",
-            });
-            return;
-          }
-          const statePayload = {
-            balance: session.balance,
-            maxBet: MAX_BET,
-            authenticated: Boolean(session.account),
-          };
-          if (session.account) {
-            statePayload.scopeKey = accountScopeKey(session.userId);
-            if (session.account.displayName) {
-              statePayload.displayName = session.account.displayName;
-            }
-            statePayload.country = session.account.country || "US";
-            statePayload.preferredCurrency = session.account.preferredCurrency ?? null;
-            statePayload.currency = resolveAccountCurrency(session.account);
-          }
-          sendJson(response, 200, statePayload);
-          return;
-        }
-
-        if (request.method === "GET" && url.pathname === "/api/slots/progress") {
-          const session = getOrCreateSession(request, response, store);
-          if (!checkRateLimit(session.id)) {
-            sendJson(response, 429, {
-              error: "Too many requests. Please wait a moment.",
-            });
-            return;
-          }
-          const scopeId = commandScope(session);
-          sendJson(response, 200, {
-            balance: session.balance,
-            currencies: CURRENCY_CONFIG,
-            ...(session.account
-              ? {
-                  scopeKey: accountScopeKey(session.userId),
-                  country: session.account.country || "US",
-                  currency: resolveAccountCurrency(session.account),
-                }
-              : {}),
-            slotProgress: slotHeatByScope.get(scopeId) ?? { streak: 0, freeSpins: 0 },
-          });
-          return;
-        }
-
-        if (request.method === "GET" && url.pathname === "/api/account") {
-          const session = store.get(cookieValue(request, SESSION_COOKIE));
-          if (!session || !session.account) {
-            sendJson(response, 200, { authenticated: false });
-            return;
-          }
-          sendJson(response, 200, {
-            authenticated: true,
-            account: publicAccount(session),
-            balance: session.balance,
-            dailyRewardAvailable:
-              session.account.lastDailyRewardDay !==
-              new Date().toISOString().slice(0, 10),
-          });
-          return;
-        }
-
-        if (
-          url.pathname === "/api/demo-wallet" &&
-          ["GET", "POST"].includes(request.method)
-        ) {
-          const session = store.get(cookieValue(request, SESSION_COOKIE));
-          if (!session?.account) {
-            sendJson(response, 401, {
-              error: "Sign in to use the demo wallet.",
-            });
-            return;
-          }
-          if (!checkRateLimit(`demo-wallet:${session.id}`)) {
-            sendJson(response, 429, {
-              error: "Too many demo wallet requests. Please wait a moment.",
-            });
-            return;
-          }
-          if (request.method === "GET") {
-            sendJson(response, 200, {
-              balance: session.balance,
-              transactions: store.demoWalletHistory(session.id),
-            });
-            return;
-          }
-          const input = await readJson(request);
-          if (
-            !input ||
-            !["deposit", "withdrawal"].includes(input.kind) ||
-            !["paypal", "bank"].includes(input.method) ||
-            !Number.isSafeInteger(input.amount) ||
-            input.amount < 1 ||
-            input.amount > 10000 ||
-            !requestIdFrom(input)
-          ) {
-            sendJson(response, 400, {
-              error:
-                "Choose a simulated operation and method, 1–10,000 whole credits, and a valid request ID.",
-            });
-            return;
-          }
-          const result = store.demoWalletTransfer(session.id, input);
-          if (result.error) {
-            sendJson(response, 409, { error: result.error });
-            return;
-          }
-          sendJson(response, 200, result);
-          return;
-        }
-
-        if (
-          request.method === "GET" &&
-          url.pathname === "/api/wallet"
-        ) {
-          const session = store.get(cookieValue(request, SESSION_COOKIE));
-          if (!session?.account) {
-            sendJson(response, 401, {
-              error: "Sign in to open your Cashier Wallet.",
-            });
-            return;
-          }
-          if (!checkRateLimit(`wallet:${session.id}`)) {
-            sendJson(response, 429, {
-              error: "Too many wallet requests. Please wait a moment.",
-            });
-            return;
-          }
-          sendJson(response, 200, {
-            ...store.walletSummary(session.id),
-            currencies: CURRENCY_CONFIG,
-            account: publicAccount(session),
-            dailyRewardAvailable:
-              session.account.lastDailyRewardDay !==
-              new Date().toISOString().slice(0, 10),
-          });
-          return;
-        }
-
-        if (
-          request.method === "POST" &&
-          url.pathname === "/api/wallet/methods"
-        ) {
-          const session = store.get(cookieValue(request, SESSION_COOKIE));
-          if (!session?.account) {
-            sendJson(response, 401, {
-              error: "Sign in to link a card or bank account.",
-            });
-            return;
-          }
-          if (!checkRateLimit(`wallet:${session.id}`)) {
-            sendJson(response, 429, {
-              error: "Too many wallet requests. Please wait a moment.",
-            });
-            return;
-          }
-          const input = await readJson(request);
-          const type = input?.type;
-          const allowedBrands = {
-            card: ["Visa", "Mastercard", "Amex"],
-            bank: ["Checking", "Savings", "SPEI"],
-            paypal: ["PayPal"],
-          };
-          const brand = typeof input?.brand === "string" ? input.brand.trim() : "";
-          const holderName = typeof input?.holderName === "string" ? input.holderName.trim() : "";
-          const rawLast4 = typeof input?.last4 === "string" ? input.last4.trim() : "";
-          const rawLabel = typeof input?.label === "string" ? input.label.trim() : "";
-          const expiry = typeof input?.expiry === "string" ? input.expiry.trim() : "";
-
-          if (!["card", "bank", "paypal"].includes(type)) {
-            sendJson(response, 400, { error: "Choose card, bank account, or PayPal." });
-            return;
-          }
-          if (!allowedBrands[type].includes(brand)) {
-            sendJson(response, 400, { error: "Choose a supported card network or bank type." });
-            return;
-          }
-          if (holderName.length < 2 || holderName.length > 60) {
-            sendJson(response, 400, { error: "Enter an account or cardholder name (2–60 characters)." });
-            return;
-          }
-
-          let normalizedLast4 = rawLast4;
-          let normalizedExpiry = null;
-          if (type === "paypal") {
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawLast4) || rawLast4.length > 80) {
-              sendJson(response, 400, { error: "Enter a valid PayPal email address." });
-              return;
-            }
-            const [localPart, domain] = rawLast4.split("@");
-            const maskedLocal = localPart.length <= 2
-              ? `${localPart[0] ?? "*"}••`
-              : `${localPart.slice(0, 2)}•••`;
-            normalizedLast4 = `${maskedLocal}@${domain}`;
-          } else {
-            if (!/^\d{4}$/.test(rawLast4)) {
-              sendJson(response, 400, {
-                error: "Enter only the last 4 digits (never enter a full card or account number).",
-              });
-              return;
-            }
-            if (type === "card") {
-              if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)) {
-                sendJson(response, 400, { error: "Enter card expiry as MM/YY." });
-                return;
-              }
-              normalizedExpiry = expiry;
-            }
-          }
-
-          const label = rawLabel.length >= 2 && rawLabel.length <= 40
-            ? rawLabel
-            : type === "paypal"
-              ? `PayPal (${normalizedLast4})`
-              : `${brand} •••• ${normalizedLast4}`;
-
-          const added = store.addPaymentMethod(session.id, {
-            methodId: randomBytes(12).toString("hex"),
-            type,
-            brand,
-            label,
-            holderName,
-            last4: normalizedLast4,
-            expiry: normalizedExpiry,
-            setDefault: input?.setDefault === true,
-          });
-          if (added.error) {
-            sendJson(response, added.status ?? 400, { error: added.error });
-            return;
-          }
-          sendJson(response, 201, added);
-          return;
-        }
-
-        if (
-          request.method === "PATCH" &&
-          /^\/api\/wallet\/methods\/[a-f0-9]+\/default$/i.test(url.pathname)
-        ) {
-          const session = store.get(cookieValue(request, SESSION_COOKIE));
-          if (!session?.account) {
-            sendJson(response, 401, { error: "Sign in to manage payment methods." });
-            return;
-          }
-          const methodId = url.pathname.split("/")[4];
-          const updated = store.setDefaultPaymentMethod(session.id, methodId);
-          if (updated.error) {
-            sendJson(response, updated.status ?? 404, { error: updated.error });
-            return;
-          }
-          sendJson(response, 200, updated);
-          return;
-        }
-
-        if (
-          request.method === "DELETE" &&
-          /^\/api\/wallet\/methods\/[a-f0-9]+$/i.test(url.pathname)
-        ) {
-          const session = store.get(cookieValue(request, SESSION_COOKIE));
-          if (!session?.account) {
-            sendJson(response, 401, { error: "Sign in to manage payment methods." });
-            return;
-          }
-          const methodId = url.pathname.split("/").pop();
-          const removed = store.deletePaymentMethod(session.id, methodId);
-          if (removed.error) {
-            sendJson(response, removed.status ?? 404, { error: removed.error });
-            return;
-          }
-          sendJson(response, 200, removed);
-          return;
-        }
-
-        if (
-          request.method === "POST" &&
-          url.pathname === "/api/wallet/transfer"
-        ) {
-          const session = store.get(cookieValue(request, SESSION_COOKIE));
-          if (!session?.account) {
-            sendJson(response, 401, {
-              error: "Sign in to refill or withdraw from your wallet.",
-            });
-            return;
-          }
-          if (!checkRateLimit(`wallet:${session.id}`)) {
-            sendJson(response, 429, {
-              error: "Too many wallet requests. Please wait a moment.",
-            });
-            return;
-          }
-          const input = await readJson(request);
-          const kind = input?.kind;
-          const amount = input?.amount;
-          const currency = normalizeCurrency(input?.currency ?? "USD");
-          const methodId = typeof input?.methodId === "string" && input.methodId.trim()
-            ? input.methodId.trim()
-            : null;
-          const methodType = typeof input?.methodType === "string" ? input.methodType.trim() : "";
-
-          if (
-            !["deposit", "withdrawal"].includes(kind) ||
-            !Number.isSafeInteger(amount) ||
-            amount < 1 ||
-            amount > 10000 ||
-            !requestIdFrom(input)
-          ) {
-            sendJson(response, 400, {
-              error: "Choose deposit or withdrawal, 1–10,000 whole credits, and a valid request ID.",
-            });
-            return;
-          }
-          if (!methodId && !["card", "bank", "paypal"].includes(methodType)) {
-            sendJson(response, 400, {
-              error: "Select a saved card, bank account, or PayPal destination.",
-            });
-            return;
-          }
-
-          const fallbackLabels = {
-            card: "Instant Card",
-            bank: "Bank Transfer",
-            paypal: "PayPal",
-          };
-          const result = store.walletTransfer(session.id, {
-            requestId: requestIdFrom(input),
-            referenceCode: `LL-${randomBytes(3).toString("hex").toUpperCase()}`,
-            kind,
-            methodId,
-            methodType: methodType || "card",
-            methodLabel: fallbackLabels[methodType] ?? "Instant Card",
-            amount,
-            currency,
-          });
-          if (result.error) {
-            sendJson(response, result.status ?? 409, { error: result.error });
-            return;
-          }
-          sendJson(response, 200, result);
-          return;
-        }
-
-        if (
-          request.method === "POST" &&
-          url.pathname === "/api/auth/register"
-        ) {
-          if (!checkRateLimit(loginRateLimitKey(request))) {
-            sendJson(response, 429, {
-              error: "Too many account requests. Please wait a moment.",
-            });
-            return;
-          }
-          const input = await readJson(request);
-          const validationError = validateCredentials(input ?? {});
-          if (validationError) {
-            sendJson(response, 400, { error: validationError });
-            return;
-          }
-          if (!validDisplayName(input.displayName)) {
-            sendJson(response, 400, {
-              error: "Choose a display name between 3 and 20 characters.",
-            });
-            return;
-          }
-          const anonymousSession = getOrCreateSession(request, response, store);
-          if (anonymousSession.account) {
-            sendJson(response, 409, { error: "You are already signed in." });
-            return;
-          }
-
-          const country = normalizeCountry(input.country, "US");
-          const preferredCurrency =
-            input.preferredCurrency !== undefined
-              ? normalizePreferredCurrency(input.preferredCurrency)
-              : null;
-
-          const password = await hashPassword(input.password);
-          const sessionId = randomBytes(32).toString("base64url");
-          let session;
-          try {
-            session = store.register({
-              anonymousSessionId: anonymousSession.id,
-              sessionId,
-              userId: randomBytes(16).toString("hex"),
-              email: normalizeEmail(input.email),
-              passwordSalt: password.salt,
-              passwordHash: password.hash,
-              displayName: input.displayName.trim(),
-              leaderboardOptIn: input.leaderboardOptIn === true,
-              country,
-              preferredCurrency,
-              createdAt: Date.now(),
-            });
-          } catch (error) {
-            const message = safeUserError(error);
-            sendJson(response, 409, { error: message });
-            return;
-          }
-          disconnectSessionSockets(anonymousSession.id);
-          setSessionCookie(request, response, sessionId);
-          sendJson(response, 201, {
-            authenticated: true,
-            account: publicAccount(session),
-            balance: session.balance,
-            currency: resolveAccountCurrency(session.account),
-            dailyRewardAvailable: true,
-            emailVerified: false,
-          });
-          return;
-        }
-
-        if (request.method === "POST" && url.pathname === "/api/auth/login") {
-          const rateKey = loginRateLimitKey(request);
-          if (!checkRateLimit(rateKey)) {
-            sendJson(response, 429, {
-              error: "Too many account requests. Please wait a moment.",
-            });
-            return;
-          }
-          const input = await readJson(request);
-          if (
-            !input ||
-            typeof input.email !== "string" ||
-            typeof input.password !== "string" ||
-            input.password.length > 128 ||
-            !normalizeEmail(input.email)
-          ) {
-            sendJson(response, 400, {
-              error: "Enter your email and password.",
-            });
-            return;
-          }
-          const loginCountry = normalizeCountry(input.country, null);
-          const user = store.getByEmail(normalizeEmail(input.email));
-          if (
-            !user ||
-            !(await verifyPassword(
-              input.password,
-              user.password_salt,
-              user.password_hash,
-            ))
-          ) {
-            sendJson(response, 401, {
-              error: "Email or password is incorrect.",
-            });
-            return;
-          }
-
-          const currentSession = getOrCreateSession(request, response, store);
-          const sessionId = randomBytes(32).toString("base64url");
-          const session = store.createLoginSession({
-            currentSessionId: currentSession.id,
-            sessionId,
-            userId: user.id,
-            country: loginCountry,
-            createdAt: Date.now(),
-          });
-          disconnectSessionSockets(currentSession.id);
-          setSessionCookie(request, response, sessionId);
-          sendJson(response, 200, {
-            authenticated: true,
-            account: publicAccount(session),
-            balance: session.balance,
-            currency: resolveAccountCurrency(session.account),
-            dailyRewardAvailable:
-              session.account.lastDailyRewardDay !==
-              new Date().toISOString().slice(0, 10),
-            emailVerified: false,
-          });
-          return;
-        }
-
-        if (request.method === "POST" && url.pathname === "/api/auth/logout") {
-          const currentSession = store.get(
-            cookieValue(request, SESSION_COOKIE),
-          );
-          if (!currentSession) {
-            sendJson(response, 200, { authenticated: false });
-            return;
-          }
-          const sessionId = randomBytes(32).toString("base64url");
-          const guest = store.createGuestAfterLogout({
-            currentSessionId: currentSession.id,
-            sessionId,
-            balance: STARTING_BALANCE,
-            createdAt: Date.now(),
-          });
-          disconnectSessionSockets(currentSession.id);
-          setSessionCookie(request, response, sessionId);
-          sendJson(response, 200, {
-            authenticated: false,
-            balance: guest.balance,
-          });
-          return;
-        }
-
-        if (
-          request.method === "POST" &&
-          url.pathname === "/api/account/profile"
-        ) {
-          const currentSession = store.get(
-            cookieValue(request, SESSION_COOKIE),
-          );
-          if (!currentSession?.account) {
-            sendJson(response, 401, {
-              error: "Sign in to update your profile.",
-            });
-            return;
-          }
-          const input = await readJson(request);
-          if (
-            !validDisplayName(input?.displayName) ||
-            typeof input?.leaderboardOptIn !== "boolean"
-          ) {
-            sendJson(response, 400, {
-              error: "Provide a valid display name and leaderboard preference.",
-            });
-            return;
-          }
-          const country =
-            input.country !== undefined
-              ? normalizeCountry(input.country, currentSession.account.country || "US")
-              : undefined;
-          const preferredCurrency =
-            input.preferredCurrency !== undefined
-              ? normalizePreferredCurrency(input.preferredCurrency)
-              : undefined;
-          try {
-            const updated = store.updateProfile(currentSession.id, {
-              displayName: input.displayName.trim(),
-              leaderboardOptIn: input.leaderboardOptIn,
-              country,
-              preferredCurrency,
-            });
-            sendJson(response, 200, {
-              account: publicAccount(updated),
-              balance: updated.balance,
-              currency: resolveAccountCurrency(updated.account),
-            });
-          } catch (error) {
-            const message = safeUserError(error);
-            sendJson(response, 409, { error: message });
-          }
-          return;
-        }
-
-        if (
-          request.method === "POST" &&
-          url.pathname === "/api/rewards/daily"
-        ) {
-          const currentSession = store.get(
-            cookieValue(request, SESSION_COOKIE),
-          );
-          if (!currentSession?.account) {
-            sendJson(response, 401, {
-              error: "Sign in to claim the daily demo-credit grant.",
-            });
-            return;
-          }
-          const reward = store.claimDailyReward(currentSession.id, {
-            amount: DAILY_REWARD,
-            day: new Date().toISOString().slice(0, 10),
-          });
-          if (reward.error) {
-            sendJson(response, 409, { error: reward.error });
-            return;
-          }
-          sendJson(response, 200, {
-            amount: reward.amount,
-            balance: reward.session.balance,
-            account: publicAccount(reward.session),
-            dailyRewardAvailable: false,
-          });
-          return;
-        }
-
-        if (request.method === "POST" && url.pathname === "/api/guest/refill") {
-          const session = getOrCreateSession(request, response, store);
-          if (!checkRateLimit(`guest-refill:${session.id}`)) {
-            sendJson(response, 429, {
-              error: "Too many demo refill requests. Please wait a moment.",
-            });
-            return;
-          }
-          if (session.account) {
-            sendJson(response, 400, {
-              error: "Signed-in players use Cashier Wallet or Daily Rewards to add credits.",
-            });
-            return;
-          }
-          if (session.balance >= 100) {
-            sendJson(response, 409, {
-              error: "Guest demo refills unlock once your demo credits drop below 100.",
-            });
-            return;
-          }
-          const updated = store.resetGuestBalance(session.id, STARTING_BALANCE);
-          sendJson(response, 200, {
-            balance: updated?.balance ?? STARTING_BALANCE,
-            authenticated: false,
-          });
-          return;
-        }
-
-        if (request.method === "POST" && url.pathname === "/api/play") {
-          const session = getOrCreateSession(request, response, store);
-          if (!checkRateLimit(session.id)) {
-            sendJson(response, 429, {
-              error: "Too many requests. Please wait a moment.",
-            });
-            return;
-          }
-          const input = await readJson(request);
-          const gameResponse = playForSession(store, session.id, input);
-          if (gameResponse.error) {
-            sendJson(response, gameResponse.status ?? 400, {
-              error: gameResponse.error,
-              ...(gameResponse.code ? { code: gameResponse.code } : {}),
-            });
-            return;
-          }
-          sendJson(response, 200, gameResponse);
-          return;
-        }
-
-        sendJson(response, 404, { error: "API route not found." });
-        return;
       }
 
       if (
