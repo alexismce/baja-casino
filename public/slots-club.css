@@ -2359,6 +2359,19 @@ body.club-fullscreen .club-fs-hud {
   letter-spacing: 0.08em;
 }
 
+/* Dock the Exit to Lobby button inside the topbar action zone so it never
+   floats over the centered BANKROLL pill. Higher specificity beats the
+   base .exit-to-lobby-btn rule regardless of stylesheet load order. */
+.route-topbar .exit-to-lobby-btn,
+.club-topbar .exit-to-lobby-btn {
+  position: static;
+  top: auto;
+  left: auto;
+  transform: none;
+  z-index: auto;
+  margin-left: 10px;
+}
+
 .fs-hud-center strong {
   color: var(--ll-brass-bright);
   font-family: var(--ll-font-mono);
