@@ -1,16 +1,16 @@
 :root {
   color-scheme: dark;
-  --color-page-bg: var(--ll-bg, #080e0c);
-  --color-surface: var(--ll-surface, #111b18);
-  --color-surface-raised: var(--ll-surface-raised, #182722);
-  --color-brass: var(--ll-brass, #e8c981);
-  --color-brass-bright: var(--ll-brass-bright, #f5dda5);
+  --color-page-bg: var(--ll-bg, #091220);
+  --color-surface: var(--ll-surface, #0e1a2e);
+  --color-surface-raised: var(--ll-surface-raised, #13223a);
+  --color-brass: var(--ll-brass, #5eead4);
+  --color-brass-bright: var(--ll-brass-bright, #38bdf8);
   --color-ruby: var(--ll-loss, #e4717a);
-  --color-success: #4c8b62;
+  --color-success: #0f766e;
   --color-success-bright: var(--ll-win, #48d597);
-  --color-cream: var(--ll-cream, #f4f1e8);
-  --color-text-muted: var(--ll-muted, #a9b8af);
-  --color-divider: #2d4039;
+  --color-cream: var(--ll-cream, #e7f5fb);
+  --color-text-muted: var(--ll-muted, #7fc9d9);
+  --color-divider: #1e3a59;
   --font-body: var(--ll-font-body, Inter, "Segoe UI", system-ui, -apple-system, sans-serif);
   --font-heading: var(--ll-font-display, Georgia, "Times New Roman", serif);
   font: 400 14px/1.5 var(--font-body);
@@ -34,7 +34,7 @@ body {
   align-items: center;
   min-height: 36px;
   padding: 6px 12px;
-  border: 1px solid rgba(232, 201, 129, 0.35);
+  border: 1px solid rgba(94, 234, 212, 0.35);
   border-radius: 8px;
   color: var(--color-brass);
   background: var(--color-surface);
@@ -93,7 +93,7 @@ h1, h2, h3, h4, .font-display {
   width: min(560px, 100%);
   margin: 28px auto;
   padding: 28px;
-  border: 1px solid rgba(232, 201, 129, 0.28);
+  border: 1px solid rgba(94, 234, 212, 0.28);
   border-radius: 14px;
   background: var(--ll-surface-translucent, rgba(16, 26, 23, 0.92));
   backdrop-filter: blur(8px);
@@ -184,7 +184,7 @@ button {
   padding: 8px 14px;
   border: 1px solid var(--color-brass);
   border-radius: 8px;
-  color: #101914;
+  color: #091220;
   background: var(--color-brass);
   font: inherit;
   font-weight: 700;
@@ -298,9 +298,9 @@ button.small-btn {
 }
 
 .admin-tabs button.active {
-  border-color: rgba(232, 201, 129, 0.36);
+  border-color: rgba(94, 234, 212, 0.36);
   color: var(--color-brass);
-  background: rgba(232, 201, 129, 0.08);
+  background: rgba(94, 234, 212, 0.08);
 }
 
 .sidebar-footer {
@@ -479,7 +479,7 @@ button.small-btn {
 }
 
 .admin-table tbody tr:hover td {
-  background: rgba(232, 201, 129, 0.04);
+  background: rgba(94, 234, 212, 0.04);
 }
 
 .admin-table .num {

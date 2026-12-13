@@ -53,12 +53,13 @@ function formatMoneyEquiv(credits) {
 }
 
 function syncGuestStackCopy() {
-  const formatted = `${Math.round(guestCredits).toLocaleString("en-US")} credits`;
-  if (heroGuestStack) heroGuestStack.textContent = `${Math.round(guestCredits).toLocaleString("en-US")}-credit`;
-  if (carryoverBalance) carryoverBalance.textContent = formatted;
-  if (registerGuestStack) registerGuestStack.textContent = formatted;
-  if (navBalance && window.LuckyLoungeShell) {
-    navBalance.textContent = window.LuckyLoungeShell.formatReadout(guestCredits);
+  if (heroGuestStack) heroGuestStack.textContent = "active session";
+  if (carryoverBalance) carryoverBalance.textContent = "active guest balance";
+  if (registerGuestStack) registerGuestStack.textContent = "active guest credits";
+  if (navBalance) {
+    navBalance.textContent = window.LuckyLoungeShell?.isAuthenticated?.()
+      ? window.LuckyLoungeShell.formatReadout(guestCredits)
+      : "—";
   }
 }
 
@@ -132,7 +133,6 @@ async function initVisitorSession() {
   }
   if (typeof state.balance === "number") {
     guestCredits = state.balance;
-    window.LuckyLoungeShell?.setBalance(guestCredits);
     syncGuestStackCopy();
     renderCalculator();
   }
@@ -220,6 +220,7 @@ registerForm?.addEventListener("submit", async (event) => {
     window.LuckyLoungeShell?.setAuthState(
       {
         authenticated: true,
+        scopeKey: result.account?.scopeKey ?? "guest",
         displayName: result.account?.displayName ?? displayName,
         country: result.account?.country ?? countrySelect?.value ?? "US",
         preferredCurrency: result.account?.preferredCurrency ?? null,

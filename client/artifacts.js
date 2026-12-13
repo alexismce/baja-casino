@@ -47,16 +47,6 @@
   ];
 
   const PAYTABLES = {
-    slots: {
-      title: "Lucky Slots · 5×3 Paytable",
-      items: [
-        ["3 Matching (L→R)", "1× Line Bet"],
-        ["4 Matching (L→R)", "2× Line Bet"],
-        ["5 Matching (L→R)", "3× Line Bet"],
-        ["3×3 Row or Column", "+1× Line Bet"],
-        ["Fortune Wheel (opt.)", "1× – 10× Line Bet"],
-      ],
-    },
     blackjack: {
       title: "Blackjack · Felt Rules",
       items: [
@@ -205,7 +195,7 @@
     if (!root) return;
 
     const game = detectActiveGame();
-    const spec = PAYTABLES[game] || PAYTABLES.slots;
+    const spec = PAYTABLES[game] || PAYTABLES.blackjack;
     if (titleEl) titleEl.textContent = spec.title;
 
     root.replaceChildren();
@@ -254,7 +244,6 @@
       if (wins >= 3) unlocked.add("dealer-medallion");
       if (isWin) {
         streak += 1;
-        if (activeGame === "slots") unlocked.add("crossword-cipher");
         if (activeGame === "dice" || activeGame === "roulette" || activeGame === "craps") {
           unlocked.add("crystal-die");
         }
@@ -344,8 +333,7 @@
           }
           const form = document.getElementById("play-form");
           const spinEl = document.getElementById("spin");
-          const slotSpinEl = document.getElementById("slot-spin-button");
-          const busy = (spinEl && spinEl.disabled) && (slotSpinEl && slotSpinEl.disabled);
+          const busy = Boolean(spinEl && spinEl.disabled);
           if (!busy && form) {
             autoLeft -= 1;
             autoBtn.textContent = autoLeft > 0 ? `Stop Auto (${autoLeft})` : "Finishing…";

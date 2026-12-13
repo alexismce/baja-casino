@@ -197,7 +197,20 @@
       stop();
       seed = Number.isFinite(requestedSeed) ? requestedSeed >>> 0 : (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
       resize();
-      duration = Math.max(1800, Math.min(6000, durationMs ?? (preset === "bonus" ? 4800 : 3200)));
+      duration = Math.max(
+        1800,
+        Math.min(
+          6000,
+          durationMs ??
+            (preset === "bonus"
+              ? 4800
+              : preset === "ambient"
+                ? 2500
+                : preset === "jackpot"
+                  ? 3600
+                  : 3200),
+        ),
+      );
       startedAt = performance.now();
       lastFrame = startedAt;
       active = true;
@@ -217,6 +230,11 @@
           burst(width / 2, height * 0.68, 110, ["#ffef9b", "#ffffff", "#ff5fbc"], 1.25);
           playExplosion(1);
         });
+      } else if (preset === "ambient") {
+        schedule(60, () => comet(random() > 0.5));
+        schedule(500, () => burst(width / 2, height * 0.5, Math.round(14 + random() * 18), ["#fff1a8", "#ffffff", "#a9fff4"], 0.5));
+        schedule(1000, () => comet(random() > 0.5));
+        schedule(1500, () => burst(width * (0.3 + random() * 0.4), height * 0.5, Math.round(12 + random() * 14), colors(), 0.45));
       } else {
         schedule(80, () => comet(random() > 0.5));
         schedule(650, () => firework());

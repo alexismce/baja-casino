@@ -1,15 +1,15 @@
 :root {
   color-scheme: dark;
-  --bg: var(--ll-bg, #080e0c);
-  --surface: var(--ll-surface, #111b18);
-  --surface-raised: var(--ll-surface-raised, #182722);
-  --border: var(--color-divider, #2d4039);
-  --border-brass: var(--ll-border-brass, rgba(232, 201, 129, 0.38));
-  --brass: var(--ll-brass, #e8c981);
-  --brass-bright: var(--ll-brass-bright, #f5dda5);
-  --cream: var(--ll-cream, #f4f1e8);
-  --muted: var(--ll-muted, #a9b8af);
-  --win: var(--ll-win, #48d597);
+  --bg: var(--ll-bg, #091220);
+  --surface: var(--ll-surface, #0e1a2e);
+  --surface-raised: var(--ll-surface-raised, #13223a);
+  --border: var(--color-divider, #1e3a59);
+  --border-brass: var(--ll-border-brass, rgba(94, 234, 212, 0.38));
+  --brass: var(--ll-brass, #5eead4);
+  --brass-bright: var(--ll-brass-bright, #38bdf8);
+  --cream: var(--ll-cream, #e7f5fb);
+  --muted: var(--ll-muted, #7fc9d9);
+  --win: var(--ll-win, #5eead4);
   --loss: var(--ll-loss, #e4717a);
   --font-body: var(--ll-font-body, "Segoe UI", system-ui, -apple-system, sans-serif);
   --font-display: var(--ll-font-display, Georgia, "Times New Roman", serif);
@@ -103,7 +103,7 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: 16px;
   background:
-    radial-gradient(circle at top left, rgba(232, 201, 129, 0.08), transparent 46%),
+    radial-gradient(circle at top left, rgba(94, 234, 212, 0.08), transparent 46%),
     var(--ll-surface-translucent, rgba(17, 27, 24, 0.94));
 }
 
@@ -190,12 +190,12 @@ a:hover {
 .btn-primary {
   padding: 10px 20px;
   border: 1px solid var(--brass);
-  color: #101914;
+  color: #091220;
   background: var(--brass);
 }
 
 .btn-primary:hover {
-  color: #101914;
+  color: #091220;
   background: var(--brass-bright);
 }
 
@@ -328,7 +328,7 @@ a:hover {
 
 .bento-wide-slim {
   grid-column: 1 / -1;
-  background: linear-gradient(135deg, rgba(232, 201, 129, 0.08), rgba(17, 27, 24, 0.95));
+  background: linear-gradient(135deg, rgba(94, 234, 212, 0.08), rgba(17, 27, 24, 0.95));
   border-color: var(--border-brass);
 }
 
@@ -508,7 +508,7 @@ a:hover {
 
 .calc-btn.active {
   border-color: var(--brass);
-  color: #101914;
+  color: #091220;
   background: var(--brass);
 }
 
@@ -605,7 +605,7 @@ a:hover {
 
 .compare-table .col-ll {
   color: var(--brass-bright);
-  background: rgba(232, 201, 129, 0.05);
+  background: rgba(94, 234, 212, 0.05);
 }
 
 .compare-table .col-ll strong {
@@ -707,7 +707,7 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--cream);
-  background: #080e0c;
+  background: #091220;
   font: inherit;
   font-size: 15px;
 }

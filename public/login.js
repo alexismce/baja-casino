@@ -139,6 +139,10 @@ function setMode(mode) {
 }
 
 function updateShellNavBalance(balance, { broadcast = false } = {}) {
+  if (!window.LuckyLoungeShell?.isAuthenticated?.()) {
+    navBalance.textContent = "—";
+    return;
+  }
   const num = Number(balance);
   if (!Number.isFinite(num)) return;
   window.LuckyLoungeShell?.setBalance(num, { broadcast });
@@ -148,26 +152,43 @@ function updateShellNavBalance(balance, { broadcast = false } = {}) {
 }
 
 function renderSignedInView(data, { broadcast = false, syncShell = true } = {}) {
-  const { account, balance, dailyRewardAvailable } = data;
-  if (typeof balance === "number") {
-    updateShellNavBalance(balance, { broadcast });
-  }
+  const account = data?.account ?? null;
+  const balance = data?.balance;
+  const dailyRewardAvailable = Boolean(data?.dailyRewardAvailable);
+  const signedIn = Boolean(account);
+
   if (syncShell) {
     window.LuckyLoungeShell?.setAuthState(
       {
-        authenticated: Boolean(account),
+        authenticated: signedIn,
+        scopeKey: account?.scopeKey ?? "guest",
         displayName: account?.displayName ?? null,
         country: account?.country ?? null,
         preferredCurrency: account?.preferredCurrency ?? null,
-        currency: account?.currency ?? data.currency ?? null,
-        balance: typeof balance === "number" ? balance : undefined,
+        currency: account?.currency ?? data?.currency ?? null,
+        balance: signedIn && typeof balance === "number" ? balance : null,
       },
       { broadcast },
     );
   }
-  if (!account) {
+  if (signedIn && typeof balance === "number") {
+    updateShellNavBalance(balance, { broadcast });
+  } else if (!signedIn) {
+    navBalance.textContent = "—";
+  }
+
+  if (!signedIn) {
     authView.hidden = false;
     profileView.hidden = true;
+    profileHeading.textContent = "";
+    profileEmail.textContent = "";
+    statBalance.textContent = "0";
+    statBest.textContent = "0";
+    statGames.textContent = "0";
+    statWins.textContent = "0";
+    profileForm?.reset();
+    badgesList.replaceChildren();
+    showFeedback(profileFeedback, "");
     return;
   }
   authView.hidden = true;
@@ -206,8 +227,6 @@ async function refreshAccountState() {
   if (isRefreshingAccount) return;
   isRefreshingAccount = true;
   try {
-    const state = await apiRequest("/api/state");
-    updateShellNavBalance(state.balance ?? 0);
     const accountData = await apiRequest("/api/account");
     renderSignedInView(accountData, { broadcast: false, syncShell: true });
   } catch (error) {
@@ -218,8 +237,10 @@ async function refreshAccountState() {
   }
 }
 
-window.LuckyLoungeShell?.onChange(({ balance, authChanged }) => {
-  if (typeof balance === "number") {
+window.LuckyLoungeShell?.onChange(({ authenticated, balance, authChanged }) => {
+  if (!authenticated) {
+    navBalance.textContent = "—";
+  } else if (typeof balance === "number") {
     updateShellNavBalance(balance);
   }
   if (authChanged && !isRefreshingAccount) {
@@ -313,6 +334,15 @@ profileForm.addEventListener("submit", async (event) => {
     if (res.currency) {
       window.LuckyLoungeShell?.setCurrency(res.currency);
     }
+    renderSignedInView(
+      {
+        account: res.account,
+        balance: res.balance,
+        currency: res.currency,
+        dailyRewardAvailable: !claimDailyBtn.disabled,
+      },
+      { broadcast: true, syncShell: true },
+    );
     await refreshAccountState();
     showFeedback(profileFeedback, "Profile updated.", "success");
   } catch (error) {
@@ -338,9 +368,9 @@ claimDailyBtn.addEventListener("click", async () => {
 signOutBtn.addEventListener("click", async () => {
   signOutBtn.disabled = true;
   try {
-    const result = await apiRequest("/api/auth/logout", { method: "POST", body: "{}" });
+    await apiRequest("/api/auth/logout", { method: "POST", body: "{}" });
     setMode("login");
-    renderSignedInView({ account: null, balance: result.balance, dailyRewardAvailable: false }, { broadcast: true });
+    renderSignedInView({ account: null, balance: null, dailyRewardAvailable: false }, { broadcast: true });
   } catch (error) {
     showFeedback(profileFeedback, error.message, "error");
   } finally {

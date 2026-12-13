@@ -21,4 +21,6 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - run: node --check server.js src/app.js src/config.js src/game/*.js src/http/*.js src/realtime/*.js tests/*.js public/*.js client/*.js
+      - run: npm run lint
       - run: npm test

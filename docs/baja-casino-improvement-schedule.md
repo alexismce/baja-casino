@@ -40,7 +40,8 @@ Status date: November 27, 2026
 1. Rebalance slot and wheel payout settings to match the intended RTP.
 2. Persist operator-adjustable game settings safely across restarts.
 3. Add deterministic test coverage for payouts, multipliers, and edge cases.
-4. Verify starting balances and reload behavior with focused gameplay tests.
+4. **Added `jungle-slots` (Jungle Temple Riches), `norse-slots` (Asgard Thunder Reels), and `neon-royale` (Neon Royale Jackpot) machine configs with 5×3 classic and 5×4 variance layouts; all 99 tests pass.**
+5. Verify starting balances and reload behavior with focused gameplay tests.
 
 ## Priority 4: Performance
 

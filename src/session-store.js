@@ -603,7 +603,7 @@ export function createSessionStore(database = openDatabase()) {
           updateCountryStatement.run(country, userId);
         }
         insertAccountSession.run(sessionId, createdAt, userId);
-        if (current && !current.userId) deleteSession.run(currentSessionId);
+        if (current) deleteSession.run(currentSessionId);
         return get(sessionId);
       })();
     },

@@ -39,11 +39,119 @@
     let volume = 0.72;
     let musicEnabled = true;
     let currentTrack = "neon";
+    let currentRealm = "cosmic";
     let musicState = "idle";
     let activeLoopRunning = false;
     let synthTimer = null;
     let synthStep = 0;
     const bufferCache = new Map();
+
+    const REALM_SFX_PROFILES = {
+      roaring: {
+        tickWave: "triangle",
+        tickBase: 240,
+        stopWave: "sine",
+        stopBase: 135,
+        hypeWave: "triangle",
+        launchStart: 175,
+        launchEnd: 480,
+        fanfareScale: [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66],
+      },
+      aztec: {
+        tickWave: "sine",
+        tickBase: 215,
+        stopWave: "triangle",
+        stopBase: 120,
+        hypeWave: "sine",
+        launchStart: 150,
+        launchEnd: 430,
+        fanfareScale: [293.66, 349.23, 440.0, 523.25, 659.25, 880.0],
+      },
+      cybervault: {
+        tickWave: "sawtooth",
+        tickBase: 340,
+        stopWave: "square",
+        stopBase: 185,
+        hypeWave: "sawtooth",
+        launchStart: 240,
+        launchEnd: 760,
+        fanfareScale: [440.0, 554.37, 659.25, 880.0, 1108.73, 1318.51],
+      },
+      cosmic: {
+        tickWave: "sine",
+        tickBase: 310,
+        stopWave: "triangle",
+        stopBase: 165,
+        hypeWave: "sine",
+        launchStart: 220,
+        launchEnd: 620,
+        fanfareScale: [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98],
+      },
+      pharaoh: {
+        tickWave: "triangle",
+        tickBase: 230,
+        stopWave: "sine",
+        stopBase: 130,
+        hypeWave: "triangle",
+        launchStart: 165,
+        launchEnd: 490,
+        fanfareScale: [329.63, 392.0, 440.0, 554.37, 659.25, 880.0],
+      },
+      dragon: {
+        tickWave: "triangle",
+        tickBase: 250,
+        stopWave: "triangle",
+        stopBase: 140,
+        hypeWave: "sawtooth",
+        launchStart: 180,
+        launchEnd: 540,
+        fanfareScale: [329.63, 392.0, 440.0, 587.33, 659.25, 880.0],
+      },
+      cyber: {
+        tickWave: "square",
+        tickBase: 360,
+        stopWave: "sawtooth",
+        stopBase: 195,
+        hypeWave: "square",
+        launchStart: 260,
+        launchEnd: 820,
+        fanfareScale: [493.88, 587.33, 739.99, 987.77, 1174.66, 1479.98],
+      },
+      pirate: {
+        tickWave: "sawtooth",
+        tickBase: 205,
+        stopWave: "triangle",
+        stopBase: 118,
+        hypeWave: "triangle",
+        launchStart: 145,
+        launchEnd: 420,
+        fanfareScale: [293.66, 369.99, 440.0, 587.33, 739.99, 880.0],
+      },
+      western: {
+        tickWave: "square",
+        tickBase: 270,
+        stopWave: "triangle",
+        stopBase: 150,
+        hypeWave: "triangle",
+        launchStart: 195,
+        launchEnd: 510,
+        fanfareScale: [349.23, 440.0, 523.25, 698.46, 880.0, 1046.5],
+      },
+      lucky: {
+        tickWave: "triangle",
+        tickBase: 280,
+        stopWave: "sine",
+        stopBase: 155,
+        hypeWave: "triangle",
+        launchStart: 200,
+        launchEnd: 560,
+        fanfareScale: [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66],
+      },
+    };
+
+    function activeProfile() {
+      return REALM_SFX_PROFILES[currentRealm] || REALM_SFX_PROFILES.cosmic;
+    }
 
     try {
       const savedTrack = localStorage.getItem("lucky-lounge-soundtrack");
@@ -198,6 +306,12 @@
       startBackgroundMusic(true);
     }
 
+    function setRealm(realmName) {
+      if (realmName && REALM_SFX_PROFILES[realmName]) {
+        currentRealm = realmName;
+      }
+    }
+
     function setMusicState(nextState) {
       const normalized = nextState === "bonus" ? "bonus" : "idle";
       if (musicState === normalized) return;
@@ -237,6 +351,8 @@
       unlockAndPlay,
       setTrack,
       getTrack: () => currentTrack,
+      setRealm,
+      getRealm: () => currentRealm,
       setMusicState,
       getMusicState: () => musicState,
       setEnabled,
@@ -257,35 +373,61 @@
       },
       playSpinLaunch() {
         const list = SFX_POOL.handle;
+        const p = activeProfile();
         playOgg(list[Math.floor(Math.random() * list.length)], 0.42);
-        playTone(190, 0.14, "sawtooth", 0.09, 520);
+        playTone(p.launchStart, 0.15, p.tickWave, 0.09, p.launchEnd);
       },
       playReelTick(col = 0) {
-        playTone(260 + col * 52, 0.03, "square", 0.045, 190);
+        const p = activeProfile();
+        playTone(p.tickBase + col * 48, 0.03, p.tickWave, 0.042, Math.max(90, p.tickBase - 65));
       },
       playReelStop(col = 0, hype = false) {
         const list = SFX_POOL.chip;
+        const p = activeProfile();
         playOgg(list[col % list.length], 0.32, 0.92 + col * 0.05);
         if (hype) {
-          playTone(440 + col * 110, 0.16, "triangle", 0.14, 780 + col * 120);
+          playTone(p.stopBase * 2.8 + col * 100, 0.16, p.hypeWave, 0.14, p.stopBase * 4.5 + col * 115);
         } else {
-          playTone(145 + col * 24, 0.075, "sine", 0.14, 72);
+          playTone(p.stopBase + col * 24, 0.075, p.stopWave, 0.14, Math.max(58, p.stopBase * 0.52));
         }
+      },
+      playWildExpand() {
+        const p = activeProfile();
+        const notes = p.fanfareScale.slice(0, 4);
+        notes.forEach((freq, i) => {
+          setTimeout(() => playTone(freq, 0.18, p.hypeWave, 0.11, freq * 1.18), i * 55);
+        });
+      },
+      playScatterChime() {
+        const p = activeProfile();
+        const base = p.fanfareScale[2] || 587.33;
+        [base, base * 1.25, base * 1.5].forEach((freq, i) => {
+          setTimeout(() => playTone(freq, 0.2, "sine", 0.11), i * 70);
+        });
+      },
+      playMultiplierSurge(mult = 2) {
+        const p = activeProfile();
+        const boost = Math.min(1.8, 1 + Math.max(1, Number(mult) || 2) * 0.06);
+        const f1 = (p.fanfareScale[0] || 392) * boost;
+        const f2 = (p.fanfareScale[3] || 784) * boost;
+        playTone(f1, 0.14, p.hypeWave, 0.12, f2);
+        setTimeout(() => playTone(f2, 0.22, "triangle", 0.13, f2 * 1.25), 95);
       },
       playWinFanfare({ big = false, wheel = false, jackpot = false } = {}) {
         const collide = SFX_POOL.collide;
+        const p = activeProfile();
         playOgg(collide[0], 0.48);
         setTimeout(() => playOgg(collide[1], 0.42), 140);
         setTimeout(() => playOgg(collide[2], 0.45), 320);
 
         const notes = jackpot
-          ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+          ? p.fanfareScale
           : big
-            ? [440, 554.37, 659.25, 880, 1108.73]
-            : [392, 493.88, 587.33, 783.99];
+            ? p.fanfareScale.slice(0, 5)
+            : p.fanfareScale.slice(0, 4);
 
         notes.forEach((freq, i) => {
-          setTimeout(() => playTone(freq, 0.18, "triangle", 0.13), i * 85);
+          setTimeout(() => playTone(freq, 0.18, p.hypeWave, 0.13), i * 85);
         });
 
         if (jackpot || big) {
@@ -299,12 +441,14 @@
       },
       playFeverAlarm() {
         playOgg(SFX_POOL.voiceDouble, 0.65);
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-          setTimeout(() => playTone(f, 0.12, "sawtooth", 0.09), idx * 65);
+        const p = activeProfile();
+        p.fanfareScale.slice(0, 4).forEach((f, idx) => {
+          setTimeout(() => playTone(f, 0.12, p.hypeWave, 0.09), idx * 65);
         });
       },
       playLossThud() {
-        playTone(170, 0.12, "sine", 0.07, 95);
+        const p = activeProfile();
+        playTone(Math.max(130, p.stopBase + 25), 0.12, "sine", 0.07, 92);
       },
     };
   }

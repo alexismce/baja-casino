@@ -147,3 +147,50 @@
     transform: none;
   }
 }
+
+/* Adaptive Fullscreen Mode for Slots Club */
+body.immersive-game {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden !important;
+}
+body.immersive-game .club-topbar,
+body.immersive-game .club-title-block,
+body.immersive-game .jackpot-marquee,
+body.immersive-game .variance-floor-strip,
+body.immersive-game .club-floor-strip,
+body.immersive-game .club-quick-actions {
+  display: none !important;
+}
+body.immersive-game .club-shell {
+  position: fixed !important;
+  inset: 0;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 12px 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  overflow: hidden !important;
+}
+body.immersive-game #club-reel-grid {
+  flex: 1 1 auto;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 auto !important;
+}
+body.immersive-game .reel-col {
+  grid-template-rows: repeat(3, 1fr);
+  height: 100%;
+}
+body.immersive-game .reel-symbol-svg {
+  width: 72px !important;
+  height: 72px !important;
+}
+body.immersive-game .exit-to-lobby-btn {
+  display: inline-flex !important;
+}

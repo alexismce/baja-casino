@@ -83,12 +83,12 @@ test("loading completes once regardless of socket and Phaser scene readiness ord
   }
 });
 
-test("loading waits until the optional 3D presentation finishes", () => {
-  const { context, scene, timers } = environment(true);
+test("loading does not re-trigger once completed", () => {
+  const { context, scene, timers } = environment();
   context.gameRoomConnected = true;
   scene.create();
-  assert.equal(timers.length, 0);
-  scene.slot3dLoading = false;
+  assert.equal(timers.length, 1);
+  context.maybeFinishAppLoading();
   context.maybeFinishAppLoading();
   assert.equal(timers.length, 1);
 });

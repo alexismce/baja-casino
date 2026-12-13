@@ -1,0 +1,196 @@
+/**
+ * Real-time Socket.IO gameplay handlers extracted from src/app.js.
+ * Keeps attachRealtime(io, store) as the app entrypoint while isolating
+ * place_bet, blackjack_*, and video_poker_* event handling.
+ */
+export function createGameSocketHandlers({
+  store,
+  checkRateLimit,
+  requestIdFrom,
+  assertGamePlayable,
+  playForSession,
+  blackjackResponse,
+  videoPokerResponse,
+  publicBlackjackState,
+  publicVideoPokerState,
+  onSocketConnect,
+  onSocketDisconnect,
+}) {
+  return function registerGameSocketHandlers(io, targetStore = store) {
+    io.on("connection", (socket) => {
+      if (typeof onSocketConnect === "function") onSocketConnect(socket);
+      socket.once("disconnect", () => {
+        if (typeof onSocketDisconnect === "function") onSocketDisconnect(socket);
+      });
+
+      const { sessionId } = socket.data;
+      const session = targetStore.get(sessionId);
+      if (!session) {
+        socket.disconnect(true);
+        return;
+      }
+      socket.emit("balance_update", session.balance);
+
+      const rejectGameRequest = (requestId, failure) => {
+        const details = typeof failure === "string" ? { error: failure } : failure;
+        socket.emit("game_error", {
+          requestId,
+          error: details.error,
+          ...(details.code ? { code: details.code } : {}),
+        });
+      };
+
+      socket.on("video_poker_resume", () => {
+        const current = targetStore.get(sessionId);
+        if (current?.poker) {
+          socket.emit("video_poker_start", {
+            requestId: null,
+            state: publicVideoPokerState(current.poker),
+            balance: current.balance,
+            resumed: true,
+          });
+        }
+      });
+
+      socket.on("video_poker_deal", (input) => {
+        const requestId = requestIdFrom(input);
+        const playable = assertGamePlayable("poker");
+        if (!playable.ok) {
+          rejectGameRequest(requestId, playable.error);
+          return;
+        }
+        if (!checkRateLimit(sessionId)) {
+          rejectGameRequest(requestId, "Too many requests. Please wait a moment.");
+          return;
+        }
+        try {
+          const response = videoPokerResponse(targetStore, sessionId, "deal", input);
+          if (response.error) {
+            rejectGameRequest(requestId, response.error);
+            return;
+          }
+          socket.emit("balance_update", response.payload.balance);
+          socket.emit(response.event, { ...response.payload, requestId });
+        } catch (error) {
+          console.error("Video poker deal failed:", error);
+          rejectGameRequest(
+            requestId,
+            "The video poker hand could not be dealt. No credits were deducted.",
+          );
+        }
+      });
+
+      socket.on("video_poker_draw", (input) => {
+        const requestId = requestIdFrom(input);
+        if (!checkRateLimit(sessionId)) {
+          rejectGameRequest(requestId, "Too many requests. Please wait a moment.");
+          return;
+        }
+        try {
+          const response = videoPokerResponse(targetStore, sessionId, "draw", input);
+          if (response.error) {
+            rejectGameRequest(requestId, response.error);
+            return;
+          }
+          socket.emit("balance_update", response.payload.balance);
+          socket.emit(response.event, { ...response.payload, requestId });
+        } catch (error) {
+          console.error("Video poker draw failed:", error);
+          rejectGameRequest(requestId, "The video poker draw could not be completed.");
+        }
+      });
+
+      socket.on("place_bet", (input) => {
+        const requestId = requestIdFrom(input);
+        const requestedGame = typeof input?.game === "string" ? input.game : "slots";
+        const playable = assertGamePlayable(requestedGame);
+        if (!playable.ok) {
+          rejectGameRequest(requestId, playable.error);
+          return;
+        }
+        if (!checkRateLimit(sessionId)) {
+          rejectGameRequest(requestId, "Too many requests. Please wait a moment.");
+          return;
+        }
+
+        try {
+          const response = playForSession(targetStore, sessionId, input);
+          if (response.error) {
+            rejectGameRequest(requestId, response);
+            return;
+          }
+
+          if (!response.replayed) socket.emit("balance_update", response.balance);
+          socket.emit("spin_result", {
+            ...response,
+            game: input.game,
+            requestId,
+          });
+        } catch (error) {
+          console.error("Realtime game request failed:", error);
+          rejectGameRequest(requestId, "An unexpected game error occurred.");
+        }
+      });
+
+      socket.on("blackjack_resume", () => {
+        const activeSession = targetStore.get(sessionId);
+        if (!activeSession?.blackjack) return;
+        socket.emit("blackjack_start", {
+          requestId: null,
+          state: publicBlackjackState(activeSession.blackjack, activeSession.balance),
+          bet: activeSession.blackjack.bet,
+          payout: 0,
+          balance: activeSession.balance,
+          resumed: true,
+        });
+      });
+
+      socket.on("blackjack_deal", (input) => {
+        const requestId = requestIdFrom(input);
+        const playable = assertGamePlayable("blackjack");
+        if (!playable.ok) {
+          rejectGameRequest(requestId, playable.error);
+          return;
+        }
+        if (!checkRateLimit(sessionId)) {
+          rejectGameRequest(requestId, "Too many requests. Please wait a moment.");
+          return;
+        }
+
+        try {
+          const response = blackjackResponse(targetStore, sessionId, "deal", input);
+          if (response.error) {
+            rejectGameRequest(requestId, response.error);
+            return;
+          }
+          socket.emit("balance_update", response.payload.balance);
+          socket.emit(response.event, { ...response.payload, requestId });
+        } catch (error) {
+          console.error("Blackjack deal failed:", error);
+          rejectGameRequest(requestId, "The hand could not be dealt. No credits were deducted.");
+        }
+      });
+
+      socket.on("blackjack_action", (input) => {
+        const requestId = requestIdFrom(input);
+        if (!checkRateLimit(sessionId)) {
+          rejectGameRequest(requestId, "Too many requests. Please wait a moment.");
+          return;
+        }
+
+        try {
+          const response = blackjackResponse(targetStore, sessionId, "action", input);
+          if (response.error) {
+            rejectGameRequest(requestId, response.error);
+            return;
+          }
+          socket.emit("balance_update", response.payload.balance);
+          socket.emit(response.event, { ...response.payload, requestId });
+        } catch (error) {
+          console.error("Blackjack action failed:", error);
+          rejectGameRequest(requestId, "The blackjack action could not be completed.");
+        }
+      });
+    });
+  };
+}

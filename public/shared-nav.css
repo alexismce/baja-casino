@@ -12,7 +12,7 @@
   display: inline-flex;
   align-items: center;
   padding: 8px 2px;
-  color: var(--ll-muted, #a9b8af);
+  color: var(--ll-muted, #7fc9d9);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -36,7 +36,7 @@
   bottom: 2px;
   height: 2px;
   border-radius: 1px;
-  background: var(--ll-brass, #e8c981);
+  background: var(--ll-brass, #5eead4);
   transform: scaleX(0);
   transform-origin: center;
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -44,7 +44,7 @@
 
 .lounge-route-link:hover,
 .lounge-route-link:focus-visible {
-  color: var(--ll-cream, #f4f1e8);
+  color: var(--ll-cream, #e7f5fb);
 }
 
 .lounge-route-link:hover::after,
@@ -53,7 +53,7 @@
 }
 
 .lounge-route-link[aria-current="page"] {
-  color: var(--ll-brass, #e8c981);
+  color: var(--ll-brass, #5eead4);
 }
 
 /* Embedded 3-zone header for all rooms */
@@ -66,14 +66,17 @@
   min-height: 70px;
   margin: 0 auto 20px;
   padding: 10px 0;
-  border-bottom: 1px solid rgba(232, 201, 129, 0.18);
+  border-bottom: 1px solid rgba(94, 234, 212, 0.18);
+  background: rgba(6, 12, 22, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .route-brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--ll-cream, #f4f1e8);
+  color: var(--ll-cream, #e7f5fb);
   font-family: var(--ll-font-display, Georgia, "Times New Roman", serif);
   font-size: 18px;
   font-weight: 700;
@@ -88,8 +91,8 @@
   width: 32px;
   height: 32px;
   border-radius: 9px 9px 9px 3px;
-  color: #101914;
-  background: linear-gradient(145deg, var(--ll-brass-bright, #f5dda5), var(--ll-brass, #e8c981));
+  color: #091220;
+  background: linear-gradient(145deg, var(--ll-brass-bright, #38bdf8), var(--ll-brass, #5eead4));
   font-family: var(--ll-font-display, Georgia, serif);
   font-size: 18px;
   font-weight: 800;
@@ -106,9 +109,9 @@
 .currency-switch {
   display: inline-flex;
   padding: 3px;
-  border: 1px solid var(--ll-border-brass, rgba(232, 201, 129, 0.34));
+  border: 1px solid var(--ll-border-brass, rgba(94, 234, 212, 0.34));
   border-radius: 9px;
-  background: rgba(9, 15, 13, 0.88);
+  background: rgba(6, 12, 22, 0.88);
   gap: 2px;
   flex-shrink: 0;
 }
@@ -119,7 +122,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--ll-muted, #a9b8af);
+  color: var(--ll-muted, #7fc9d9);
   font-family: var(--ll-font-body, system-ui, sans-serif);
   font-size: 11.5px;
   font-weight: 700;
@@ -130,14 +133,14 @@
 }
 
 .currency-btn:hover {
-  color: var(--ll-cream, #f4f1e8);
+  color: var(--ll-cream, #e7f5fb);
   background: rgba(255, 255, 255, 0.06);
 }
 
 .currency-btn.active,
 .currency-btn[aria-pressed="true"] {
-  background: linear-gradient(180deg, var(--ll-brass-bright, #f5dda5), var(--ll-brass, #e8c981));
-  color: #101914;
+  background: linear-gradient(180deg, var(--ll-brass-bright, #38bdf8), var(--ll-brass, #5eead4));
+  color: #091220;
 }
 
 .route-balance-readout {
@@ -145,30 +148,30 @@
   align-items: baseline;
   gap: 8px;
   padding: 7px 12px;
-  border: 1px solid rgba(232, 201, 129, 0.28);
+  border: 1px solid rgba(94, 234, 212, 0.28);
   border-radius: 9px;
-  background: rgba(12, 20, 17, 0.82);
+  background: rgba(6, 12, 22, 0.82);
   font-size: 12px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .route-balance-readout span {
-  color: var(--ll-muted, #a9b8af);
+  color: var(--ll-muted, #7fc9d9);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
 
 .route-balance-readout strong {
-  color: var(--ll-brass, #e8c981);
+  color: var(--ll-brass, #5eead4);
   font-family: var(--ll-font-mono, ui-monospace, monospace);
   font-variant-numeric: tabular-nums;
   font-size: 14px;
 }
 
 .route-balance-readout small {
-  color: var(--ll-muted, #a9b8af);
+  color: var(--ll-muted, #7fc9d9);
   font-family: var(--ll-font-mono, ui-monospace, monospace);
   font-size: 10.5px;
 }
@@ -179,10 +182,10 @@
   justify-content: center;
   min-height: 36px;
   padding: 6px 12px;
-  border: 1px solid rgba(232, 201, 129, 0.5);
+  border: 1px solid rgba(94, 234, 212, 0.5);
   border-radius: 9px;
-  background: rgba(232, 201, 129, 0.14);
-  color: var(--ll-brass-bright, #f5dda5);
+  background: rgba(94, 234, 212, 0.14);
+  color: var(--ll-brass-bright, #38bdf8);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
@@ -190,11 +193,24 @@
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
+/* Two-line bankroll pill (Slots Club style): currency on top, credits sub-line below */
+.route-balance-readout.club-balance-box {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  padding: 5px 12px;
+}
+.route-balance-readout.club-balance-box small {
+  color: var(--ll-muted, #7fc9d9);
+  font-family: var(--ll-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+}
+
 .route-balance-action:hover,
 .route-balance-action:focus-visible {
-  background: var(--ll-brass, #e8c981);
-  border-color: var(--ll-brass, #e8c981);
-  color: #101914;
+  background: var(--ll-brass, #5eead4);
+  border-color: var(--ll-brass, #5eead4);
+  color: #091220;
 }
 
 @media (max-width: 1060px) {
