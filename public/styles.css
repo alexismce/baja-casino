@@ -242,7 +242,7 @@ body {
 .balance-card { border-color: #e6c77e50; background: #17231d99; }
 .balance-card strong { color: var(--gold-bright); font-family: var(--font-display); }
 .hero { min-height: 360px; border-color: #e6c77e30; }
-.hero-copy { max-width: 575px; }
+.hero-copy { max-width: 700px; }
 .eyebrow, .table-count { letter-spacing: 1.5px; }
 .table-count, footer { color: var(--ivory); }
 .status-dot { background: var(--color-success-bright); box-shadow: 0 0 9px #9bd1a966; }
@@ -397,7 +397,12 @@ body {
 .topbar, .hero, footer, .community-section, .how-section { border-color: var(--color-divider); }
 .brand { color: var(--color-cream); font-family: var(--font-heading); }
 .brand-mark { color: var(--color-page-bg); font-family: var(--font-heading); }
-.balance-card, .demo-note { border-color: var(--color-divider); background: var(--color-surface); color: var(--color-text-muted); }
+.balance-card, .demo-note {
+  border: 1px solid rgba(232, 201, 129, 0.28);
+  border-radius: 9px;
+  background: rgba(12, 20, 17, 0.82);
+  color: var(--ll-muted, #a9b8af);
+}
 .balance-card strong, .balance-label, .table-count, footer, .game-result,
 .profile-stats strong, .leaderboard-list li strong { font-variant-numeric: tabular-nums; }
 .hero-description, .community-intro > p:not(.eyebrow), .game-info p, .info-panel > p,
@@ -413,12 +418,14 @@ h1, h2, h3, .font-display { font-family: var(--font-heading); }
 .orbit, .orbit-two { border-color: var(--color-brass); opacity: .24; }
 .spark { color: var(--color-brass); }
 .game-card, .info-panel {
-  border-color: var(--color-divider);
-  background: linear-gradient(145deg, var(--color-surface-raised), var(--color-surface));
+  border: 1px solid rgba(232, 201, 129, 0.28);
+  border-radius: 14px;
+  background: rgba(12, 20, 17, 0.82);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
 .game-card:hover, .game-card:focus-within {
-  border-color: var(--color-brass);
-  box-shadow: 0 16px 34px #0004;
+  border-color: rgba(232, 201, 129, 0.55);
+  box-shadow: 0 16px 34px rgba(232, 201, 129, 0.14);
 }
 .game-container { position: relative; }
 .game-container::after {
@@ -770,6 +777,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .game-grid { gap: 14px; }
 }
 
+@media (min-width: 1200px) {
+  .hero-copy { max-width: 860px; }
+  .game-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+  .game-card { padding: 18px; }
+  .hero { min-height: 420px; }
+  .hero-art { width: 360px; height: 340px; right: 8%; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .game-card { transition: transform .2s ease-in-out, border-color .2s ease-in-out, box-shadow .2s ease-in-out; }
   .game-card:hover, .game-card:focus-within { transform: translateY(-4px); }
@@ -810,10 +825,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 body {
-  background: radial-gradient(ellipse at 75% 0, #233d33 0, transparent 38rem), var(--color-page-bg);
+  background-color: var(--color-page-bg);
+  background-image:
+    linear-gradient(180deg, rgba(6, 11, 10, 0.78) 0%, rgba(7, 13, 12, 0.88) 54%, rgba(6, 10, 9, 0.96) 100%),
+    radial-gradient(ellipse at 50% 6%, rgba(232, 201, 129, 0.14), transparent 56%),
+    url("/assets/aistudio/baja-casino-bg_0c940577.jpg");
+  background-size: cover;
+  background-position: center top;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
-.page-shell { width: min(1280px, calc(100% - 64px)); }
-.topbar { min-height: 88px; border-color: #ffffff19; }
+.page-shell { width: min(1400px, calc(100% - 40px)); margin: 0 auto; }
+.topbar {
+  min-height: 70px;
+  border-bottom: 1px solid rgba(232, 201, 129, 0.18);
+  background: rgba(12, 20, 17, 0.82);
+  backdrop-filter: blur(10px);
+}
 .brand { gap: 12px; font-size: 19px; font-weight: 750; letter-spacing: -.6px; }
 .premium-theme .brand-mark.glint-effect {
   width: 40px;
