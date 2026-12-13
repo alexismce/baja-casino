@@ -1,14 +1,14 @@
 :root {
   color-scheme: dark;
-  --bg: var(--ll-bg, #080e0c);
-  --surface: var(--ll-surface, #111b18);
-  --surface-raised: var(--ll-surface-raised, #182722);
-  --border: var(--color-divider, #2d4039);
-  --border-strong: var(--ll-border-brass, rgba(232, 201, 129, 0.36));
-  --brass: var(--ll-brass, #e8c981);
-  --brass-bright: var(--ll-brass-bright, #f5dda5);
-  --cream: var(--ll-cream, #f4f1e8);
-  --muted: var(--ll-muted, #a9b8af);
+  --bg: var(--ll-bg, #091220);
+  --surface: var(--ll-surface, #0e1a2e);
+  --surface-raised: var(--ll-surface-raised, #13223a);
+  --border: var(--color-divider, #1e3a59);
+  --border-strong: var(--ll-border-brass, rgba(94, 234, 212, 0.36));
+  --brass: var(--ll-brass, #5eead4);
+  --brass-bright: var(--ll-brass-bright, #38bdf8);
+  --cream: var(--ll-cream, #e7f5fb);
+  --muted: var(--ll-muted, #7fc9d9);
   --success: var(--ll-win, #48d597);
   --danger: var(--ll-loss, #e4717a);
   --font-body: var(--ll-font-body, "Segoe UI", system-ui, -apple-system, sans-serif);
@@ -147,7 +147,7 @@ h1, h2 {
   padding: 16px 20px;
   margin-bottom: 18px;
   border-color: var(--border-strong);
-  background: linear-gradient(120deg, rgba(232, 201, 129, 0.08), var(--surface-raised));
+  background: linear-gradient(120deg, rgba(94, 234, 212, 0.08), var(--surface-raised));
 }
 
 .daily-banner strong {
@@ -252,7 +252,7 @@ h1, h2 {
 
 .seg-tab.active {
   background: var(--brass);
-  color: #101914;
+  color: #091220;
 }
 
 .section-label {
@@ -308,7 +308,7 @@ h1, h2 {
 
 .pack-btn.active {
   border-color: var(--brass);
-  background: rgba(232, 201, 129, 0.08);
+  background: rgba(94, 234, 212, 0.08);
 }
 
 .pct-row {
@@ -452,7 +452,7 @@ h1, h2 {
 
 .method-choice.selected {
   border-color: var(--brass);
-  background: rgba(232, 201, 129, 0.08);
+  background: rgba(94, 234, 212, 0.08);
 }
 
 .method-choice-main {
@@ -752,7 +752,7 @@ h1, h2 {
   width: 100%;
   border: 1px solid var(--brass);
   background: var(--brass);
-  color: #101914;
+  color: #091220;
 }
 
 .primary-btn.compact-btn {
@@ -877,9 +877,9 @@ button:disabled {
   gap: 12px;
   margin-top: 16px;
   padding: 12px 14px;
-  border: 1px solid rgba(232, 201, 129, 0.28);
+  border: 1px solid rgba(94, 234, 212, 0.28);
   border-radius: 10px;
-  background: rgba(232, 201, 129, 0.06);
+  background: rgba(94, 234, 212, 0.06);
 }
 
 .demo-account-box strong {

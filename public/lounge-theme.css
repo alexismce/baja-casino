@@ -1,25 +1,25 @@
 /* ============================================================================
-   Lucky Lounge — Unified Emerald Lounge & Brushed Gold Design System
+   Lucky Lounge — Bluish-Neon Dark Glass Design System
    Shared across Lounge, Table Room, Unified Slots Club, Wallet, Account,
    Operator Console, and Architecture Studio.
    ============================================================================ */
 :root {
   color-scheme: dark;
-  --ll-bg: #080e0c;
-  --ll-bg-deep: #060a09;
-  --ll-surface: #111b18;
-  --ll-surface-translucent: rgba(16, 26, 23, 0.9);
-  --ll-surface-raised: #182722;
-  --ll-surface-well: #0c1512;
-  --ll-felt: #193d31;
-  --ll-brass: #e8c981;
-  --ll-brass-bright: #f5dda5;
-  --ll-brass-dim: #9c8248;
-  --ll-cream: #f4f1e8;
-  --ll-muted: #a9b8af;
-  --ll-border: rgba(255, 255, 255, 0.12);
-  --ll-border-brass: rgba(232, 201, 129, 0.36);
-  --ll-win: #48d597;
+  --ll-bg: #091220;
+  --ll-bg-deep: #050a14;
+  --ll-surface: #0e1a2e;
+  --ll-surface-translucent: rgba(6, 12, 22, 0.94);
+  --ll-surface-raised: #13223a;
+  --ll-surface-well: #0a1424;
+  --ll-felt: #0c2438;
+  --ll-brass: #5eead4;
+  --ll-brass-bright: #38bdf8;
+  --ll-brass-dim: #145c74;
+  --ll-cream: #e7f5fb;
+  --ll-muted: #7fc9d9;
+  --ll-border: rgba(94, 234, 212, 0.22);
+  --ll-border-brass: rgba(56, 189, 248, 0.36);
+  --ll-win: #5eead4;
   --ll-warn: #f5b942;
   --ll-loss: #e4717a;
   --ll-font-display: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
@@ -35,8 +35,8 @@
   --color-brass-bright: var(--ll-brass-bright);
   --color-cream: var(--ll-cream);
   --color-text-muted: var(--ll-muted);
-  --color-divider: #2d4039;
-  --color-success: #4c8b62;
+  --color-divider: #1e3a59;
+  --color-success: #0f766e;
   --color-success-bright: var(--ll-win);
   --color-ruby: var(--ll-loss);
   --font-heading: var(--ll-font-display);
@@ -49,8 +49,8 @@ body.ll-theme,
 html.ll-theme > body {
   background-color: var(--ll-bg);
   background-image:
-    linear-gradient(180deg, rgba(6, 11, 10, 0.78) 0%, rgba(7, 13, 12, 0.88) 52%, rgba(6, 10, 9, 0.96) 100%),
-    radial-gradient(ellipse at 50% 6%, rgba(232, 201, 129, 0.14), transparent 56%),
+    linear-gradient(180deg, rgba(9, 18, 32, 0.86) 0%, rgba(6, 12, 22, 0.90) 52%, rgba(4, 8, 16, 0.98) 100%),
+    radial-gradient(ellipse at 50% 6%, rgba(56, 189, 248, 0.10), transparent 56%),
     url("/assets/aistudio/baja-casino-bg_0c940577.jpg");
   background-size: cover;
   background-position: center top;

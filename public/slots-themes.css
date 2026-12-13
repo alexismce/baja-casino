@@ -150,17 +150,17 @@
   --slot-bg-mid: #1c1812;
   --slot-surface: #252017;
   --slot-surface-raised: #322b1e;
-  --slot-primary: #e6c77e;
+  --slot-primary: #5eead4;
   --slot-secondary: #f5f0e1;
   --slot-accent: #fde68a;
-  --slot-glow: rgba(230, 199, 126, 0.42);
-  --slot-border: rgba(230, 199, 126, 0.48);
+  --slot-glow: rgba(94, 234, 212, 0.42);
+  --slot-border: rgba(94, 234, 212, 0.48);
   --slot-text: #faf6eb;
   --slot-text-muted: #cbc0a6;
   --slot-reel-bg: rgba(12, 10, 8, 0.93);
-  --slot-reel-frame: rgba(230, 199, 126, 0.65);
+  --slot-reel-frame: rgba(94, 234, 212, 0.65);
   --slot-win-flash: #fef08a;
-  --slot-marquee-grad: linear-gradient(135deg, #fef3c7 0%, #e6c77e 50%, #b48a3e 100%);
+  --slot-marquee-grad: linear-gradient(135deg, #e7f5fb 0%, #5eead4 50%, #0e4f66 100%);
 }
 
 /* 8. Aztec Temple */
@@ -170,17 +170,17 @@
   --slot-bg-mid: #0c2618;
   --slot-surface: #123321;
   --slot-surface-raised: #18442c;
-  --slot-primary: #10b981;
+  --slot-primary: #06b6d4;
   --slot-secondary: #f59e0b;
   --slot-accent: #fcd34d;
-  --slot-glow: rgba(16, 185, 129, 0.45);
-  --slot-border: rgba(245, 158, 11, 0.42);
+  --slot-glow: rgba(6, 182, 212, 0.45);
+  --slot-border: rgba(56, 189, 248, 0.42);
   --slot-text: #ecfdf5;
   --slot-text-muted: #98d4b7;
   --slot-reel-bg: rgba(5, 18, 11, 0.92);
-  --slot-reel-frame: rgba(245, 158, 11, 0.56);
+  --slot-reel-frame: rgba(56, 189, 248, 0.56);
   --slot-win-flash: #6ee7b7;
-  --slot-marquee-grad: linear-gradient(135deg, #34d399 0%, #10b981 45%, #fbbf24 100%);
+  --slot-marquee-grad: linear-gradient(135deg, #22d3ee 0%, #06b6d4 45%, #38bdf8 100%);
 }
 
 /* 9. Cyber Vault */
