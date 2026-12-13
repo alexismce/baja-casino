@@ -215,7 +215,17 @@ const GAME_HEADER_COPY = {
   coin: ["Sovereign Coin Toss", "Heads or Tails · Fair 50/50 · Pays 2×"],
 };
 
-const isWideTableMode = () => true;
+const isMobile = () =>
+  /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+    navigator.userAgent,
+  );
+const isWideTableMode = () => gameContainer.classList.contains("wide-mode");
+const ensureWideModeOnMobile = () => {
+  if (isMobile() && !gameContainer.classList.contains("wide-mode")) {
+    gameContainer.classList.add("wide-mode");
+    gameContainer.classList.remove("slot-mode");
+  }
+};
 const SLOT_REDIRECT_MAP = {
   slots: "lucky",
   "fortune-slots": "lucky",
@@ -276,6 +286,9 @@ const gameTabs = [
   coinTab,
 ].filter(Boolean);
 const gameCard = document.querySelector(".game-card");
+
+// On mobile, always force the wide (720:440) stage so the game fills the screen.
+ensureWideModeOnMobile();
 
 const ROULETTE_SEQUENCE = [
   0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24,
@@ -724,6 +737,12 @@ if (!document.fullscreenEnabled) {
   gameFullscreenButton.addEventListener("click", async () => {
     if (immersiveActive) {
       exitImmersiveGame();
+      return;
+    }
+    // Full-screen is only available in wide (720:440) stage mode.
+    if (!isWideTableMode()) {
+      resultDisplay.textContent =
+        "Full-screen mode requires the wide table stage.";
       return;
     }
     try {
