@@ -1,8 +1,8 @@
 {
-  "name": "lucky-lounge-demo",
+  "name": "bajacasino-platform",
   "version": "1.0.0",
   "private": true,
-  "description": "A local, virtual-credit casino-style game demo.",
+  "description": "BajaCasino.com virtual-credit gaming platform.",
   "type": "module",
   "engines": {
     "node": ">=22"

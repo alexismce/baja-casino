@@ -1,6 +1,6 @@
-# Lucky Lounge
+# BajaCasino.com
 
-A small, local casino-style game room for learning and play. It includes weighted slots, server-authoritative Blackjack with hit/stand/split/double-down actions, single-number roulette, Video Poker, coin toss, and an exact-face Dice Roll. All play uses virtual credits with no cash value. Game play uses same-origin Socket.IO events; the HTTP API initializes the browser session.
+BajaCasino.com is a virtual-credit gaming platform inspired by Baja California, entertainment, hospitality, gaming culture, and the casino experience. It includes weighted slots, server-authoritative Blackjack with hit/stand/split/double-down actions, single-number roulette, Video Poker, coin toss, and exact-face Dice Roll. All play uses virtual credits with no cash value under a unified Baja-inspired identity.
 
 ## Requirements
 
