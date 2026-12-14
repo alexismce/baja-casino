@@ -2885,8 +2885,8 @@ test("Lounge Vault 777 serves VIP Host artwork, Dark Neon Lounge styling, redire
     fetch(`${baseUrl}/slots-particles.js`).then((r) => r.text()),
     fetch(`${baseUrl}/slots-sfx.js`).then((r) => r.text()),
     fetch(`${baseUrl}/slots-club.js`).then((r) => r.text()),
-    fetch(`${baseUrl}/assets/aistudio/Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8.jpeg`),
-    fetch(`${baseUrl}/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp`),
+    fetch(`${baseUrl}/src/assets/images/lv-cover.jpeg`),
+    fetch(`${baseUrl}/src/assets/images/lv-fallback.webp`),
     fetch(`${baseUrl}/assets/aistudio/lv/crest.webp`),
     fetch(`${baseUrl}/assets/aistudio/lv/cover.webp`),
     fetch(`${baseUrl}/assets/aistudio/lv/host-idle.webp`),
@@ -2915,9 +2915,9 @@ test("Lounge Vault 777 serves VIP Host artwork, Dark Neon Lounge styling, redire
   assert.match(clubHtml, /id="variance-turbo-btn"/);
   assert.match(clubHtml, /Royal Cocktail Spins/);
   assert.match(clubHtml, /Midnight Wilds/);
-  assert.match(clubHtml, /Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8\.jpeg/);
-  assert.match(clubHtml, /f475adcd-7494-443f-9048-59da0e39622c_69392d8f\.webp/);
-  assert.match(clubHtml, /\/assets\/aistudio\/lv\/cover\.webp/);
+  assert.match(clubHtml, /loading="lazy"/);
+  assert.match(clubHtml, /\/src\/assets\/images\/lv-cover\.jpeg/);
+  assert.match(clubJs, /\/src\/assets\/images\/lv-fallback\.webp/);
 
   assert.match(indexHtml, /Lounge Vault 777/);
   assert.match(indexHtml, /Fourteen Bespoke Slot Cabinets/);

@@ -134,6 +134,23 @@ export function createStaticHandler({
       // may be mapped outside clientDir or not present in clientDir.
     }
 
+    // 2b. Resolve /src/assets/images/* requests against src/assets/images
+    if (pathname === "/src/assets/images" || pathname.startsWith("/src/assets/images/")) {
+      const subPath =
+        pathname === "/src/assets/images"
+          ? "index.html"
+          : pathname.slice("/src/assets/images/".length);
+      const targetPath = path.resolve(rootDir, subPath);
+      if (isInsideRoot(rootDir, targetPath)) {
+        const ext = path.extname(targetPath).toLowerCase();
+        const mimeType = MIME_TYPES[ext] || "application/octet-stream";
+        const cache = "public, max-age=3600";
+        if (sendFile(request, response, targetPath, mimeType, cache)) {
+          return true;
+        }
+      }
+    }
+
     // 3. Resolve general public pages and assets against publicDir
     const cleanRel =
       pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");

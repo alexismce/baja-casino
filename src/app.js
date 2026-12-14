@@ -216,6 +216,115 @@ const staticFiles = new Map([
     "/src/assets/images/slot_machine_neon_1797013645520.jpg",
     ["src/assets/images/slot_machine_neon_1797013645520.jpg", "image/jpeg"],
   ],
+  [
+    "/src/assets/images/lv-cover.jpeg",
+    ["src/assets/images/lv-cover.jpeg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/lv-cabinet-sheet.jpeg",
+    ["src/assets/images/lv-cabinet-sheet.jpeg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/lv-cabinet-sheet-duplicate.jpeg",
+    ["src/assets/images/lv-cabinet-sheet-duplicate.jpeg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/lv-host-sheet.jpeg",
+    ["src/assets/images/lv-host-sheet.jpeg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/lv-paytable-sheet.jpeg",
+    ["src/assets/images/lv-paytable-sheet.jpeg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/lv-banner-sheet.jpeg",
+    ["src/assets/images/lv-banner-sheet.jpeg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/lv-vip-strip.jpeg",
+    ["src/assets/images/lv-vip-strip.jpeg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/lv-fallback.webp",
+    ["src/assets/images/lv-fallback.webp", "image/webp"],
+  ],
+  [
+    "/src/assets/images/lv-watermark-fallback.webp",
+    ["src/assets/images/lv-watermark-fallback.webp", "image/webp"],
+  ],
+  // Lounge Vault 777 WebP sprites (served from public/assets/aistudio/lv/)
+  [
+    "/assets/aistudio/lv/cover.webp",
+    ["public/assets/aistudio/lv/cover.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/crest.webp",
+    ["public/assets/aistudio/lv/crest.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/host-idle.webp",
+    ["public/assets/aistudio/lv/host-idle.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/host-win.webp",
+    ["public/assets/aistudio/lv/host-win.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/host-bigwin.webp",
+    ["public/assets/aistudio/lv/host-bigwin.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/banner-megawin.webp",
+    ["public/assets/aistudio/lv/banner-megawin.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/banner-freespins.webp",
+    ["public/assets/aistudio/lv/banner-freespins.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/sym-vault.webp",
+    ["public/assets/aistudio/lv/sym-vault.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/sym-crown.webp",
+    ["public/assets/aistudio/lv/sym-crown.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/sym-777.webp",
+    ["public/assets/aistudio/lv/sym-777.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/sym-cocktail.webp",
+    ["public/assets/aistudio/lv/sym-cocktail.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/sym-wild.webp",
+    ["public/assets/aistudio/lv/sym-wild.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/sym-scatter.webp",
+    ["public/assets/aistudio/lv/sym-scatter.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/sym-a.webp",
+    ["public/assets/aistudio/lv/sym-a.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/sym-k.webp",
+    ["public/assets/aistudio/lv/sym-k.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/sym-q.webp",
+    ["public/assets/aistudio/lv/sym-q.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/sym-j.webp",
+    ["public/assets/aistudio/lv/sym-j.webp", "image/webp"],
+  ],
+  [
+    "/assets/aistudio/lv/sym-10.webp",
+    ["public/assets/aistudio/lv/sym-10.webp", "image/webp"],
+  ],
   ["/welcome", ["public/welcome.html", "text/html; charset=utf-8"]],
   ["/welcome/", ["public/welcome.html", "text/html; charset=utf-8"]],
   ["/join", ["public/welcome.html", "text/html; charset=utf-8"]],
