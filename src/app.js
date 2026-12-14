@@ -10,6 +10,10 @@ import {
   RATE_LIMIT,
   DAILY_REWARD,
   ACHIEVEMENTS,
+  validateProductionEnv,
+  isDemoWalletEnabled,
+  isDemoAccountsDisabled,
+  isTrustedProxy,
 } from "./config.js";
 import { createStaticHandler } from "./http/static-routes.js";
 import { createAdminHandler } from "./http/admin-routes.js";
@@ -75,6 +79,39 @@ const loginAttempts = new Map();
 let activeSocketCount = 0;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
+
+// Detect whether the store is asynchronous (PostgreSQL) or synchronous (SQLite).
+const storeIsAsync = sessionStore._async === true;
+
+/**
+ * Invoke a store method, transparently awaiting it when the store is async.
+ * Works for both synchronous (better-sqlite3) and asynchronous (pg) stores.
+ */
+async function storeCall(store, method, ...args) {
+  const result = store[method](...args);
+  return result instanceof Promise ? await result : result;
+}
+
+/**
+ * Store accessors that return Promises for both sync and async stores.
+ * Used inside `store.transaction()` callbacks for SQLite and directly for pg.
+ */
+function storeCallGetSync(store, id) {
+  const result = store.get(id);
+  return result instanceof Promise ? undefined : result;
+}
+function storeCallGetGameReceipt(store, scopeId, requestId) {
+  const result = store.getGameReceipt(scopeId, requestId);
+  return result instanceof Promise ? result : Promise.resolve(result);
+}
+function storeCallRecordGame(store, sessionId, changes) {
+  const result = store.recordGame(sessionId, changes);
+  return result instanceof Promise ? result : Promise.resolve(result);
+}
+function storeCallSaveGameReceipt(store, receipt) {
+  const result = store.saveGameReceipt(receipt);
+  return result instanceof Promise ? result : Promise.resolve(result);
+}
 
 const staticFiles = new Map([
   ["/favicon.ico", ["public/favicon.svg", "image/svg+xml"]],
@@ -606,13 +643,10 @@ function cookieValue(request, name) {
 }
 
 function setSessionCookie(request, response, sessionId) {
-  const forwardedProto = String(request.headers["x-forwarded-proto"] ?? "")
-    .split(",")[0]
-    .trim()
-    .toLowerCase();
-  const isHttps = request.socket.encrypted || forwardedProto === "https";
-  const sameSiteAndSecure = isHttps
-    ? "SameSite=None; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS + "; Secure; Partitioned"
+  const isHttps = isTrustedProxy(request);
+  const isProduction = process.env.NODE_ENV === "production";
+  const sameSiteAndSecure = isHttps || isProduction
+    ? "SameSite=Lax; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS + "; Secure"
     : "SameSite=Strict; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS;
   response.setHeader(
     "Set-Cookie",
@@ -620,13 +654,13 @@ function setSessionCookie(request, response, sessionId) {
   );
 }
 
-function getOrCreateSession(request, response, store) {
+async function getOrCreateSession(request, response, store) {
   const existingId = cookieValue(request, SESSION_COOKIE);
-  const existingSession = existingId ? store.get(existingId) : undefined;
+  const existingSession = existingId ? await storeCall(store, "get", existingId) : undefined;
   if (existingSession) return existingSession;
 
   const id = randomBytes(32).toString("base64url");
-  const session = store.create(id, STARTING_BALANCE, Date.now());
+  const session = await storeCall(store, "create", id, STARTING_BALANCE, Date.now());
   setSessionCookie(request, response, id);
   return session;
 }
@@ -681,137 +715,135 @@ async function readJson(request) {
   }
 }
 
-function playForSession(store, sessionId, input) {
-  return store.transaction(() => {
-    const session = store.get(sessionId);
-    if (!session)
-      return {
-        error: "Game session is invalid. Reload the page to start a new one.",
-      };
-    if (input?.game === "blackjack") {
-      return {
-        error:
-          "Blackjack uses the persistent deal/action flow; do not use /api/play or place_bet.",
-        code: "use_blackjack_flow",
-        status: 409,
-      };
-    }
-    const requestId = requestIdFrom(input);
-    const scopeId = commandScope(session);
-    const commandType = `instant-game:${input?.game ?? "invalid"}`;
-    const payloadHash = hashInstantGameCommand(input);
-    if (requestId) {
-      const receipt = store.getGameReceipt(scopeId, requestId);
-      if (receipt) {
-        if (
-          receipt.commandType !== commandType ||
-          receipt.payloadHash !== payloadHash
-        ) {
-          return {
-            error:
-              "This requestId was already used for a different game command.",
-            code: "request_conflict",
-            status: 409,
-          };
-        }
-        const replay = { ...receipt.response };
-        Object.defineProperty(replay, "replayed", {
-          value: true,
-          enumerable: false,
-        });
-        return replay;
-      }
-    }
-    if (session.blackjack)
-      return { error: "Finish your current blackjack hand first." };
-    if (session.poker)
-      return { error: "Finish your current video poker hand first." };
-
-    const progress = getSlotHeat(scopeId, slotHeatByScope);
-    const validationError = validatePlayRequest(input, session.balance, progress.freeSpins);
-    if (validationError) return { error: validationError };
-
-    const playable = assertGamePlayable(input.game);
-    if (!playable.ok) return { error: playable.error };
-
-    const isThemedSlot = THEMED_SLOT_IDS.includes(input.game);
-    const usingFreeSpin = Boolean(input.useFreeSpin) && isThemedSlot && progress.freeSpins > 0;
-    const { payout, result } = playGame({
-      ...input,
-      streak: isThemedSlot ? progress.streak : 0,
-    });
-    const isSlots = isSlotGameId(input.game);
-    const rouletteCount =
-      input.game === "roulette" && Array.isArray(input.choice)
-        ? input.choice.length
-        : 1;
-    const nominalBet = isSlots
-      ? input.bet * getSlotPaylineCount(input.game)
-      : input.game === "roulette"
-        ? input.bet * rouletteCount
-        : input.bet;
-    const totalBet = usingFreeSpin ? 0 : nominalBet;
-    const balance = session.balance - totalBet + payout;
-    const updated = store.recordGame(sessionId, {
-      balance,
-      blackjack: null,
-      gameResult: {
-        game: input.game,
-        won: payout > totalBet,
-        patternBonus: isSlots && result.bonusLines.length > 0,
-      },
-    });
-
-    let nextStreak = progress.streak;
-    let nextFreeSpins = progress.freeSpins;
-    if (isThemedSlot) {
-      nextStreak = payout > 0 ? progress.streak + 1 : 0;
-      nextFreeSpins = Math.max(
-        0,
-        progress.freeSpins - (usingFreeSpin ? 1 : 0) + (result.freeSpinsAwarded || 0),
-      );
-      if (slotHeatByScope.size > 2000) {
-        const firstKey = slotHeatByScope.keys().next().value;
-        if (firstKey) slotHeatByScope.delete(firstKey);
-      }
-      slotHeatByScope.set(scopeId, { streak: nextStreak, freeSpins: nextFreeSpins });
-    }
-
-    const currency = normalizeCurrency(input.currency);
-    const rewardMoney = {
-      currency,
-      creditRate: CURRENCY_CONFIG[currency].creditRate,
-      bet: formatRewardMoney(totalBet, currency),
-      payout: formatRewardMoney(payout, currency),
-      net: formatRewardMoney(payout - totalBet, currency),
-      balance: formatRewardMoney(balance, currency),
+async function playForSession(store, sessionId, input) {
+  const session = await storeCall(store, "get", sessionId);
+  if (!session)
+    return {
+      error: "Game session is invalid. Reload the page to start a new one.",
     };
-
-    const response = {
-      balance,
-      bet: totalBet,
-      lineBet: isSlots ? input.bet : null,
-      payout,
-      net: payout - totalBet,
-      currency,
-      currencies: CURRENCY_CONFIG,
-      rewardMoney,
-      wasFreeSpin: usingFreeSpin,
-      streak: isThemedSlot ? nextStreak : undefined,
-      freeSpinsRemaining: isThemedSlot ? nextFreeSpins : undefined,
-      result,
-      newAchievements: achievementLabels(updated.newAchievements),
+  if (input?.game === "blackjack") {
+    return {
+      error:
+        "Blackjack uses the persistent deal/action flow; do not use /api/play or place_bet.",
+      code: "use_blackjack_flow",
+      status: 409,
     };
-    store.saveGameReceipt({
-      scopeId,
-      requestId,
-      commandType,
-      payloadHash,
-      response,
-      createdAt: Date.now(),
-    });
-    return response;
+  }
+  const requestId = requestIdFrom(input);
+  const scopeId = commandScope(session);
+  const commandType = `instant-game:${input?.game ?? "invalid"}`;
+  const payloadHash = hashInstantGameCommand(input);
+  if (requestId) {
+    const receipt = await storeCall(store, "getGameReceipt", scopeId, requestId);
+    if (receipt) {
+      if (
+        receipt.commandType !== commandType ||
+        receipt.payloadHash !== payloadHash
+      ) {
+        return {
+          error:
+            "This requestId was already used for a different game command.",
+          code: "request_conflict",
+          status: 409,
+        };
+      }
+      const replay = { ...receipt.response };
+      Object.defineProperty(replay, "replayed", {
+        value: true,
+        enumerable: false,
+      });
+      return replay;
+    }
+  }
+  if (session.blackjack)
+    return { error: "Finish your current blackjack hand first." };
+  if (session.poker)
+    return { error: "Finish your current video poker hand first." };
+
+  const progress = getSlotHeat(scopeId, slotHeatByScope);
+  const validationError = validatePlayRequest(input, session.balance, progress.freeSpins);
+  if (validationError) return { error: validationError };
+
+  const playable = assertGamePlayable(input.game);
+  if (!playable.ok) return { error: playable.error };
+
+  const isThemedSlot = THEMED_SLOT_IDS.includes(input.game);
+  const usingFreeSpin = Boolean(input.useFreeSpin) && isThemedSlot && progress.freeSpins > 0;
+  const { payout, result } = playGame({
+    ...input,
+    streak: isThemedSlot ? progress.streak : 0,
   });
+  const isSlots = isSlotGameId(input.game);
+  const rouletteCount =
+    input.game === "roulette" && Array.isArray(input.choice)
+      ? input.choice.length
+      : 1;
+  const nominalBet = isSlots
+    ? input.bet * getSlotPaylineCount(input.game)
+    : input.game === "roulette"
+      ? input.bet * rouletteCount
+      : input.bet;
+  const totalBet = usingFreeSpin ? 0 : nominalBet;
+  const balance = session.balance - totalBet + payout;
+  const updated = await storeCall(store, "recordGame", sessionId, {
+    balance,
+    blackjack: null,
+    gameResult: {
+      game: input.game,
+      won: payout > totalBet,
+      patternBonus: isSlots && result.bonusLines.length > 0,
+    },
+  });
+
+  let nextStreak = progress.streak;
+  let nextFreeSpins = progress.freeSpins;
+  if (isThemedSlot) {
+    nextStreak = payout > 0 ? progress.streak + 1 : 0;
+    nextFreeSpins = Math.max(
+      0,
+      progress.freeSpins - (usingFreeSpin ? 1 : 0) + (result.freeSpinsAwarded || 0),
+    );
+    if (slotHeatByScope.size > 2000) {
+      const firstKey = slotHeatByScope.keys().next().value;
+      if (firstKey) slotHeatByScope.delete(firstKey);
+    }
+    slotHeatByScope.set(scopeId, { streak: nextStreak, freeSpins: nextFreeSpins });
+  }
+
+  const currency = normalizeCurrency(input.currency);
+  const rewardMoney = {
+    currency,
+    creditRate: CURRENCY_CONFIG[currency].creditRate,
+    bet: formatRewardMoney(totalBet, currency),
+    payout: formatRewardMoney(payout, currency),
+    net: formatRewardMoney(payout - totalBet, currency),
+    balance: formatRewardMoney(balance, currency),
+  };
+
+  const response = {
+    balance,
+    bet: totalBet,
+    lineBet: isSlots ? input.bet : null,
+    payout,
+    net: payout - totalBet,
+    currency,
+    currencies: CURRENCY_CONFIG,
+    rewardMoney,
+    wasFreeSpin: usingFreeSpin,
+    streak: isThemedSlot ? nextStreak : undefined,
+    freeSpinsRemaining: isThemedSlot ? nextFreeSpins : undefined,
+    result,
+    newAchievements: achievementLabels(updated.newAchievements),
+  };
+  await storeCall(store, "saveGameReceipt", {
+    scopeId,
+    requestId,
+    commandType,
+    payloadHash,
+    response,
+    createdAt: Date.now(),
+  });
+  return response;
 }
 
 const SUPPORTED_COUNTRIES = new Set(["US", "MX", "CA", "OTHER"]);
@@ -952,177 +984,179 @@ export function isSameOrigin(request) {
   }
 }
 
-function blackjackResponse(store, sessionId, action, input) {
-  return store.transaction(() => {
-    const session = store.get(sessionId);
-    if (!session)
-      return {
-        error: "Game session is invalid. Reload the page to start a new one.",
-      };
+async function blackjackResponse(store, sessionId, action, input) {
+  const session = await storeCall(store, "get", sessionId);
+  if (!session)
+    return {
+      error: "Game session is invalid. Reload the page to start a new one.",
+    };
 
-    if (action === "deal") {
-      if (
-        !input ||
-        !Number.isSafeInteger(input.bet) ||
-        input.bet < 1 ||
-        input.bet > MAX_BET
-      ) {
-        return { error: `Bet must be a whole number from 1 to ${MAX_BET}.` };
-      }
-      if (session.blackjack)
-        return { error: "Finish your current blackjack hand first." };
-      if (session.poker)
-        return { error: "Finish your current video poker hand first." };
-      if (input.bet > session.balance)
-        return { error: "Your bet cannot exceed your balance." };
-
-      const hand = startBlackjack(input.bet);
-      const finished = hand.status === "finished";
-      const balance =
-        session.balance - input.bet + (finished ? hand.payout : 0);
-      const saved = finished
-        ? store.recordGame(sessionId, {
-            balance,
-            blackjack: null,
-            gameResult: { game: "blackjack", won: hand.payout > input.bet },
-          })
-        : {
-            session: store.update(sessionId, { balance, blackjack: hand }),
-            newAchievements: [],
-          };
-      return {
-        event: finished ? "blackjack_over" : "blackjack_start",
-        payload: {
-          state: publicBlackjackState(hand, saved.session.balance),
-          bet: hand.bet,
-          payout: finished ? hand.payout : 0,
-          balance: saved.session.balance,
-          newAchievements: achievementLabels(saved.newAchievements),
-        },
-      };
-    }
-
-    if (!session.blackjack || session.blackjack.status !== "playing") {
-      return { error: "There is no active blackjack hand." };
-    }
-    const actions = publicBlackjackState(
-      session.blackjack,
-      session.balance,
-    ).legalActions;
+  if (action === "deal") {
     if (
       !input ||
-      !["hit", "stand", "split", "double"].includes(input.action) ||
-      !actions.includes(input.action)
+      !Number.isSafeInteger(input.bet) ||
+      input.bet < 1 ||
+      input.bet > MAX_BET
     ) {
-      return {
-        error: "That action is not available for this hand or balance.",
-      };
+      return { error: `Bet must be a whole number from 1 to ${MAX_BET}.` };
     }
+    if (session.blackjack)
+      return { error: "Finish your current blackjack hand first." };
+    if (session.poker)
+      return { error: "Finish your current video poker hand first." };
+    if (input.bet > session.balance)
+      return { error: "Your bet cannot exceed your balance." };
 
-    let balance = session.balance;
-    let hand;
-    if (input.action === "split") {
-      balance -= session.blackjack.hands[session.blackjack.activeHandIndex].bet;
-      hand = splitBlackjack(session.blackjack);
-    } else if (input.action === "double") {
-      balance -= session.blackjack.hands[session.blackjack.activeHandIndex].bet;
-      hand = doubleDownBlackjack(session.blackjack);
-    } else {
-      hand =
-        input.action === "hit"
-          ? hitBlackjack(session.blackjack)
-          : standBlackjack(session.blackjack);
-    }
+    const hand = startBlackjack(input.bet);
     const finished = hand.status === "finished";
-    balance += finished ? hand.payout : 0;
+    const balance =
+      session.balance - input.bet + (finished ? hand.payout : 0);
     const saved = finished
-      ? store.recordGame(sessionId, {
+      ? await storeCall(store, "recordGame", sessionId, {
           balance,
           blackjack: null,
-          gameResult: { game: "blackjack", won: hand.payout > hand.bet },
+          gameResult: { game: "blackjack", won: hand.payout > input.bet },
         })
       : {
-          session: store.update(sessionId, { balance, blackjack: hand }),
+          session: await storeCall(store, "update", sessionId, {
+            balance,
+            blackjack: hand,
+          }),
           newAchievements: [],
         };
     return {
-      event: finished ? "blackjack_over" : "blackjack_update",
+      event: finished ? "blackjack_over" : "blackjack_start",
       payload: {
-        state: publicBlackjackState(hand, balance),
-        bet: hand.hands.reduce(
-          (total, playerHand) => total + playerHand.bet,
-          0,
-        ),
+        state: publicBlackjackState(hand, saved.session.balance),
+        bet: hand.bet,
         payout: finished ? hand.payout : 0,
         balance: saved.session.balance,
         newAchievements: achievementLabels(saved.newAchievements),
       },
     };
-  });
-}
+  }
 
-function videoPokerResponse(store, sessionId, action, input) {
-  return store.transaction(() => {
-    const session = store.get(sessionId);
-    if (!session)
-      return {
-        error: "Game session is invalid. Reload the page to start a new one.",
-      };
+  if (!session.blackjack || session.blackjack.status !== "playing") {
+    return { error: "There is no active blackjack hand." };
+  }
+  const actions = publicBlackjackState(
+    session.blackjack,
+    session.balance,
+  ).legalActions;
+  if (
+    !input ||
+    !["hit", "stand", "split", "double"].includes(input.action) ||
+    !actions.includes(input.action)
+  ) {
+    return {
+      error: "That action is not available for this hand or balance.",
+    };
+  }
 
-    if (action === "deal") {
-      if (
-        !input ||
-        !Number.isSafeInteger(input.bet) ||
-        input.bet < 1 ||
-        input.bet > MAX_BET
-      ) {
-        return { error: `Bet must be a whole number from 1 to ${MAX_BET}.` };
-      }
-      if (session.blackjack)
-        return { error: "Finish your current blackjack hand first." };
-      if (session.poker)
-        return { error: "Finish your current video poker hand first." };
-      if (input.bet > session.balance)
-        return { error: "Your bet cannot exceed your balance." };
-
-      const hand = startVideoPoker(input.bet);
-      const balance = session.balance - input.bet;
-      const saved = store.update(sessionId, {
+  let balance = session.balance;
+  let hand;
+  if (input.action === "split") {
+    balance -= session.blackjack.hands[session.blackjack.activeHandIndex].bet;
+    hand = splitBlackjack(session.blackjack);
+  } else if (input.action === "double") {
+    balance -= session.blackjack.hands[session.blackjack.activeHandIndex].bet;
+    hand = doubleDownBlackjack(session.blackjack);
+  } else {
+    hand =
+      input.action === "hit"
+        ? hitBlackjack(session.blackjack)
+        : standBlackjack(session.blackjack);
+  }
+  const finished = hand.status === "finished";
+  balance += finished ? hand.payout : 0;
+  const saved = finished
+    ? await storeCall(store, "recordGame", sessionId, {
         balance,
         blackjack: null,
-        poker: hand,
-      });
-      return {
-        event: "video_poker_start",
-        payload: { state: publicVideoPokerState(hand), balance: saved.balance },
+        gameResult: { game: "blackjack", won: hand.payout > hand.bet },
+      })
+    : {
+        session: await storeCall(store, "update", sessionId, {
+          balance,
+          blackjack: hand,
+        }),
+        newAchievements: [],
       };
-    }
+  return {
+    event: finished ? "blackjack_over" : "blackjack_update",
+    payload: {
+      state: publicBlackjackState(hand, balance),
+      bet: hand.hands.reduce(
+        (total, playerHand) => total + playerHand.bet,
+        0,
+      ),
+      payout: finished ? hand.payout : 0,
+      balance: saved.session.balance,
+      newAchievements: achievementLabels(saved.newAchievements),
+    },
+  };
+}
 
-    if (!session.poker || session.poker.status !== "draw") {
-      return { error: "There is no active video poker hand." };
+async function videoPokerResponse(store, sessionId, action, input) {
+  const session = await storeCall(store, "get", sessionId);
+  if (!session)
+    return {
+      error: "Game session is invalid. Reload the page to start a new one.",
+    };
+
+  if (action === "deal") {
+    if (
+      !input ||
+      !Number.isSafeInteger(input.bet) ||
+      input.bet < 1 ||
+      input.bet > MAX_BET
+    ) {
+      return { error: `Bet must be a whole number from 1 to ${MAX_BET}.` };
     }
-    const settled = drawVideoPoker(session.poker, input?.holds);
-    const balance = session.balance + settled.payout;
-    const saved = store.recordGame(sessionId, {
+    if (session.blackjack)
+      return { error: "Finish your current blackjack hand first." };
+    if (session.poker)
+      return { error: "Finish your current video poker hand first." };
+    if (input.bet > session.balance)
+      return { error: "Your bet cannot exceed your balance." };
+
+    const hand = startVideoPoker(input.bet);
+    const balance = session.balance - input.bet;
+    const saved = await storeCall(store, "update", sessionId, {
       balance,
       blackjack: null,
-      poker: null,
-      gameResult: { game: "poker", won: settled.payout > settled.hand.bet },
+      poker: hand,
     });
     return {
-      event: "video_poker_result",
-      payload: {
-        state: publicVideoPokerState(settled.hand),
-        outcome: settled.outcome,
-        multiplier: settled.multiplier,
-        bet: settled.hand.bet,
-        payout: settled.payout,
-        net: settled.payout - settled.hand.bet,
-        balance: saved.session.balance,
-        newAchievements: achievementLabels(saved.newAchievements),
-      },
+      event: "video_poker_start",
+      payload: { state: publicVideoPokerState(hand), balance: saved.balance },
     };
+  }
+
+  if (!session.poker || session.poker.status !== "draw") {
+    return { error: "There is no active video poker hand." };
+  }
+  const settled = drawVideoPoker(session.poker, input?.holds);
+  const balance = session.balance + settled.payout;
+  const saved = await storeCall(store, "recordGame", sessionId, {
+    balance,
+    blackjack: null,
+    poker: null,
+    gameResult: { game: "poker", won: settled.payout > settled.hand.bet },
   });
+  return {
+    event: "video_poker_result",
+    payload: {
+      state: publicVideoPokerState(settled.hand),
+      outcome: settled.outcome,
+      multiplier: settled.multiplier,
+      bet: settled.hand.bet,
+      payout: settled.payout,
+      net: settled.payout - settled.hand.bet,
+      balance: saved.session.balance,
+      newAchievements: achievementLabels(saved.newAchievements),
+    },
+  };
 }
 
 export function attachRealtime(io, store = sessionStore) {
@@ -1132,7 +1166,7 @@ export function attachRealtime(io, store = sessionStore) {
     const existingId = cookieValue(request, SESSION_COOKIE);
     if (existingId && store.get(existingId)) return;
     const id = randomBytes(32).toString("base64url");
-    store.create(id, STARTING_BALANCE, Date.now());
+    storeCall(store, "create", id, STARTING_BALANCE, Date.now());
     request._provisionedSessionId = id;
     const forwardedProto = String(request.headers["x-forwarded-proto"] ?? "")
       .split(",")[0]
@@ -1155,7 +1189,8 @@ export function attachRealtime(io, store = sessionStore) {
     }
 
     const sessionId = request._provisionedSessionId || cookieValue(request, SESSION_COOKIE);
-    if (!store.get(sessionId)) {
+    const session = storeCallGetSync(store, sessionId);
+    if (!session) {
       next(
         new Error(
           "Game session is missing or invalid. Refresh the page to reconnect.",

@@ -124,6 +124,13 @@ export function validatePlayRequest(input, balance, freeSpins = 0) {
       : input.game === "roulette"
         ? input.bet * roulettePickCount
         : input.bet;
+    if (
+      input.game === "roulette" &&
+      roulettePickCount > 1 &&
+      totalBet > MAX_BET
+    ) {
+      return `Your total roulette wager (${input.bet} × ${roulettePickCount} = ${totalBet} credits) exceeds the ${MAX_BET} credit maximum bet.`;
+    }
     if (totalBet > balance) {
       return isSlots
         ? `Your total slot wager across ${slotPaylineCount} paylines cannot exceed your balance.`

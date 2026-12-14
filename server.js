@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { Server } from "socket.io";
 import { attachRealtime, createApp, isSameOrigin } from "./src/app.js";
 import { sessionStore } from "./src/session-store.js";
+import { validateProductionEnv, isDemoWalletEnabled } from "./src/config.js";
 
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
 const host = process.env.HOST ?? "0.0.0.0";
@@ -15,6 +16,26 @@ if (process.env.APPLET_ID && process.env.REQUIRE_ADMIN_TOKEN !== "1") {
 }
 
 const server = createServer(createApp());
+
+// Production startup validation: require SESSION_SECRET and ADMIN_TOKEN.
+if (process.env.NODE_ENV === "production") {
+  const problems = validateProductionEnv();
+  if (problems.length > 0) {
+    const missing = problems
+      .map((p) => (p.missing ? `${p.name} (not set)` : `${p.name} (too short)`))
+      .join(", ");
+    console.error(
+      `Production requires valid environment variables: ${missing}. Set SESSION_SECRET and ADMIN_TOKEN (32+ chars each).`,
+    );
+    process.exitCode = 1;
+  }
+  if (!isDemoWalletEnabled()) {
+    console.warn(
+      "Demo wallet endpoints are disabled in production. Set ENABLE_DEMO_WALLET=true to enable the Cashier Wallet simulation.",
+    );
+  }
+}
+
 const io = new Server(server, {
   serveClient: true,
   maxHttpBufferSize: 1024,
@@ -34,13 +55,20 @@ io.engine.on("headers", (headers) => {
 });
 attachRealtime(io);
 
-server.listen(port, host, () => {
-  console.log(`Lucky Lounge is running at http://${host}:${port}`);
+server.listen(port, host, async () => {
+  console.log(`BajaCasino.com is running at http://${host}:${port}`);
+  if (typeof sessionStore.databaseHealth === "function") {
+    try {
+      await sessionStore.databaseHealth();
+    } catch {
+      // Health check failures are surfaced via /api/health, not startup.
+    }
+  }
 });
 server.on("error", (error) => {
   if (error.code === "EADDRINUSE") {
     console.error(
-      `Cannot start Lucky Lounge: http://${host}:${port} is already in use. Stop the existing server or choose another PORT.`,
+      `Cannot start BajaCasino.com: http://${host}:${port} is already in use. Stop the existing server or choose another PORT.`,
     );
   } else {
     console.error("The game server could not start:", error);

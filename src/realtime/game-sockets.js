@@ -24,7 +24,8 @@ export function createGameSocketHandlers({
       });
 
       const { sessionId } = socket.data;
-      const session = targetStore.get(sessionId);
+      const sessionResult = targetStore.get(sessionId);
+      const session = sessionResult instanceof Promise ? undefined : sessionResult;
       if (!session) {
         socket.disconnect(true);
         return;
@@ -41,7 +42,8 @@ export function createGameSocketHandlers({
       };
 
       socket.on("video_poker_resume", () => {
-        const current = targetStore.get(sessionId);
+        const currentResult = targetStore.get(sessionId);
+        const current = currentResult instanceof Promise ? undefined : currentResult;
         if (current?.poker) {
           socket.emit("video_poker_start", {
             requestId: null,
@@ -52,7 +54,7 @@ export function createGameSocketHandlers({
         }
       });
 
-      socket.on("video_poker_deal", (input) => {
+      socket.on("video_poker_deal", async (input) => {
         const requestId = requestIdFrom(input);
         const playable = assertGamePlayable("poker");
         if (!playable.ok) {
@@ -64,7 +66,7 @@ export function createGameSocketHandlers({
           return;
         }
         try {
-          const response = videoPokerResponse(targetStore, sessionId, "deal", input);
+          const response = await videoPokerResponse(targetStore, sessionId, "deal", input);
           if (response.error) {
             rejectGameRequest(requestId, response.error);
             return;
@@ -80,14 +82,14 @@ export function createGameSocketHandlers({
         }
       });
 
-      socket.on("video_poker_draw", (input) => {
+      socket.on("video_poker_draw", async (input) => {
         const requestId = requestIdFrom(input);
         if (!checkRateLimit(sessionId)) {
           rejectGameRequest(requestId, "Too many requests. Please wait a moment.");
           return;
         }
         try {
-          const response = videoPokerResponse(targetStore, sessionId, "draw", input);
+          const response = await videoPokerResponse(targetStore, sessionId, "draw", input);
           if (response.error) {
             rejectGameRequest(requestId, response.error);
             return;
@@ -100,7 +102,7 @@ export function createGameSocketHandlers({
         }
       });
 
-      socket.on("place_bet", (input) => {
+      socket.on("place_bet", async (input) => {
         const requestId = requestIdFrom(input);
         const requestedGame = typeof input?.game === "string" ? input.game : "slots";
         const playable = assertGamePlayable(requestedGame);
@@ -114,7 +116,7 @@ export function createGameSocketHandlers({
         }
 
         try {
-          const response = playForSession(targetStore, sessionId, input);
+          const response = await playForSession(targetStore, sessionId, input);
           if (response.error) {
             rejectGameRequest(requestId, response);
             return;
@@ -133,7 +135,8 @@ export function createGameSocketHandlers({
       });
 
       socket.on("blackjack_resume", () => {
-        const activeSession = targetStore.get(sessionId);
+        const activeSessionResult = targetStore.get(sessionId);
+        const activeSession = activeSessionResult instanceof Promise ? undefined : activeSessionResult;
         if (!activeSession?.blackjack) return;
         socket.emit("blackjack_start", {
           requestId: null,
@@ -145,7 +148,7 @@ export function createGameSocketHandlers({
         });
       });
 
-      socket.on("blackjack_deal", (input) => {
+      socket.on("blackjack_deal", async (input) => {
         const requestId = requestIdFrom(input);
         const playable = assertGamePlayable("blackjack");
         if (!playable.ok) {
@@ -158,7 +161,7 @@ export function createGameSocketHandlers({
         }
 
         try {
-          const response = blackjackResponse(targetStore, sessionId, "deal", input);
+          const response = await blackjackResponse(targetStore, sessionId, "deal", input);
           if (response.error) {
             rejectGameRequest(requestId, response.error);
             return;
@@ -171,7 +174,7 @@ export function createGameSocketHandlers({
         }
       });
 
-      socket.on("blackjack_action", (input) => {
+      socket.on("blackjack_action", async (input) => {
         const requestId = requestIdFrom(input);
         if (!checkRateLimit(sessionId)) {
           rejectGameRequest(requestId, "Too many requests. Please wait a moment.");
@@ -179,7 +182,7 @@ export function createGameSocketHandlers({
         }
 
         try {
-          const response = blackjackResponse(targetStore, sessionId, "action", input);
+          const response = await blackjackResponse(targetStore, sessionId, "action", input);
           if (response.error) {
             rejectGameRequest(requestId, response.error);
             return;

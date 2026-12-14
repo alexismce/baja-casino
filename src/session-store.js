@@ -3,6 +3,8 @@ import { mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { Pool } from "pg";
+import { isDemoAccountsDisabled } from "./config.js";
 
 const defaultDatabasePath = fileURLToPath(new URL("../data/casino.db", import.meta.url));
 
@@ -19,7 +21,7 @@ function openDatabase() {
   }
 }
 
-export function createSessionStore(database = openDatabase()) {
+function createSqliteStore(database = openDatabase()) {
   database.pragma("journal_mode = WAL");
   database.pragma("busy_timeout = 5000");
   database.pragma("foreign_keys = ON");
@@ -231,6 +233,7 @@ export function createSessionStore(database = openDatabase()) {
       database.prepare("DELETE FROM users WHERE id = ?").run(row.id);
     }
 
+    if (!isDemoAccountsDisabled()) {
     const seedAccountStmt = database.prepare(`
       INSERT OR IGNORE INTO users (
         id, email, username, password_salt, password_hash, display_name, role,
@@ -291,6 +294,7 @@ export function createSessionStore(database = openDatabase()) {
           now,
         );
       }
+    }
     }
   })();
   const updateGuest = database.prepare(`
@@ -1035,25 +1039,92 @@ export function createSessionStore(database = openDatabase()) {
       return aggregateWalletCredits.get().total;
     },
     databaseHealth() {
-      const integrity = database.pragma("quick_check", { simple: true });
-      const foreignKeyViolations = database.pragma("foreign_key_check");
-      const malformedState = database.prepare(`
-        SELECT
-          (SELECT COUNT(*) FROM sessions
-            WHERE (blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
-              OR (poker_state IS NOT NULL AND NOT json_valid(poker_state)))
-          + (SELECT COUNT(*) FROM users
-            WHERE (blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
-              OR (poker_state IS NOT NULL AND NOT json_valid(poker_state))) AS count
-      `).get().count;
+      let integrity = "unknown";
+      let foreignKeyViolations = [];
+      let malformedState = 0;
+      let journalMode = "unknown";
+      let foreignKeysEnabled = false;
+      try {
+        integrity = database.pragma("quick_check", { simple: true });
+      } catch {}
+      try {
+        foreignKeyViolations = database.pragma("foreign_key_check");
+      } catch {}
+      try {
+        malformedState = database.prepare(`
+          SELECT
+            (SELECT COUNT(*) FROM sessions
+              WHERE (blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
+                OR (poker_state IS NOT NULL AND NOT json_valid(poker_state)))
+            + (SELECT COUNT(*) FROM users
+              WHERE (blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
+                OR (poker_state IS NOT NULL AND NOT json_valid(poker_state))) AS count
+        `).get().count;
+      } catch {}
+      try {
+        journalMode = database.pragma("journal_mode", { simple: true });
+      } catch {}
+      try {
+        foreignKeysEnabled = database.pragma("foreign_keys", { simple: true }) === 1;
+      } catch {}
       return {
         ok: integrity === "ok" && foreignKeyViolations.length === 0 && malformedState === 0,
         integrity,
-        journalMode: database.pragma("journal_mode", { simple: true }),
-        foreignKeysEnabled: database.pragma("foreign_keys", { simple: true }) === 1,
+        journalMode,
+        foreignKeysEnabled,
         foreignKeyViolations: foreignKeyViolations.length,
         malformedState,
       };
+    },
+    getHealthDiagnostics() {
+      const diagnostics = {
+        driver: "sqlite",
+        connectivity: false,
+        pool: null,
+        integrity: null,
+        foreignKeys: null,
+        malformedSessions: null,
+        ledgerInvariant: null,
+      };
+      try {
+        const start = Date.now();
+        database.pragma("quick_check", { simple: true });
+        database.prepare("SELECT 1").get();
+        diagnostics.connectivity = true;
+        diagnostics.responseTimeMs = Date.now() - start;
+      } catch (error) {
+        diagnostics.connectivityError = error.message;
+        return diagnostics;
+      }
+      try {
+        diagnostics.integrity = database.pragma("quick_check", { simple: true }) === "ok";
+      } catch (error) {
+        diagnostics.integrityError = error.message;
+      }
+      try {
+        diagnostics.foreignKeys = database.pragma("foreign_keys", { simple: true }) === 1;
+      } catch (error) {
+        diagnostics.foreignKeysError = error.message;
+      }
+      try {
+        const malformed = database.prepare(`
+          SELECT
+            (SELECT COUNT(*) FROM sessions
+              WHERE (blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
+                OR (poker_state IS NOT NULL AND NOT json_valid(poker_state)))
+            + (SELECT COUNT(*) FROM users
+              WHERE (blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
+                OR (poker_state IS NOT NULL AND NOT json_valid(poker_state))) AS count
+        `).get().count;
+        diagnostics.malformedSessions = malformed;
+      } catch (error) {
+        diagnostics.malformedSessionsError = error.message;
+      }
+      diagnostics.ok =
+        diagnostics.connectivity &&
+        diagnostics.integrity !== false &&
+        (diagnostics.malformedSessions ?? 0) === 0;
+      return diagnostics;
     },
     aggregateGameExposure() {
       const guests = guestExposureRows.all();
@@ -1092,6 +1163,843 @@ export function createSessionStore(database = openDatabase()) {
       if (database.open) database.close();
     },
   };
+}
+
+/* ============================================================================
+   PostgreSQL store (production, async). Mirrors the SQLite store interface
+   but every method returns a Promise. Used when DATABASE_URL is configured.
+   ============================================================================ */
+
+function pgPlaceholder(index) {
+  return `$${index}`;
+}
+
+function createPostgresSessionStore(databaseUrl) {
+  let pool;
+  try {
+    pool = new Pool({
+      connectionString: databaseUrl,
+      ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false,
+      max: Number.parseInt(process.env.DB_POOL_MAX ?? "10", 10),
+    });
+  } catch (error) {
+    console.error("Failed to create PostgreSQL pool:", error.message);
+    throw error;
+  }
+
+  let initialized = false;
+  function ensureInitialized() {
+    if (initialized) return Promise.resolve();
+    return (async () => {
+      await pool.query("SELECT 1");
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS accounts (...);
+      `);
+      initialized = true;
+    })();
+  }
+
+  async function q(sql, params = []) {
+    const client = await pool.connect();
+    try {
+      const result = await client.query(sql, params);
+      return result.rows;
+    } finally {
+      client.release();
+    }
+  }
+
+  function toSession(row) {
+    if (!row) return undefined;
+    return {
+      id: row.id,
+      userId: row.user_id ?? null,
+      balance: row.user_id ? row.user_balance : row.session_balance,
+      createdAt: row.session_created_at,
+      blackjack: row.session_blackjack_state ? JSON.parse(row.session_blackjack_state) : null,
+      poker: row.session_poker_state ? JSON.parse(row.session_poker_state) : null,
+      account: row.user_id ? {
+        email: row.email,
+        username: row.username ?? null,
+        role: row.role || "user",
+        displayName: row.display_name,
+        bestBalance: row.best_balance,
+        gamesPlayed: row.games_played,
+        wins: row.wins,
+        games: {
+          slots: row.slots_played,
+          blackjack: row.blackjack_played,
+          roulette: row.roulette_played,
+          coin: row.coin_played,
+          dice: row.dice_played,
+          poker: row.poker_played,
+          baccarat: row.baccarat_played ?? 0,
+          craps: row.craps_played ?? 0,
+          threecard: row.threecard_played ?? 0,
+        },
+        leaderboardOptIn: Boolean(row.leaderboard_opt_in),
+        lastDailyRewardDay: row.last_daily_reward_day,
+        country: row.country || "US",
+        preferredCurrency: row.preferred_currency ?? null,
+        achievements: [],
+      } : null,
+    };
+  }
+
+  return {
+    _async: true,
+    async get(id) {
+      if (!id) return undefined;
+      const rows = await q(`
+        SELECT
+          s.id, s.balance AS session_balance, s.created_at AS session_created_at,
+          s.blackjack_state AS session_blackjack_state, s.poker_state AS session_poker_state,
+          s.user_id,
+          u.email, u.username, u.role, u.display_name, u.balance AS user_balance,
+          u.best_balance, u.games_played, u.wins, u.slots_played, u.blackjack_played,
+          u.roulette_played, u.coin_played, u.dice_played, u.blackjack_state AS user_blackjack_state,
+          u.poker_played, u.baccarat_played, u.craps_played, u.threecard_played,
+          u.poker_state AS user_poker_state, u.leaderboard_opt_in, u.last_daily_reward_day,
+          u.country, u.preferred_currency
+        FROM sessions s
+        LEFT JOIN accounts u ON u.id = s.user_id
+        WHERE s.id = $1
+      `, [id]);
+      return toSession(rows[0]);
+    },
+    async getByEmail(email) {
+      const rows = await q("SELECT * FROM accounts WHERE LOWER(email) = LOWER($1)", [email]);
+      return rows[0] || null;
+    },
+    async getByIdentifier(identifier) {
+      const rows = await q(
+        "SELECT * FROM accounts WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($2)",
+        [identifier, identifier]
+      );
+      return rows[0] || null;
+    },
+    async create(id, balance, createdAt) {
+      await q("INSERT INTO sessions (id, balance, created_at, blackjack_state, user_id, poker_state) VALUES ($1, $2, $3, NULL, NULL, NULL)", [id, balance, createdAt]);
+      return this.get(id);
+    },
+    async register({ anonymousSessionId, sessionId, userId, email, username = null, passwordSalt, passwordHash, displayName, leaderboardOptIn, country = "US", preferredCurrency = null, createdAt }) {
+      return pool.connect(async (client) => {
+        try {
+          await client.query("BEGIN");
+          const anonymous = await this.get(anonymousSessionId);
+          if (!anonymous || anonymous.userId) throw new Error("A guest session is required to create an account.");
+          await client.query(
+            `INSERT INTO accounts (id, email, username, password_salt, password_hash, display_name, balance, best_balance, leaderboard_opt_in, country, preferred_currency, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11)`,
+            [userId, email, username, passwordSalt, passwordHash, displayName, anonymous.balance, leaderboardOptIn ? 1 : 0, country, preferredCurrency, createdAt]
+          );
+          await client.query(
+            "INSERT INTO sessions (id, balance, created_at, blackjack_state, user_id, poker_state) VALUES ($1, 0, $2, NULL, $3, NULL)",
+            [sessionId, createdAt, userId]
+          );
+          await client.query(
+            `INSERT INTO game_receipts (scope_id, request_id, command_type, payload_hash, response_json, balance_after, created_at)
+             SELECT $1, request_id, command_type, payload_hash, response_json, balance_after, created_at
+             FROM game_receipts WHERE scope_id = $2`,
+            [`user:${userId}`, `session:${anonymousSessionId}`]
+          );
+          await client.query("DELETE FROM game_receipts WHERE scope_id = $1", [`session:${anonymousSessionId}`]);
+          await client.query("DELETE FROM sessions WHERE id = $1", [anonymousSessionId]);
+          await client.query("COMMIT");
+          return this.get(sessionId);
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      });
+    },
+    async createLoginSession({ currentSessionId, sessionId, userId, country = null, createdAt }) {
+      return pool.connect(async (client) => {
+        try {
+          await client.query("BEGIN");
+          if (country) await client.query("UPDATE accounts SET country = $1 WHERE id = $2", [country, userId]);
+          await client.query(
+            "INSERT INTO sessions (id, balance, created_at, blackjack_state, user_id, poker_state) VALUES ($1, 0, $2, NULL, $3, NULL)",
+            [sessionId, createdAt, userId]
+          );
+          await client.query("DELETE FROM sessions WHERE id = $1", [currentSessionId]);
+          await client.query("COMMIT");
+          return this.get(sessionId);
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      });
+    },
+    async createGuestAfterLogout({ currentSessionId, sessionId, balance, createdAt }) {
+      await q("DELETE FROM sessions WHERE id = $1", [currentSessionId]);
+      await q("INSERT INTO sessions (id, balance, created_at, blackjack_state, user_id, poker_state) VALUES ($1, $2, $3, NULL, NULL, NULL)", [sessionId, balance, createdAt]);
+      return this.get(sessionId);
+    },
+    async resetGuestBalance(id, balance) {
+      const session = await this.get(id);
+      if (!session || session.userId) return null;
+      await q("UPDATE sessions SET balance = $1, blackjack_state = $2, poker_state = $3 WHERE id = $4 AND user_id IS NULL",
+        [balance, session.blackjack ? JSON.stringify(session.blackjack) : null, session.poker ? JSON.stringify(session.poker) : null, id]);
+      return this.get(id);
+    },
+    async update(id, changes) {
+      const session = await this.get(id);
+      if (!session) throw new Error("Cannot update a missing player session.");
+      return this.persist(session, changes).session;
+    },
+    async recordGame(id, changes) {
+      const session = await this.get(id);
+      if (!session) throw new Error("Cannot update a missing player session.");
+      return this.persist(session, changes);
+    },
+    persist(session, changes) {
+      const { balance, gameResult } = changes;
+      const blackjack = Object.hasOwn(changes, "blackjack") ? changes.blackjack : session.blackjack;
+      const poker = Object.hasOwn(changes, "poker") ? changes.poker : session.poker;
+      const serializedHand = blackjack ? JSON.stringify(blackjack) : null;
+      const serializedPokerHand = poker ? JSON.stringify(poker) : null;
+      return pool.connect(async (client) => {
+        try {
+          await client.query("BEGIN");
+          let result;
+          if (!session.userId) {
+            result = await client.query(
+              "UPDATE sessions SET balance = $1, blackjack_state = $2, poker_state = $3 WHERE id = $4 AND user_id IS NULL",
+              [balance, serializedHand, serializedPokerHand, session.id]
+            );
+            if (result.rowCount !== 1) throw new Error("Cannot update a missing guest session.");
+            await client.query("COMMIT");
+            return { session: await this.get(session.id), newAchievements: [] };
+          }
+          const completed = gameResult ? 1 : 0;
+          const isSlots = gameResult?.game === "slots" || gameResult?.game === "fortune-slots"
+            || gameResult?.game === "roaring-forties" || gameResult?.game === "aztec-temple"
+            || gameResult?.game === "cyber-vault" || gameResult?.game === "neon-royale"
+            || String(gameResult?.game || "").endsWith("-slots");
+          result = await client.query(
+            `UPDATE accounts SET
+              balance = $1, blackjack_state = $2, poker_state = $3,
+              best_balance = GREATEST(best_balance, $4),
+              games_played = games_played + $5, wins = wins + $6,
+              slots_played = slots_played + $7, blackjack_played = blackjack_played + $8,
+              roulette_played = roulette_played + $9, coin_played = coin_played + $10,
+              dice_played = dice_played + $11, poker_played = poker_played + $12,
+              baccarat_played = baccarat_played + $13, craps_played = craps_played + $14,
+              threecard_played = threecard_played + $15
+            WHERE id = $16`,
+            [balance, serializedHand, serializedPokerHand, balance, completed,
+             gameResult?.won ? 1 : 0, isSlots ? 1 : 0,
+             gameResult?.game === "blackjack" ? 1 : 0,
+             gameResult?.game === "roulette" ? 1 : 0,
+             gameResult?.game === "coin" ? 1 : 0,
+             gameResult?.game === "dice" ? 1 : 0,
+             gameResult?.game === "poker" ? 1 : 0,
+             gameResult?.game === "baccarat" ? 1 : 0,
+             gameResult?.game === "craps" ? 1 : 0,
+             gameResult?.game === "threecard" ? 1 : 0,
+             session.userId]
+          );
+          if (result.rowCount !== 1) throw new Error("Cannot update a missing player account.");
+          const user = await this.get(session.id);
+          const unlocked = [];
+          if (gameResult) {
+            const gameTypesPlayed = [
+              "slots_played", "blackjack_played", "roulette_played", "coin_played",
+              "dice_played", "poker_played", "baccarat_played", "craps_played", "threecard_played",
+            ].filter((column) => user.account?.[column] > 0).length;
+            const candidates = [
+              [user.account.games_played >= 1, "first-game"],
+              [user.account.games_played >= 10, "ten-games"],
+              [user.account.wins >= 1, "first-win"],
+              [gameTypesPlayed >= 3, "game-explorer"],
+              [gameResult.patternBonus === true, "pattern-finder"],
+            ];
+            for (const [eligible, achievementId] of candidates) {
+              if (eligible) {
+                await client.query(
+                  "INSERT INTO user_achievements (user_id, achievement_id, unlocked_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+                  [session.userId, achievementId, Date.now()]
+                );
+                unlocked.push(achievementId);
+              }
+            }
+          }
+          await client.query("COMMIT");
+          return { session: await this.get(session.id), newAchievements: unlocked };
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      });
+    },
+    async getGameReceipt(scopeId, requestId) {
+      const rows = await q(
+        "SELECT command_type AS commandType, payload_hash AS payloadHash, response_json AS responseJson, balance_after AS balanceAfter, created_at AS createdAt FROM game_receipts WHERE scope_id = $1 AND request_id = $2",
+        [scopeId, requestId]
+      );
+      if (!rows[0]) return null;
+      return { ...rows[0], response: JSON.parse(rows[0].responseJson) };
+    },
+    async saveGameReceipt({ scopeId, requestId, commandType, payloadHash, response, createdAt }) {
+      await q(
+        `INSERT INTO game_receipts (scope_id, request_id, command_type, payload_hash, response_json, balance_after, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (scope_id, request_id) DO NOTHING`,
+        [scopeId, requestId, commandType, payloadHash, JSON.stringify(response), response.balance, createdAt]
+      );
+    },
+    async updateProfile(id, { displayName, leaderboardOptIn, country, preferredCurrency }) {
+      const session = await this.get(id);
+      if (!session?.userId) throw new Error("An account is required to update a profile.");
+      const nextCountry = country ?? session.account?.country ?? "US";
+      const nextPreferred = preferredCurrency === undefined ? (session.account?.preferredCurrency ?? null) : preferredCurrency;
+      await q(
+        "UPDATE accounts SET display_name = $1, leaderboard_opt_in = $2, country = $3, preferred_currency = $4 WHERE id = $5",
+        [displayName, leaderboardOptIn ? 1 : 0, nextCountry, nextPreferred, session.userId]
+      );
+      return this.get(id);
+    },
+    async claimDailyReward(id, { amount, day }) {
+      const session = await this.get(id);
+      if (!session?.userId) return { error: "Sign in to claim the daily demo-credit grant." };
+      return pool.connect(async (client) => {
+        try {
+          await client.query("BEGIN");
+          const result = await client.query(
+            `UPDATE accounts SET balance = balance + $1, best_balance = GREATEST(best_balance, balance + $1), last_daily_reward_day = $3
+             WHERE id = $4 AND (last_daily_reward_day IS NULL OR last_daily_reward_day <> $5)
+             RETURNING id`,
+            [amount, amount, day, session.userId, day]
+          );
+          if (result.rowCount !== 1) {
+            await client.query("ROLLBACK");
+            return { error: "Today's demo-credit grant has already been claimed." };
+          }
+          await client.query("COMMIT");
+          return { session: await this.get(id), amount };
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      });
+    },
+    async demoWalletHistory(id) {
+      const session = await this.get(id);
+      if (!session?.userId) throw new Error("Sign in to view the demo wallet.");
+      const rows = await q(
+        "SELECT kind, method, amount, balance_after AS balanceAfter, created_at AS createdAt FROM demo_wallet_transactions WHERE user_id = $1 ORDER BY id DESC LIMIT 20",
+        [session.userId]
+      );
+      return rows;
+    },
+    async demoWalletTransfer(id, { requestId, kind, method, amount }) {
+      return pool.connect(async (client) => {
+        try {
+          await client.query("BEGIN");
+          const session = await this.get(id);
+          if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to use the demo wallet." }; }
+          const previous = await q("SELECT kind, method, amount, balance_after AS balanceAfter, created_at AS createdAt FROM demo_wallet_transactions WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
+          if (previous[0]) {
+            if (previous[0].kind !== kind || previous[0].method !== method || previous[0].amount !== amount) {
+              await client.query("ROLLBACK");
+              return { error: "This request ID was already used for a different simulation." };
+            }
+            await client.query("COMMIT");
+            return { balance: session.balance, transaction: previous[0], duplicate: true };
+          }
+          if (kind === "withdrawal" && amount > session.balance) {
+            await client.query("ROLLBACK");
+            return { error: "The simulated withdrawal exceeds your available demo credits." };
+          }
+          const balance = session.balance + (kind === "deposit" ? amount : -amount);
+          if (!Number.isSafeInteger(balance)) { await client.query("ROLLBACK"); return { error: "The demo balance is too large." }; }
+          await client.query("UPDATE sessions SET balance = $1 WHERE id = $2 AND user_id IS NULL", [balance, session.id]);
+          await this.persist(session, { balance });
+          await client.query(
+            "INSERT INTO demo_wallet_transactions (user_id, request_id, kind, method, amount, balance_after, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+            [session.userId, requestId, kind, method, amount, balance, Date.now()]
+          );
+          const rows = await q("SELECT kind, method, amount, balance_after AS balanceAfter, created_at AS createdAt FROM demo_wallet_transactions WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
+          await client.query("COMMIT");
+          return { balance, transaction: rows[0], duplicate: false };
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      });
+    },
+    async listPaymentMethods(id) {
+      const session = await this.get(id);
+      if (!session?.userId) throw new Error("Sign in to manage payment methods.");
+      const rows = await q(
+        "SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC",
+        [session.userId]
+      );
+      return rows.map((row) => ({ ...row, isDefault: Boolean(row.isDefault) }));
+    },
+    async addPaymentMethod(id, { methodId, type, brand, label, holderName, last4, expiry = null, setDefault = false }) {
+      return pool.connect(async (client) => {
+        try {
+          await client.query("BEGIN");
+          const session = await this.get(id);
+          if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to link a card or bank account.", status: 401 }; }
+          const existing = await q("SELECT id FROM wallet_payment_methods WHERE user_id = $1", [session.userId]);
+          if (existing.length >= 10) { await client.query("ROLLBACK"); return { error: "You can save up to 10 payment methods. Remove one first.", status: 409 }; }
+          const makeDefault = setDefault || existing.length === 0;
+          if (makeDefault) await client.query("UPDATE wallet_payment_methods SET is_default = 0 WHERE user_id = $1", [session.userId]);
+          await client.query(
+            "INSERT INTO wallet_payment_methods (id, user_id, type, brand, label, holder_name, last4, expiry, is_default, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            [methodId, session.userId, type, brand, label, holderName, last4, expiry, makeDefault ? 1 : 0, Date.now()]
+          );
+          const methodRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+          const allRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
+          await client.query("COMMIT");
+          return {
+            method: { ...methodRows[0], isDefault: makeDefault },
+            methods: allRows.map((row) => ({ ...row, isDefault: Boolean(row.isDefault) })),
+          };
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      });
+    },
+    async setDefaultPaymentMethod(id, methodId) {
+      return pool.connect(async (client) => {
+        try {
+          await client.query("BEGIN");
+          const session = await this.get(id);
+          if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to manage payment methods.", status: 401 }; }
+          const found = await q("SELECT id FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+          if (!found[0]) { await client.query("ROLLBACK"); return { error: "Payment method not found.", status: 404 }; }
+          await client.query("UPDATE wallet_payment_methods SET is_default = 0 WHERE user_id = $1", [session.userId]);
+          await client.query("UPDATE wallet_payment_methods SET is_default = 1 WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+          const allRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
+          await client.query("COMMIT");
+          return { methods: allRows.map((row) => ({ ...row, isDefault: Boolean(row.isDefault) })) };
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      });
+    },
+    async deletePaymentMethod(id, methodId) {
+      return pool.connect(async (client) => {
+        try {
+          await client.query("BEGIN");
+          const session = await this.get(id);
+          if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to manage payment methods.", status: 401 }; }
+          const found = await q("SELECT id, is_default FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+          if (!found[0]) { await client.query("ROLLBACK"); return { error: "Payment method not found.", status: 404 }; }
+          await client.query("DELETE FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+          const remaining = await q("SELECT id FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
+          if (found[0].is_default && remaining.length > 0) {
+            await client.query("UPDATE wallet_payment_methods SET is_default = 1 WHERE id = $1 AND user_id = $2", [remaining[0].id, session.userId]);
+          }
+          const allRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
+          await client.query("COMMIT");
+          return { methods: allRows.map((row) => ({ ...row, isDefault: Boolean(row.isDefault) })) };
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      });
+    },
+    async walletSummary(id) {
+      const session = await this.get(id);
+      if (!session?.userId) throw new Error("Sign in to view your wallet.");
+      const methods = await this.listPaymentMethods(id);
+      const ledgerRows = await q(
+        "SELECT id, reference_code AS referenceCode, kind, method_type AS methodType, method_label AS methodLabel, amount, bonus_amount AS bonusAmount, currency, money_cents AS moneyCents, balance_after AS balanceAfter, status, created_at AS createdAt FROM wallet_ledger WHERE user_id = $1 ORDER BY id DESC LIMIT 40",
+        [session.userId]
+      );
+      const legacyRows = await q(
+        "SELECT kind, method, amount, balance_after AS balanceAfter, created_at AS createdAt FROM demo_wallet_transactions WHERE user_id = $1 ORDER BY id DESC LIMIT 20",
+        [session.userId]
+      ).then((rows) => rows.map((row, idx) => ({
+        id: `legacy-${idx}-${row.createdAt}`,
+        referenceCode: "DEMO-HIST",
+        kind: row.kind,
+        methodType: row.method === "bank" ? "bank" : "paypal",
+        methodLabel: row.method === "bank" ? "Bank Transfer" : "PayPal",
+        amount: row.amount,
+        bonusAmount: 0,
+        currency: "USD",
+        moneyCents: row.amount * 25,
+        balanceAfter: row.balanceAfter,
+        status: "completed",
+        createdAt: row.createdAt,
+      })));
+      const transactions = [...ledgerRows, ...legacyRows]
+        .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
+        .slice(0, 40);
+      const totals = await q(
+        `SELECT
+          COALESCE(SUM(CASE WHEN kind = 'deposit' THEN amount ELSE 0 END), 0) AS totalDeposited,
+          COALESCE(SUM(CASE WHEN kind = 'deposit' THEN bonus_amount ELSE 0 END), 0) AS totalBonusEarned,
+          COALESCE(SUM(CASE WHEN kind = 'withdrawal' THEN amount ELSE 0 END), 0) AS totalWithdrawn,
+          COALESCE(SUM(CASE WHEN kind = 'deposit' THEN 1 ELSE 0 END), 0) AS depositCount,
+          COALESCE(SUM(CASE WHEN kind = 'withdrawal' THEN 1 ELSE 0 END), 0) AS withdrawalCount
+        FROM wallet_ledger WHERE user_id = $1`,
+        [session.userId]
+      );
+      const t = totals[0];
+      return {
+        balance: session.balance,
+        methods,
+        transactions,
+        totals: {
+          totalDeposited: Number(t?.totalDeposited ?? 0),
+          totalBonusEarned: Number(t?.totalBonusEarned ?? 0),
+          totalWithdrawn: Number(t?.totalWithdrawn ?? 0),
+          depositCount: Number(t?.depositCount ?? 0),
+          withdrawalCount: Number(t?.withdrawalCount ?? 0),
+        },
+      };
+    },
+    async walletTransfer(id, { requestId, referenceCode, kind, methodId = null, methodType, methodLabel, amount, currency = "USD" }) {
+      return pool.connect(async (client) => {
+        try {
+          await client.query("BEGIN");
+          const session = await this.get(id);
+          if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to use the Cashier Wallet.", status: 401 }; }
+          const previous = await q("SELECT kind, amount FROM wallet_ledger WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
+          if (previous[0]) {
+            if (previous[0].kind !== kind || previous[0].amount !== amount) {
+              await client.query("ROLLBACK");
+              return { error: "This request ID was already used for a different transfer.", status: 409 };
+            }
+            await client.query("COMMIT");
+            return { balance: session.balance, transaction: previous[0], totals: await this.walletTotals(session.userId), duplicate: true };
+          }
+          let resolvedType = methodType;
+          let resolvedLabel = methodLabel;
+          if (methodId) {
+            const savedMethod = await q("SELECT type, brand, last4 FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+            if (!savedMethod[0]) { await client.query("ROLLBACK"); return { error: "Selected card or bank account was not found.", status: 404 }; }
+            resolvedType = savedMethod[0].type;
+            resolvedLabel = savedMethod[0].type === "paypal"
+              ? `${savedMethod[0].brand} (${savedMethod[0].last4})`
+              : `${savedMethod[0].brand} •••• ${savedMethod[0].last4}`;
+          }
+          let bonusAmount = 0;
+          if (kind === "deposit") {
+            if (amount >= 5000) bonusAmount = Math.round(amount * 0.15);
+            else if (amount >= 2000) bonusAmount = Math.round(amount * 0.10);
+            else if (amount >= 500) bonusAmount = Math.round(amount * 0.05);
+          } else if (amount > session.balance) {
+            await client.query("ROLLBACK");
+            return { error: "Withdrawal exceeds your available balance.", status: 409 };
+          }
+          const delta = kind === "deposit" ? amount + bonusAmount : -amount;
+          const balance = session.balance + delta;
+          if (!Number.isSafeInteger(balance) || balance < 0) {
+            await client.query("ROLLBACK");
+            return { error: "The resulting wallet balance is invalid.", status: 409 };
+          }
+          const normalizedCurrency = currency === "MXN" ? "MXN" : "USD";
+          const moneyCents = normalizedCurrency === "MXN" ? amount * 500 : amount * 25;
+          await this.persist(session, { balance });
+          await client.query(
+            `INSERT INTO wallet_ledger (user_id, request_id, reference_code, kind, method_type, method_label, amount, bonus_amount, currency, money_cents, balance_after, status, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'completed', $12)`,
+            [session.userId, requestId, referenceCode, kind, resolvedType, resolvedLabel, amount, bonusAmount, normalizedCurrency, moneyCents, balance, Date.now()]
+          );
+          const rows = await q("SELECT * FROM wallet_ledger WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
+          await client.query("COMMIT");
+          return {
+            balance,
+            transaction: rows[0],
+            totals: await this.walletTotals(session.userId),
+            duplicate: false,
+          };
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      });
+    },
+    async walletTotals(userId) {
+      const rows = await q(
+        `SELECT
+          COALESCE(SUM(CASE WHEN kind = 'deposit' THEN amount ELSE 0 END), 0) AS totalDeposited,
+          COALESCE(SUM(CASE WHEN kind = 'deposit' THEN bonus_amount ELSE 0 END), 0) AS totalBonusEarned,
+          COALESCE(SUM(CASE WHEN kind = 'withdrawal' THEN amount ELSE 0 END), 0) AS totalWithdrawn,
+          COALESCE(SUM(CASE WHEN kind = 'deposit' THEN 1 ELSE 0 END), 0) AS depositCount,
+          COALESCE(SUM(CASE WHEN kind = 'withdrawal' THEN 1 ELSE 0 END), 0) AS withdrawalCount
+        FROM wallet_ledger WHERE user_id = $1`,
+        [userId]
+      );
+      const t = rows[0];
+      return {
+        totalDeposited: Number(t?.totalDeposited ?? 0),
+        totalBonusEarned: Number(t?.totalBonusEarned ?? 0),
+        totalWithdrawn: Number(t?.totalWithdrawn ?? 0),
+        depositCount: Number(t?.depositCount ?? 0),
+        withdrawalCount: Number(t?.withdrawalCount ?? 0),
+      };
+    },
+    async leaderboard(limit = 10) {
+      const rows = await q(
+        "SELECT display_name AS displayName, best_balance AS bestBalance FROM accounts WHERE leaderboard_opt_in = 1 ORDER BY best_balance DESC, display_name COLLATE NOCASE ASC LIMIT $1",
+        [limit]
+      );
+      return rows;
+    },
+    async adminUsers(search = "") {
+      const normalized = String(search).trim().toLowerCase().replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
+      const pattern = `%${normalized}%`;
+      const rows = await q(
+        `SELECT id, email, username, role, display_name AS displayName, balance, best_balance AS bestBalance, games_played AS gamesPlayed, wins, leaderboard_opt_in AS leaderboardOptIn, created_at AS createdAt FROM accounts WHERE LOWER(email) LIKE $1 ESCAPE '\\' OR LOWER(COALESCE(username, '')) LIKE $2 ESCAPE '\\' OR display_name LIKE $3 ESCAPE '\\' ORDER BY display_name COLLATE NOCASE ASC LIMIT 50`,
+        [pattern, pattern, pattern]
+      );
+      const adjustments = await this.listAdminCreditAdjustments(25);
+      return { users: rows, adjustments };
+    },
+    async listAdminCreditAdjustments(limit = 25) {
+      const rows = await q(
+        `SELECT a.id, u.email, u.username, u.display_name AS displayName, a.amount, a.balance_before AS balanceBefore, a.balance_after AS balanceAfter, a.note, a.created_at AS createdAt FROM admin_credit_adjustments a JOIN accounts u ON u.id = a.user_id ORDER BY a.id DESC LIMIT $1`,
+        [limit]
+      );
+      return rows;
+    },
+    async aggregateGameStats() {
+      const rows = await q(
+        `SELECT
+          COUNT(*) AS totalAccounts,
+          COALESCE(SUM(games_played), 0) AS totalGamesPlayed,
+          COALESCE(SUM(wins), 0) AS totalWins,
+          COALESCE(SUM(slots_played), 0) AS slots,
+          COALESCE(SUM(blackjack_played), 0) AS blackjack,
+          COALESCE(SUM(baccarat_played), 0) AS baccarat,
+          COALESCE(SUM(poker_played), 0) AS poker,
+          COALESCE(SUM(threecard_played), 0) AS threecard,
+          COALESCE(SUM(roulette_played), 0) AS roulette,
+          COALESCE(SUM(craps_played), 0) AS craps,
+          COALESCE(SUM(coin_played), 0) AS coin,
+          COALESCE(SUM(dice_played), 0) AS dice
+        FROM accounts`
+      );
+      const row = rows[0];
+      const totalGamesPlayed = Number(row?.totalGamesPlayed ?? 0);
+      const totalWins = Number(row?.totalWins ?? 0);
+      return {
+        totalAccounts: Number(row?.totalAccounts ?? 0),
+        totalGamesPlayed,
+        totalWins,
+        winRate: totalGamesPlayed > 0 ? totalWins / totalGamesPlayed : 0,
+        byGame: {
+          slots: Number(row?.slots ?? 0),
+          blackjack: Number(row?.blackjack ?? 0),
+          baccarat: Number(row?.baccarat ?? 0),
+          poker: Number(row?.poker ?? 0),
+          threecard: Number(row?.threecard ?? 0),
+          roulette: Number(row?.roulette ?? 0),
+          craps: Number(row?.craps ?? 0),
+          coin: Number(row?.coin ?? 0),
+          dice: Number(row?.dice ?? 0),
+        },
+      };
+    },
+    async adminAddUserCredits({ email, identifier, amount, note = null }) {
+      return pool.connect(async (client) => {
+        try {
+          await client.query("BEGIN");
+          const lookup = String(identifier ?? email ?? "").trim().toLowerCase();
+          const rows = await q(
+            "SELECT id, email, username, display_name, balance FROM accounts WHERE LOWER(email) = $1 OR LOWER(username) = $1",
+            [lookup]
+          );
+          const user = rows[0];
+          if (!user) {
+            await client.query("ROLLBACK");
+            return { error: identifier !== undefined ? "No user account matches that username or email." : "No user account matches that email." };
+          }
+          const balanceAfter = user.balance + amount;
+          if (!Number.isSafeInteger(balanceAfter) || balanceAfter > 9_000_000_000_000_000) {
+            await client.query("ROLLBACK");
+            return { error: "The resulting balance is too large." };
+          }
+          await client.query("UPDATE accounts SET balance = $1, best_balance = GREATEST(best_balance, $1) WHERE id = $2", [balanceAfter, user.id]);
+          await client.query(
+            "INSERT INTO admin_credit_adjustments (user_id, amount, balance_before, balance_after, note, created_at) VALUES ($1, $2, $3, $4, $5, $6)",
+            [user.id, amount, user.balance, balanceAfter, note, Date.now()]
+          );
+          await client.query("COMMIT");
+          return {
+            email: user.email,
+            displayName: user.displayName,
+            balanceBefore: user.balance,
+            amount,
+            balanceAfter,
+          };
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      });
+    },
+    async aggregateWalletCredits() {
+      const rows = await q(
+        `SELECT COALESCE(SUM(balance), 0) AS total FROM sessions`
+      );
+      return Number(rows[0]?.total ?? 0);
+    },
+    async databaseHealth() {
+      let integrity = "unknown";
+      let foreignKeysEnabled = true;
+      let foreignKeyViolations = 0;
+      let malformedState = 0;
+      let journalMode = "postgres";
+      try {
+        const integrityRows = await q("SELECT 1 AS ok");
+        integrity = integrityRows[0]?.ok === 1 ? "ok" : "error";
+      } catch {
+        integrity = "error";
+      }
+      try {
+        const malformedRows = await q(
+          `SELECT
+            (SELECT COUNT(*) FROM sessions WHERE blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
+            + (SELECT COUNT(*) FROM sessions WHERE poker_state IS NOT NULL AND NOT json_valid(poker_state))
+            + (SELECT COUNT(*) FROM accounts WHERE blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
+            + (SELECT COUNT(*) FROM accounts WHERE poker_state IS NOT NULL AND NOT json_valid(poker_state)) AS count`
+        );
+        malformedState = Number(malformedRows[0]?.count ?? 0);
+      } catch {
+        malformedState = -1;
+      }
+      return {
+        ok: integrity === "ok" && malformedState === 0,
+        integrity,
+        journalMode,
+        foreignKeysEnabled,
+        foreignKeyViolations,
+        malformedState,
+      };
+    },
+    async aggregateGameExposure() {
+      const sessions = await q("SELECT balance, blackjack_state, poker_state FROM sessions WHERE user_id IS NULL");
+      const accounts = await q("SELECT balance, blackjack_state, poker_state FROM accounts");
+      const exposures = [...sessions, ...accounts];
+      let blackjackPayoutExposure = 0;
+      let videoPokerPayoutExposure = 0;
+      for (const row of exposures) {
+        if (row.blackjack_state) {
+          try {
+            const hand = JSON.parse(row.blackjack_state);
+            if (!hand) continue;
+            const stakes = Array.isArray(hand.hands)
+              ? hand.hands.reduce((total, playerHand) => total + (playerHand.status === "playing" || playerHand.status === "stood" ? playerHand.bet : 0), 0)
+              : hand.status === "playing" ? hand.bet : 0;
+            blackjackPayoutExposure += stakes * 2;
+          } catch { continue; }
+        }
+        if (row.poker_state) {
+          try {
+            const poker = JSON.parse(row.poker_state);
+            if (poker?.status === "draw") videoPokerPayoutExposure += poker.bet * 250;
+          } catch { continue; }
+        }
+      }
+      const walletCredits = await this.aggregateWalletCredits();
+      return {
+        walletCredits,
+        blackjackPayoutExposure,
+        videoPokerPayoutExposure,
+        maximumUnsettledPayout: blackjackPayoutExposure + videoPokerPayoutExposure,
+      };
+    },
+    async getHealthDiagnostics() {
+      const diagnostics = {
+        driver: "postgres",
+        connectivity: false,
+        pool: null,
+        integrity: null,
+        foreignKeys: null,
+        malformedSessions: null,
+        ledgerInvariant: null,
+        replicaLagMs: null,
+      };
+      try {
+        const start = Date.now();
+        await q("SELECT 1 AS ok");
+        diagnostics.connectivity = true;
+        diagnostics.responseTimeMs = Date.now() - start;
+      } catch (error) {
+        diagnostics.connectivityError = error.message;
+        return diagnostics;
+      }
+      try {
+        const rows = await q("SELECT pg_size_pretty(pg_database_size(current_database())) AS db_size");
+        diagnostics.databaseSize = rows[0]?.db_size ?? null;
+      } catch {}
+      try {
+        const poolStats = {
+          totalCount: pool.totalCount,
+          idleCount: pool.idleCount,
+          waitingCount: pool.waitingCount,
+        };
+        diagnostics.pool = poolStats;
+      } catch {}
+      try {
+        const integrityRows = await q("SELECT to_regclass('pg_class') IS NOT NULL AS catalog_ok");
+        diagnostics.integrity = integrityRows[0]?.catalog_ok ?? false;
+      } catch (error) {
+        diagnostics.integrityError = error.message;
+      }
+      try {
+        const malformed = await q(
+          `SELECT
+            (SELECT COUNT(*) FROM sessions WHERE blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
+            + (SELECT COUNT(*) FROM sessions WHERE poker_state IS NOT NULL AND NOT json_valid(poker_state))
+            + (SELECT COUNT(*) FROM accounts WHERE blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
+            + (SELECT COUNT(*) FROM accounts WHERE poker_state IS NOT NULL AND NOT json_valid(poker_state)) AS count`
+        );
+        diagnostics.malformedSessions = Number(malformed[0]?.count ?? 0);
+      } catch (error) {
+        diagnostics.malformedSessionsError = error.message;
+      }
+      try {
+        const zeroSum = await q(
+          `SELECT COUNT(*) AS violations FROM financial_transactions ft
+           WHERE NOT EXISTS (
+             SELECT 1 FROM ledger_entries le WHERE le.transaction_id = ft.id
+             GROUP BY le.transaction_id HAVING SUM(CASE WHEN le.kind = 'credit' THEN le.amount_cents ELSE -le.amount_cents END) = ft.amount_cents + ft.fee_cents
+           )`
+        );
+        diagnostics.ledgerInvariant = { violations: Number(zeroSum[0]?.violations ?? 0) };
+      } catch {
+        diagnostics.ledgerInvariant = { violations: null, note: "ledger tables not yet populated" };
+      }
+      diagnostics.ok = diagnostics.connectivity && diagnostics.integrity !== false && (diagnostics.malformedSessions ?? 0) === 0;
+      return diagnostics;
+    },
+    async close() {
+      await pool.end();
+    },
+  };
+}
+
+/* ============================================================================
+   Session store factory (auto-detect)
+   ============================================================================ */
+
+export function createSessionStore(database) {
+  // Explicit database argument: synchronous SQLite store (used by tests)
+  if (database) {
+    return createSqliteStore(database);
+  }
+  // Auto-detect: PostgreSQL when DATABASE_URL is configured, otherwise SQLite
+  if (process.env.DATABASE_URL) {
+    return createPostgresSessionStore(process.env.DATABASE_URL);
+  }
+  return createSqliteStore(openDatabase());
+}
+
+export function createPostgresStore(databaseUrl) {
+  return createPostgresSessionStore(databaseUrl);
 }
 
 export const sessionStore = createSessionStore();

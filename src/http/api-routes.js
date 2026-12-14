@@ -5,6 +5,8 @@ import {
   getSlotConfiguration as getSlotConfigDefault,
 } from "../rng/slots.js";
 import { commandScope } from "../application/game-idempotency.js";
+import os from "node:os";
+import { timingSafeEqual } from "node:crypto";
 
 /**
  * HTTP API route handler extracted from src/app.js.
@@ -59,14 +61,129 @@ export function createApiRoutesHandler({
   const DUMMY_PASSWORD_HASH =
     "256ab2e58269eee66c7d4d98e179892f26ab52327d134a88e2c5dca20aeec038874e4f864b3dbbaadb2eb0a6aadddae52bec443adf11c38bf06570e12dae7f91";
 
+  // Per-account failed-login lockout, alongside the IP-based login rate limit.
+  // Keyed by the sign-in identifier (username or email), never by account
+  // existence, so an observer cannot distinguish a locked account from an
+  // unknown identifier with the same failure history.
+  const FAILED_LOGIN_LIMIT = 5;
+  const LOGIN_LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
+  const accountLoginFailures = new Map();
+  // normalized identifier -> { count: number, lockedUntil: number }
+
+  function recordLoginFailure(identifier) {
+    const now = Date.now();
+    const previous = accountLoginFailures.get(identifier);
+    const count = (previous?.count ?? 0) + 1;
+    const lockedUntil =
+      count >= FAILED_LOGIN_LIMIT ? now + LOGIN_LOCKOUT_WINDOW_MS : 0;
+    accountLoginFailures.set(identifier, { count, lockedUntil });
+    return { count, lockedUntil };
+  }
+
+  function clearLoginFailures(identifier) {
+    accountLoginFailures.delete(identifier);
+  }
+
+  function readLoginLockout(identifier) {
+    const record = accountLoginFailures.get(identifier);
+    if (!record) return null;
+    const now = Date.now();
+    if (record.lockedUntil && now >= record.lockedUntil) {
+      // Lockout window expired: clear the record so the failure count
+      // restarts from zero for the next sign-in attempt.
+      accountLoginFailures.delete(identifier);
+      return null;
+    }
+    if (!record.lockedUntil) return null;
+    return {
+      attempts: record.count,
+      retryAfterSeconds: Math.ceil((record.lockedUntil - now) / 1000),
+      lockedUntil: new Date(record.lockedUntil).toISOString(),
+    };
+  }
+
   return async function handleApiRoutes(request, response, url, storeOverride = store) {
     const activeStore = storeOverride || store;
 
         if (request.method === "GET" && url.pathname === "/api/health") {
-          const database = activeStore.databaseHealth();
+          const database = activeStore.databaseHealth
+            ? activeStore.databaseHealth()
+            : { ok: true, driver: "sqlite" };
+          const isAdminRequest = (() => {
+            const token = request.headers["x-admin-token"];
+            const expected = process.env.ADMIN_TOKEN;
+            if (token && expected && token.length >= 32 && token.length === expected.length) {
+              return timingSafeEqual(Buffer.from(token), Buffer.from(expected));
+            }
+            return false;
+          })();
+          const sessionId = typeof cookieValue === "function"
+            ? cookieValue(request, SESSION_COOKIE)
+            : null;
+          const session = sessionId
+            ? activeStore.get
+              ? activeStore.get(sessionId)
+              : null
+            : null;
+          const isAdminSession = Boolean(
+            session?.account && session.account.role === "admin",
+          );
+          const isAuthenticatedAdmin = isAdminRequest || isAdminSession;
+
+          const base = {
+            status: database.ok ? "ok" : "degraded",
+            timestamp: new Date().toISOString(),
+            driver: database.driver ?? "sqlite",
+          };
+
+          if (!isAuthenticatedAdmin) {
+            response.writeHead(database.ok ? 200 : 503, {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "no-store",
+            });
+            response.end(JSON.stringify(base));
+            return true;
+          }
+
+          const memory = process.memoryUsage();
+          let load = null;
+          try {
+            load = os.loadavg();
+          } catch {}
+          let connectedSockets = 0;
+          if (typeof getActiveSocketCount === "function") {
+            try {
+              connectedSockets = getActiveSocketCount();
+            } catch {}
+          }
+          let diagnostics = database;
+          if (typeof activeStore.getHealthDiagnostics === "function") {
+            try {
+              const result = activeStore.getHealthDiagnostics();
+              diagnostics =
+                result instanceof Promise
+                  ? undefined
+                  : { ...database, ...result };
+            } catch {}
+          }
           sendJson(response, database.ok ? 200 : 503, {
-            ok: database.ok,
-            database,
+            status: database.ok ? "ok" : "degraded",
+            timestamp: base.timestamp,
+            driver: base.driver,
+            database: diagnostics,
+            server: {
+              uptimeSeconds: Math.floor(process.uptime()),
+              nodeVersion: process.version,
+              activeSockets: connectedSockets,
+              rssBytes: memory.rss,
+              heapUsedBytes: memory.heapUsed,
+              loadAverage: load,
+            },
+            ledgerInvariant:
+              diagnostics && diagnostics.ledgerInvariant
+                ? diagnostics.ledgerInvariant
+                : { violations: null },
+            capturedAt: new Date().toISOString(),
           });
           return true;
         }
@@ -192,7 +309,7 @@ export function createApiRoutesHandler({
         }
 
         if (request.method === "GET" && url.pathname === "/api/state") {
-          const session = getOrCreateSession(request, response, activeStore);
+          const session = await getOrCreateSession(request, response, activeStore);
           if (!checkRateLimit(session.id)) {
             sendJson(response, 429, {
               error: "Too many requests. Please wait a moment.",
@@ -220,7 +337,7 @@ export function createApiRoutesHandler({
         }
 
         if (request.method === "GET" && url.pathname === "/api/slots/progress") {
-          const session = getOrCreateSession(request, response, activeStore);
+          const session = await getOrCreateSession(request, response, activeStore);
           if (!checkRateLimit(session.id)) {
             sendJson(response, 429, {
               error: "Too many requests. Please wait a moment.",
@@ -560,7 +677,7 @@ export function createApiRoutesHandler({
             });
             return true;
           }
-          const anonymousSession = getOrCreateSession(request, response, activeStore);
+          const anonymousSession = await getOrCreateSession(request, response, activeStore);
           if (anonymousSession.account) {
             sendJson(response, 409, { error: "You are already signed in." });
             return true;
@@ -641,6 +758,21 @@ export function createApiRoutesHandler({
             });
             return true;
           }
+          const lockout = readLoginLockout(normalizedId);
+          if (lockout) {
+            const retryAfter = String(lockout.retryAfterSeconds);
+            response.setHeader("Retry-After", retryAfter);
+            sendJson(response, 429, {
+              error:
+                "Too many failed sign-in attempts for this username or email. Please try again later.",
+              code: "account_locked",
+              attempts: lockout.attempts,
+              retryAfterSeconds: lockout.retryAfterSeconds,
+              lockedUntil: lockout.lockedUntil,
+            });
+            return true;
+          }
+
           const loginCountry = normalizeCountry(input.country, null);
           const user =
             typeof activeStore.getByIdentifier === "function"
@@ -658,13 +790,30 @@ export function createApiRoutesHandler({
                 DUMMY_PASSWORD_HASH,
               ).then(() => false);
           if (!user || !verified) {
+            const { count, lockedUntil } = recordLoginFailure(normalizedId);
+            if (count >= FAILED_LOGIN_LIMIT) {
+              const retryAfter = String(
+                Math.ceil((lockedUntil - Date.now()) / 1000),
+              );
+              response.setHeader("Retry-After", retryAfter);
+              sendJson(response, 429, {
+                error:
+                  "Too many failed sign-in attempts for this username or email. Please try again later.",
+                code: "account_locked",
+                attempts: count,
+                retryAfterSeconds: Number(retryAfter),
+                lockedUntil: new Date(lockedUntil).toISOString(),
+              });
+              return true;
+            }
             sendJson(response, 401, {
               error: "Invalid username/email or password.",
             });
             return true;
           }
 
-          const currentSession = getOrCreateSession(request, response, activeStore);
+          clearLoginFailures(normalizedId);
+          const currentSession = await getOrCreateSession(request, response, activeStore);
           const sessionId = randomBytes(32).toString("base64url");
           const session = activeStore.createLoginSession({
             currentSessionId: currentSession.id,
@@ -793,7 +942,7 @@ export function createApiRoutesHandler({
         }
 
         if (request.method === "POST" && url.pathname === "/api/guest/refill") {
-          const session = getOrCreateSession(request, response, activeStore);
+          const session = await getOrCreateSession(request, response, activeStore);
           if (!checkRateLimit(`guest-refill:${session.id}`)) {
             sendJson(response, 429, {
               error: "Too many demo refill requests. Please wait a moment.",
@@ -821,7 +970,7 @@ export function createApiRoutesHandler({
         }
 
         if (request.method === "POST" && url.pathname === "/api/play") {
-          const session = getOrCreateSession(request, response, activeStore);
+          const session = await getOrCreateSession(request, response, activeStore);
           if (!checkRateLimit(session.id)) {
             sendJson(response, 429, {
               error: "Too many requests. Please wait a moment.",
@@ -829,7 +978,7 @@ export function createApiRoutesHandler({
             return true;
           }
           const input = await readBody(request);
-          const gameResponse = playForSession(activeStore, session.id, input);
+          const gameResponse = await playForSession(activeStore, session.id, input);
           if (gameResponse.error) {
             sendJson(response, gameResponse.status ?? 400, {
               error: gameResponse.error,

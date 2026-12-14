@@ -1,11 +1,14 @@
 # BajaCasino.com
 
+
+
 BajaCasino.com is a virtual-credit gaming platform inspired by Baja California, entertainment, hospitality, gaming culture, and the casino experience. It includes weighted slots, server-authoritative Blackjack with hit/stand/split/double-down actions, single-number roulette, Video Poker, coin toss, and exact-face Dice Roll. All play uses virtual credits with no cash value under a unified Baja-inspired identity.
 
 ## Requirements
 
-- Node.js v22.0.0 or newer
-- Node dependencies are installed with `npm install`
+- Node.js v22.0.0 or newer (`engines.node >= 22` in `package.json`)
+- Node dependencies installed with `npm install`
+- PostgreSQL (production) via `DATABASE_URL`, or SQLite (local dev) via `DATABASE_PATH`
 
 ## Run locally
 
@@ -15,111 +18,86 @@ Start the Node.js server directly:
 npm start
 ```
 
-On Windows, use the tray launcher when you want its live status and desktop
-controls:
+For headless operation (CI, VPS, service managers):
 
-```powershell
-npm run tray
+```sh
+npm run server
 ```
 
-Use `npm run dev` to restart the server automatically during development.
+Restart the server automatically during development:
 
-### Railway staging checklist
-
-This is a local virtual-credit demo, **not approved for public deployment**.
-The existing Railway production service tracks `main`, which contains a different
-application. Do not merge the review branch or deploy it to that service until
-the following have been reviewed and explicitly approved:
-
-- Inventory the existing service and its accounts, balances, and database; take
-  and verify a restorable backup before planning any migration. Never delete or
-  overwrite existing data as part of this preparation.
-- Use a separate, isolated staging service with a supported Node version of 22
-  or newer. The existing Railway service reports Node 20.20.2, which does not
-  satisfy this project's `engines.node` or its SQLite dependency. Verify the
-  effective Railpack Node version and a clean Linux `npm ci` build.
-- The committed `railway.json` sets `numReplicas: 1`, `overlapSeconds: 0`,
-  `startCommand: "npm run start"`, and `healthcheckPath: "/api/health"`, with
-  `engines.node >= 22` in `package.json`. `npm run server` also starts the Node
-  server; the Windows-only tray is available through `npm run tray`. The server
-  binds `0.0.0.0` automatically when Railway's environment is detected (or when
-  `HOST` is set) and Railway provides `PORT`. The default for a directly run
-  local server remains `127.0.0.1:3000`.
-- Set `DATABASE_PATH` inside a persistent staging volume and use only one
-  replica with SQLite. Containers without a volume lose their data on redeploy.
-  Plan tested SQLite-consistent backups, including WAL state, and a rollback;
-  mounting an empty volume is not a migration from the current service.
-- Use `/api/health` for a readiness check; it returns 200 only when the SQLite
-  integrity checks pass. Confirm the health check and WebSocket traffic in
-  staging. Admin APIs are disabled unless an `ADMIN_TOKEN` of at least 32
-  characters is configured securely; never commit or share the token.
-- Before any public exposure, independently review authentication and the
-  known demo account, proxy trust, rate limiting, session security, monitoring,
-  recovery, and applicable compliance. A working health check is not a security
-  approval. Public deployment and production changes require separate consent.
-
-### Windows tray launcher
-
-Use `start-lounge-tray.cmd` or:
-
-```powershell
-npm run tray
+```sh
+npm run dev
 ```
 
-The tray launcher creates or validates the local `ADMIN_TOKEN`, checks Node.js v22+, npm, installed dependencies, the SQLite database, port 3000, and the current Lucky Lounge process before starting. It then monitors server health, connected WebSocket sessions, wallet credits, unsettled exposure, and whether the admin token is accepted. The managed server listens on the local network, and the live status window shows the LAN IP and URL for devices connected to the same router. It also checks Windows Firewall for an inbound TCP rule and offers to create a rule limited to the local subnet when access is missing. Right-click the tray icon to start or stop the server it owns, copy the LAN URL or admin token, open the lounge or admin panel, check the port and firewall, view a live status window, or open logs. It never stops an unrelated process that happens to occupy the port.
+The server binds to `0.0.0.0` automatically when a cloud/Railway environment is detected (or when `HOST` is set) and uses Railway's `PORT`. The default for a directly run local server is `0.0.0.0:3000`. Open [http://127.0.0.1:3000](http://127.0.0.1:3000) for the responsive lounge lobby.
 
-Logs are stored under `%LOCALAPPDATA%\LuckyLounge\logs`. The tray auto-starts the server, so do not run a second `npm start` while the tray says it is online.
-
-### Windows installer and desktop launcher
-
-The `installer` folder can compile a versioned Win32 launcher and install a
-desktop copy under `%LOCALAPPDATA%\Programs\Lucky Lounge`. Build the launcher and
-run the installer with:
-
-```powershell
-npm run build:installer
-.\installer\Install-Lucky-Lounge.cmd
-```
-
-The launcher embeds the version from `package.json`, uses the generated
-`lucky-lounge.ico`, and delegates startup to the official tray. The installer
-creates `Lucky Lounge.lnk` on the desktop, writes `install-version.json`, keeps
-the SQLite data directory, and copies the validated runtime dependency bundle
-from this checkout. This avoids requiring Visual Studio or a Windows SDK for the
-native SQLite module. The installed manifest records the Node major used to
-build the bundle; if dependencies are not bundled, it falls back to
-`npm ci --omit=dev`.
-
-During development, `npm run dev` restarts the server when watched files change.
-Use `npm run server` for a normal headless server without watch mode, including
-CI or VPS service managers. Open [http://127.0.0.1:3000](http://127.0.0.1:3000)
-for the responsive lounge lobby. Game cards and tabs link into `/slots-club` (13 slot cabinets across 9 classic 5×3 machines and 4 high-variance 5×4 machines) and `/table-room` (8 table & quick-play games: Blackjack, Baccarat, European Roulette, Video Poker, Three Card Poker, Craps, Dice Roll, and Coin Toss). Browse with the **All games**, **Slots**, **Tables**, and **Quick play** filters, or search game names and descriptions. Press `/` to focus search unless focus is already in a text, number, or select field. The catalog updates its visible game count, announces results for assistive technology, and shows an empty state when no games match. Selecting a game opens it directly; the game tabs also let players switch modes. Switching tabs updates the current URL so it can be bookmarked or shared; an unfinished Blackjack or Video Poker hand still takes priority when the session is restored.
-
-Quick bet presets adapt to the selected game. Classic 5×3 slots use a per-line bet of 1–10 credits across 10 or 15 paylines, while 5×4 variance slots support 25–40 paylines (10–400 credits total per spin); other games accept 1–100 credits per play. Coin Toss is also available in the game room. Dice Roll lets players choose a face from 1 to 6; an exact hit returns five times the bet, including the stake. Blackjack allows one split per hand and double down on a two-card hand when the balance can cover the additional stake; split Aces receive one card each. Video Poker deals five server-shuffled cards, lets players hold any cards, then draws replacements and settles against its published paytable. Roulette's wheel is visual only: the server selects the result, then the wheel animates to that number. Phaser is installed locally and served by the app; no external CDN is needed. New browser sessions receive 1,000 virtual credits. Balances and active Blackjack and Video Poker hands persist in SQLite across server restarts. Signed-out guests stay strictly isolated from authenticated account balances (`data-auth-only` / `auth-loading` gating hides account bankroll badges until authentication resolves). The tray-managed server binds to `0.0.0.0` for local-network play; a directly
-run server binds to `127.0.0.1` by default. Set `HOST` or `PORT` when running the
-server directly and an explicit configuration is needed. The LAN URL is
-intended for trusted devices on the same router and is not a public-internet
-configuration.
-
-The database is created at `data/casino.db` on first launch. To use a different file, set `DATABASE_PATH` before starting the server. Anonymous balances are tied to the browser's HttpOnly cookie; clearing that cookie or using another browser creates a new balance. Back up the database file (and do not commit it) to preserve local demo data.
+Set `DATABASE_PATH` to use a different SQLite file. The database is created at `data/casino.db` on first launch. Back up the database file (and do not commit it) to preserve local demo data.
 
 **Reminder:** Add `data/casino.db` to your `.gitignore` file to prevent accidental commits of the database.
 
-Serve the client through the app at `/client`; do not open `client/index.html` as a `file://` page. The client must share the backend origin so the session cookie and same-origin Socket.IO checks work.
+Serve the client through the app; do not open `client/index.html` or `public/index.html` as a `file://` page. The client must share the backend origin so the session cookie and same-origin Socket.IO checks work.
 
-Instant games require a unique `requestId` on both `/api/play` and Socket.IO
-`place_bet` commands. The server hashes the normalized game payload and stores
-the public response in `game_receipts` in the same SQLite transaction as the
-wallet update. Replaying the same command returns the original result without
-moving the balance again; reusing its ID with a different command is rejected as
-a conflict. Blackjack does not use this instant-game route: it remains on the
-stateful `blackjack_deal` and `blackjack_action` flow.
+## Environment variables
 
-### Unified Slots
+Copy `.env.example` to `.env` and configure as needed. Production (`NODE_ENV=production`) requires:
 
-Choose **Slots** and the same machine automatically changes presentation with its line bet: modern reels for 1–3 credits, classic reels for 4–7, and Babylon.js WebGL 3D reels for 8–10. All three presentations use the same paylines, server-selected outcomes, payouts, and optional **Fortune Wheel** setting. The wheel changes the server-side game rules and RTP; changing reel presentation does not. The wheel triggers on 1 in 20 spins and its award is selected by the server. Legacy links `/client?game=fortune-slots`, `/client?game=mechanical-slots`, and `/client?game=slots-3d` still open their corresponding starting presentation; shareable links use the unified Slots route and can combine it with `wheel=1`. Babylon.js loads only for the high-bet 3D presentation; if WebGL is unavailable, the same game remains playable with Phaser 2D reels.
+| Variable | Purpose |
+|----------|---------|
+| `NODE_ENV` | Set to `production` to enable production hardening |
+| `PORT` | HTTP listen port (default `3000`) |
+| `HOST` | Bind address (default `0.0.0.0`) |
+| `DATABASE_URL` | PostgreSQL connection string (SSL required in production) |
+| `DATABASE_REPLICA_URL` | Optional read replica for offloading read traffic |
+| `DATABASE_PATH` | SQLite file path (fallback when `DATABASE_URL` is absent) |
+| `SESSION_SECRET` | Session signing secret, 32+ characters (required in production) |
+| `ADMIN_TOKEN` | Operator API token, 32+ characters (required in production) |
+| `ENABLE_DEMO_WALLET` | Set `true` to enable simulated Cashier Wallet endpoints |
+| `DB_POOL_MAX` | Maximum PostgreSQL connection pool size (default `10`) |
+| `BACKUP_ENCRYPTION_KEY` | Key for encrypting at-rest sensitive fields |
 
-## Accounts and player progress
+## Database architecture
+
+The platform uses a dual-engine persistence layer:
+
+- **PostgreSQL (production):** Primary database on Railway. Uses SSL, connection pooling (`pg`), Row-Level Security (RLS) on financial tables, and an append-only SHA-256 hash-chain audit log. Schema is defined in `migrations/001_financial_and_core.sql`.
+- **SQLite (local dev / single-replica fallback):** `better-sqlite3` with WAL mode and foreign keys enforced, stored at `DATABASE_PATH` (default `data/casino.db`).
+
+When `DATABASE_URL` is configured, the store automatically uses PostgreSQL. Otherwise it falls back to SQLite. The `/api/health` endpoint reports the active driver (`postgres` vs `sqlite`).
+
+## Available npm scripts
+
+| Script | Purpose |
+|--------|---------|
+| `npm start` / `npm run server` | Start the Node.js HTTP + Socket.IO server |
+| `npm run start:headless` | Headless server without watch mode |
+| `npm run dev` | Start the server with auto-restart on file changes |
+| `npm run build` | Syntax-check all server and client entry points |
+| `npm run lint` | Same syntax checks as `build` |
+| `npm test` | Run the Node test suite |
+
+## Deployment (Railway)
+
+This is a local virtual-credit demo, **not approved for public deployment without separate consent**. Deploy on Railway using the committed `railway.json` (Railpack V3 / Runtime V2, single replica, zero overlap, `/api/health` healthcheck).
+
+### Railway production config
+
+The committed `railway.json` specifies:
+
+- `build`: `RAILPACK` builder, `V3` build environment, `buildCommand: "npm run build"`, `watchPatterns` scoped to `server.js`, `src/**`, `public/**`, `client/**`, `migrations/**`, `package.json`, `package-lock.json`, `railway.json`
+- `deploy`: `V2` runtime, `numReplicas: 1`, `sleepApplication: false`, `startCommand: "npm run start"`, `healthcheckPath: "/api/health"`, `healthcheckTimeout: 30`, `restartPolicyType: "ON_FAILURE"`, `restartPolicyMaxRetries: 10`, `ipv6EgressEnabled: false`
+- `multiRegionConfig`: `us-west2` with 1 replica
+
+Set the environment variables from `.env.example` in your Railway project, including `DATABASE_URL` (PostgreSQL), `SESSION_SECRET`, and `ADMIN_TOKEN` (both 32+ characters in production).
+
+### Health endpoint
+
+`GET /api/health` returns:
+
+- `200` when the database is reachable and integrity checks pass
+- `503` when database connectivity or integrity fails
+- Unauthenticated probes receive a minimal readiness body: `{ status, timestamp, driver }`
+- Requests with a valid `X-Admin-Token` or admin session receive full diagnostics: driver, pool stats, integrity, foreign-key status, malformed session count, ledger invariant, connected sockets, memory, uptime, and load
 
 The landing page presents an original, responsive game catalog with CSS-drawn game-specific cover artwork, category filters, and a search field. Search matches each card's visible name and description; `/` focuses the field when the player is not already typing in a form control. Category and search filters can be combined. The catalog reports the current number of matching cards and provides an empty state when there are no matches. The lobby also supports local email/password accounts, sign-in, and sign-out. Creating an account transfers the current anonymous demo-credit balance to that account; signing into an existing account loads its saved balance and active Blackjack hand. Accounts, progress, and achievements are stored in the same SQLite database.
 Account progress includes every supported mode—Slots, Blackjack, Roulette, Coin Toss, Dice Roll, and Video Poker—so all completed rounds contribute consistently to play counts and the three-game exploration achievement.
@@ -128,6 +106,20 @@ Email is only used as a sign-in identifier. Passwords are securely hashed before
 ### Role-based accounts and login identification
 
 Sign-in supports either a username or an email address (`POST /api/auth/login` with `identifier` or `email`). Accounts carry a database `role` (`'user'` or `'admin'`), and all login forms exclude hardcoded demo credential autofill buttons. Passwords are stored as `scrypt` salt/hash pairs in SQLite.
+
+### Demo accounts
+
+The local SQLite database is seeded with three demo accounts so you can explore signed-in play without registering:
+
+| Account | Username | Password | Role |
+|---------|----------|----------|------|
+| `admin@baja.local` | `admin` | `TJ 1 2 3 4 5 6 678` | admin |
+| `rios@baja.local` | `rios` | `12345678` | admin |
+| `test@baja.local` | `test` | `test` | user |
+
+There is no separate `"demo/demo"` account. These accounts exist only in the local development database (`data/casino.db` by default) and are **disabled when `NODE_ENV=production`** — in production you must register your own account and configure `SESSION_SECRET` and `ADMIN_TOKEN` (32+ characters each). Passwords are stored as salted `scrypt` hashes; no plain-text credentials are saved. Use a unique password and do not expose this demo to the public internet.
+
+To register your own account, use the Register page or `POST /api/auth/register` with a valid email, username, display name, and password (12–128 characters). Registering transfers the anonymous guest demo-credit balance to the new account; signing into an existing account loads its saved balance.
 
 ## Demo wallet integration
 

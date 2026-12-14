@@ -26,3 +26,64 @@ export const ACHIEVEMENTS = {
     description: "Complete a row or column in the Slots bonus puzzle.",
   },
 };
+
+/**
+ * Production environment validation.
+ *
+ * In NODE_ENV=production the server requires SESSION_SECRET and ADMIN_TOKEN
+ * to be configured with at least 32 characters each. Seeded demo admin
+ * accounts are disabled, and the simulated demo wallet is gated behind
+ * ENABLE_DEMO_WALLET=true.
+ */
+export const REQUIRED_ENV_VARS = ["SESSION_SECRET", "ADMIN_TOKEN"];
+export const MIN_ENV_VAR_LENGTH = 32;
+
+/**
+ * Validates required production environment variables.
+ * @returns {Array<{name: string, missing: boolean, tooShort: boolean}>}
+ */
+export function validateProductionEnv() {
+  const problems = [];
+  for (const name of REQUIRED_ENV_VARS) {
+    const value = process.env[name];
+    if (!value || value.length < MIN_ENV_VAR_LENGTH) {
+      problems.push({
+        name,
+        missing: !value,
+        tooShort: Boolean(value) && value.length < MIN_ENV_VAR_LENGTH,
+      });
+    }
+  }
+  return problems;
+}
+
+/**
+ * Returns true when the simulated demo wallet is explicitly enabled.
+ */
+export function isDemoWalletEnabled() {
+  return process.env.ENABLE_DEMO_WALLET === "true";
+}
+
+/**
+ * Returns true when seeded demo admin accounts should be disabled (production).
+ */
+export function isDemoAccountsDisabled() {
+  return process.env.NODE_ENV === "production";
+}
+
+/**
+ * Returns true when the request should be treated as arriving via HTTPS
+ * (trusted proxy: Railway / Cloudflare).
+ */
+export function isTrustedProxy(request) {
+  const forwardedProto = String(request.headers["x-forwarded-proto"] ?? "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  const forwardedFor = String(request.headers["x-forwarded-for"] ?? "").trim();
+  return (
+    request.socket.encrypted ||
+    forwardedProto === "https" ||
+    forwardedFor.length > 0
+  );
+}

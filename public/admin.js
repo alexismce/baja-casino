@@ -64,6 +64,7 @@ const adminTabs = [...document.querySelectorAll("[data-admin-tab]")];
 const adminPanels = [...document.querySelectorAll(".admin-panel")];
 const healthSummary = document.querySelector("#health-summary");
 const healthDetails = document.querySelector("#health-details");
+const healthLivePoll = document.querySelector("#health-live-poll");
 const creditsForm = document.querySelector("#credits-form");
 const creditAmountInput = document.querySelector("#credit-amount");
 const creditMoneyPreview = document.querySelector("#credit-money-preview");
@@ -82,6 +83,8 @@ const ticketsList = document.querySelector("#tickets-list");
 let adminToken = "";
 let dashboardLoaded = false;
 let selectedTab = "overview";
+let healthPollTimer = null;
+let healthPolling = false;
 
 async function adminRequest(path, options = {}) {
   const headers = {
@@ -239,22 +242,36 @@ function renderMetrics(data) {
 }
 
 function renderHealth(data) {
-  healthSummary.textContent = data.ok
-    ? "Healthy — all database and runtime checks passed."
-    : "Attention required — one or more checks failed.";
-  healthSummary.dataset.status = data.ok ? "healthy" : "error";
+  const statusOk = data.status === "ok";
+  healthSummary.textContent = statusOk
+    ? `Healthy — all checks passed (driver: ${data.driver}).`
+    : `Attention required — status: ${data.status} (driver: ${data.driver}).`;
+  healthSummary.dataset.status = statusOk ? "healthy" : "error";
+
+  const db = data.database ?? {};
+  const server = data.server ?? {};
   const values = [
-    ["Integrity", data.database.integrity],
-    ["Journal mode", String(data.database.journalMode).toUpperCase()],
-    ["Foreign keys", data.database.foreignKeysEnabled ? "Enabled" : "Disabled"],
-    ["Foreign-key violations", data.database.foreignKeyViolations.toLocaleString()],
-    ["Malformed states", data.database.malformedState.toLocaleString()],
-    ["Connected sockets", data.server.activeSockets.toLocaleString()],
-    ["Uptime", `${Math.floor(data.server.uptimeSeconds / 60)} min`],
-    ["Node", data.server.nodeVersion],
-    ["Memory RSS", `${Math.round(data.server.rssBytes / 1024 / 1024)} MB`],
-    ["Heap used", `${Math.round(data.server.heapUsedBytes / 1024 / 1024)} MB`],
+    ["Status", data.status.toUpperCase()],
+    ["Driver", data.driver || "sqlite"],
+    ["Response time", db.responseTimeMs ? `${db.responseTimeMs} ms` : "—"],
+    ["Integrity", db.integrity ?? "—"],
+    ["Journal mode", String(db.journalMode).toUpperCase() || "—"],
+    ["Foreign keys", db.foreignKeysEnabled ? "Enabled" : "Disabled"],
+    ["Foreign-key violations", db.foreignKeyViolations !== undefined ? db.foreignKeyViolations.toLocaleString() : "—"],
+    ["Malformed sessions", db.malformedSessions !== undefined ? db.malformedSessions.toLocaleString() : "—"],
+    ["Ledger violations", db.ledgerInvariant && db.ledgerInvariant.violations !== null ? db.ledgerInvariant.violations.toLocaleString() : "—"],
+    ["Pool total", db.pool && db.pool.totalCount !== undefined ? db.pool.totalCount.toLocaleString() : "—"],
+    ["Pool idle", db.pool && db.pool.idleCount !== undefined ? db.pool.idleCount.toLocaleString() : "—"],
+    ["Pool waiting", db.pool && db.pool.waitingCount !== undefined ? db.pool.waitingCount.toLocaleString() : "—"],
+    ["Connected sockets", server.activeSockets !== undefined ? server.activeSockets.toLocaleString() : "—"],
+    ["Uptime", server.uptimeSeconds !== undefined ? `${Math.floor(server.uptimeSeconds / 60)} min` : "—"],
+    ["Node", server.nodeVersion || "—"],
+    ["Memory RSS", server.rssBytes !== undefined ? `${Math.round(server.rssBytes / 1024 / 1024)} MB` : "—"],
+    ["Heap used", server.heapUsedBytes !== undefined ? `${Math.round(server.heapUsedBytes / 1024 / 1024)} MB` : "—"],
   ];
+  if (server.loadAverage) {
+    values.push(["Load avg", server.loadAverage.map((v) => v.toFixed(2)).join(", ")]);
+  }
   healthDetails.replaceChildren(...values.map(([label, value]) => {
     const card = document.createElement("div");
     card.className = "metric";
@@ -265,7 +282,7 @@ function renderHealth(data) {
     card.append(name, result);
     return card;
   }));
-  document.querySelector("#health-captured-at").textContent = `Updated ${new Date(data.capturedAt).toLocaleString()}`;
+  document.querySelector("#health-captured-at").textContent = `Updated ${new Date(data.timestamp || data.capturedAt).toLocaleString()}`;
 }
 
 async function refreshHealth() {
@@ -273,9 +290,9 @@ async function refreshHealth() {
   button.disabled = true;
   button.textContent = "Checking…";
   try {
-    const data = await adminRequest("/api/admin/health");
+    const data = await adminRequest("/api/health");
     renderHealth(data);
-    setMessage(data.ok ? "Project health checks passed." : "Health checks found a problem.", data.ok ? "success" : "error");
+    setMessage(data.status === "ok" ? "Health checks passed." : "Health checks found a problem.", data.status === "ok" ? "success" : "error");
   } catch (error) {
     setMessage(error.message, "error");
   } finally {
@@ -283,6 +300,38 @@ async function refreshHealth() {
     button.textContent = "Check health";
   }
 }
+
+function startHealthPolling() {
+  if (healthPollTimer) return;
+  healthPolling = healthLivePoll ? healthLivePoll.checked : false;
+  if (!healthPolling) return;
+  healthPollTimer = setInterval(() => {
+    if (document.visibilityState === "visible" && healthPolling) {
+      void refreshHealth();
+    }
+  }, 10000);
+}
+
+function stopHealthPolling() {
+  if (healthPollTimer) {
+    clearInterval(healthPollTimer);
+    healthPollTimer = null;
+  }
+}
+
+function toggleHealthPolling() {
+  healthPolling = healthLivePoll ? healthLivePoll.checked : false;
+  if (healthPolling) startHealthPolling();
+  else stopHealthPolling();
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    stopHealthPolling();
+  } else if (healthPolling) {
+    startHealthPolling();
+  }
+});
 
 function renderUsers(users = [], adjustments = []) {
   if (!users.length) {
@@ -615,7 +664,12 @@ async function selectAdminTab(name) {
   adminPanels.forEach((panel) => {
     panel.hidden = panel.id !== `${name}-panel`;
   });
-  if (name === "health") await refreshHealth();
+  if (name === "health") {
+    startHealthPolling();
+    await refreshHealth();
+  } else {
+    stopHealthPolling();
+  }
   if (name === "credits") await refreshUsers();
   if (name === "controls" || name === "support") await refreshControls();
 }
@@ -697,6 +751,7 @@ adminLoginForm?.addEventListener("submit", async (event) => {
 });
 
 adminSignOutBtn?.addEventListener("click", async () => {
+  stopHealthPolling();
   adminSignOutBtn.disabled = true;
   try {
     await window.LuckyLoungeShell?.signOut?.();
@@ -754,6 +809,7 @@ document.querySelector("#refresh-support")?.addEventListener("click", refreshCon
 adminTabs.forEach((tab) => tab.addEventListener("click", () => selectAdminTab(tab.dataset.adminTab)));
 userSearch.addEventListener("input", refreshUsers);
 userSearch.addEventListener("search", refreshUsers);
+healthLivePoll?.addEventListener("change", toggleHealthPolling);
 
 maintenanceForm?.addEventListener("submit", async (event) => {
   event.preventDefault();

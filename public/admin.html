@@ -255,10 +255,14 @@
             <div class="panel-block">
               <div class="section-title">
                 <div>
-                  <h2 class="font-display">Server &amp; SQLite diagnostics</h2>
-                  <p id="health-captured-at" class="muted">Run live integrity, foreign-key, and memory checks.</p>
+                  <h2 class="font-display">Railway Deployment &amp; Database Health</h2>
+                  <p id="health-captured-at" class="muted">Live diagnostics for the active database driver, connection pool, and ledger integrity.</p>
                 </div>
                 <button id="refresh-health" type="button" class="secondary">Check health</button>
+                <label class="checkbox-inline" style="margin-left:12px; font-size:0.9rem;">
+                  <input id="health-live-poll" name="livePoll" type="checkbox" checked>
+                  <span>Live polling (pauses when hidden)</span>
+                </label>
               </div>
               <div id="health-summary" class="health-summary" data-status="unknown">Not checked yet.</div>
               <div id="health-details" class="metrics"></div>
