@@ -312,6 +312,10 @@ body.club-fullscreen .slots-gallery-view {
   display: block;
 }
 
+.slots-gallery-card[data-gallery-machine="loungevault"] .slots-card-art img {
+  object-fit: contain;
+}
+
 .slots-card-body {
   display: grid;
   gap: 8px;
@@ -3236,7 +3240,7 @@ body[data-realm="loungevault"] .lounge-vault-vip-strip {
 .lv-host-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 4.2;
+  aspect-ratio: 6 / 7;
   border-radius: 14px;
   overflow: hidden;
   border: 2px solid #2ee6ff;
@@ -3962,7 +3966,7 @@ body.club-fullscreen[data-realm="loungevault"] .lv-crest-logo {
 }
 
 body.club-fullscreen[data-realm="loungevault"] .lv-host-frame {
-  aspect-ratio: 4 / 3.7;
+  aspect-ratio: 6 / 7;
 }
 
 body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-stage-frame {
@@ -3994,7 +3998,7 @@ body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet
     width: 132px;
   }
   body.club-fullscreen[data-realm="loungevault"] .lv-host-frame {
-    aspect-ratio: 4 / 3.4;
+    aspect-ratio: 6 / 7;
   }
   body.club-fullscreen[data-realm="loungevault"] .lv-host-copy span,
   body.club-fullscreen[data-realm="loungevault"] .lv-side-panel {
@@ -4086,7 +4090,7 @@ body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet
   body[data-realm="loungevault"] .lv-host-frame {
     grid-area: portrait;
     width: 72px;
-    aspect-ratio: 1 / 1.1;
+    aspect-ratio: 6 / 7;
   }
   body[data-realm="loungevault"] .lv-host-copy {
     grid-area: copy;

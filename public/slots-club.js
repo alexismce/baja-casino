@@ -416,7 +416,7 @@
       paylineCount: 40,
       kicker: "DARK NEON LOUNGE · 40 LINES · ROYAL COCKTAIL SPINS",
       subtitle: "5×4 VIP lounge cabinet with Midnight Wilds expanding across reels 2–4, VIP Host multipliers up to 10×, and Royal Cocktail Spins.",
-      image: "/assets/aistudio/Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8.jpeg",
+      image: "/assets/aistudio/lv/cover.webp",
       bonusDesc: "Midnight Wilds expand on reels 2–4 with VIP Host multipliers up to 10×; 3+ Royal Scatters trigger Royal Cocktail Spins.",
       bonusTag: "Midnight 10×",
       wheelLabel: "Vault Wheel 1/10 (+Odds)",
@@ -647,18 +647,25 @@
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
 
-  function attachCabinetArtFallback(img, label) {
+  function attachCabinetArtFallback(img, label, fallbackUrls = []) {
     if (!img || img.dataset.fallbackWired === "true") return;
     img.dataset.fallbackWired = "true";
+    let chainIndex = 0;
     img.addEventListener("error", () => {
-      if (img.dataset.fallbackApplied === "true") return;
-      img.dataset.fallbackApplied = "true";
+      if (img.dataset.fallbackExhausted === "true") return;
+      if (chainIndex < fallbackUrls.length) {
+        img.src = fallbackUrls[chainIndex];
+        chainIndex += 1;
+        return;
+      }
+      img.dataset.fallbackExhausted = "true";
       img.src = buildCabinetFallbackSvg(label || img.alt || "Lucky Lounge Slot");
     });
   }
 
   document.querySelectorAll(".club-machine-card img, .slots-gallery-card img").forEach((img) => {
-    attachCabinetArtFallback(img, img.alt);
+    const isLvCover = img.getAttribute("src")?.includes("/assets/aistudio/lv/cover.webp");
+    attachCabinetArtFallback(img, img.alt, isLvCover ? ["/assets/aistudio/lv/crest.webp"] : []);
   });
 
   let turboMode = false;
@@ -1670,8 +1677,9 @@
     audio.setRealm?.(key);
     particleFx?.setTheme(key);
     const machine = MACHINES[key];
-    attachCabinetArtFallback(heroImgEl, machine.title);
-    delete heroImgEl.dataset.fallbackApplied;
+    const isLvCover = machine.image?.includes("/assets/aistudio/lv/cover.webp");
+    attachCabinetArtFallback(heroImgEl, machine.title, isLvCover ? ["/assets/aistudio/lv/crest.webp"] : []);
+    delete heroImgEl.dataset.fallbackExhausted;
     heroImgEl.src = machine.image;
     heroImgEl.alt = `${machine.title} slot machine cabinet`;
     machineTagEl.textContent = machine.kicker;
