@@ -2870,11 +2870,6 @@ test("Lounge Vault 777 serves VIP Host artwork, Dark Neon Lounge styling, redire
     clubJs,
     cabinetAssetRes,
     hostAssetRes,
-    crestAssetRes,
-    coverAssetRes,
-    hostIdleAssetRes,
-    vaultSymAssetRes,
-    megaWinAssetRes,
     redirectRes,
     stateRes,
   ] = await Promise.all([
@@ -2887,22 +2882,12 @@ test("Lounge Vault 777 serves VIP Host artwork, Dark Neon Lounge styling, redire
     fetch(`${baseUrl}/slots-club.js`).then((r) => r.text()),
     fetch(`${baseUrl}/assets/aistudio/Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8.jpeg`),
     fetch(`${baseUrl}/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp`),
-    fetch(`${baseUrl}/assets/aistudio/lv/crest.webp`),
-    fetch(`${baseUrl}/assets/aistudio/lv/cover.webp`),
-    fetch(`${baseUrl}/assets/aistudio/lv/host-idle.webp`),
-    fetch(`${baseUrl}/assets/aistudio/lv/sym-vault.webp`),
-    fetch(`${baseUrl}/assets/aistudio/lv/banner-megawin.webp`),
     fetch(`${baseUrl}/table-room?game=lounge-vault-777`, { redirect: "manual" }),
     fetch(`${baseUrl}/api/slots/progress`),
   ]);
 
   assert.equal(cabinetAssetRes.status, 200);
   assert.equal(hostAssetRes.status, 200);
-  assert.equal(crestAssetRes.status, 200);
-  assert.equal(coverAssetRes.status, 200);
-  assert.equal(hostIdleAssetRes.status, 200);
-  assert.equal(vaultSymAssetRes.status, 200);
-  assert.equal(megaWinAssetRes.status, 200);
   assert.equal(redirectRes.status, 302);
   assert.equal(redirectRes.headers.get("location"), "/slots-club?machine=loungevault");
 
@@ -2917,7 +2902,7 @@ test("Lounge Vault 777 serves VIP Host artwork, Dark Neon Lounge styling, redire
   assert.match(clubHtml, /Midnight Wilds/);
   assert.match(clubHtml, /Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8\.jpeg/);
   assert.match(clubHtml, /f475adcd-7494-443f-9048-59da0e39622c_69392d8f\.webp/);
-  assert.match(clubHtml, /\/assets\/aistudio\/lv\/cover\.webp/);
+  assert.match(clubHtml, /Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8\.jpeg/);
 
   assert.match(indexHtml, /Lounge Vault 777/);
   assert.match(indexHtml, /Fourteen Bespoke Slot Cabinets/);

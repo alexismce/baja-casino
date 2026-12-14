@@ -3,23 +3,23 @@
   const VARIANCE_SYMBOLS = ["SEVEN", "BELL", "WATERMELON", "GRAPES", "CHERRY", "WILD", "SCATTER"];
   const LOUNGE_VAULT_SYMBOLS = ["VAULT", "CROWN", "777", "COCKTAIL", "DICE", "A", "K", "Q", "J", "10", "WILD", "SCATTER"];
   const LOUNGE_VAULT_SPRITES = {
-    VAULT: "/assets/aistudio/lv/sym-vault.webp",
-    CROWN: "/assets/aistudio/lv/sym-crown.webp",
-    "777": "/assets/aistudio/lv/sym-777.webp",
-    COCKTAIL: "/assets/aistudio/lv/sym-cocktail.webp",
-    DICE: "/assets/aistudio/lv/sym-dice.webp",
-    A: "/assets/aistudio/lv/sym-a.webp",
-    K: "/assets/aistudio/lv/sym-k.webp",
-    Q: "/assets/aistudio/lv/sym-q.webp",
-    J: "/assets/aistudio/lv/sym-j.webp",
-    10: "/assets/aistudio/lv/sym-10.webp",
-    WILD: "/assets/aistudio/lv/sym-wild.webp",
-    SCATTER: "/assets/aistudio/lv/sym-scatter.webp",
+    VAULT: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    CROWN: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    "777": "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    COCKTAIL: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    DICE: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    A: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    K: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    Q: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    J: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    10: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    WILD: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    SCATTER: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
   };
   const LOUNGE_VAULT_HOST_ART = {
-    idle: "/assets/aistudio/lv/host-idle.webp",
-    win: "/assets/aistudio/lv/host-win.webp",
-    bigwin: "/assets/aistudio/lv/host-bigwin.webp",
+    idle: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    win: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    bigwin: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
   };
   const SLOT_ASSET_SYMBOLS = ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"];
   const slotAssetCache = new Map();

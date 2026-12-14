@@ -1,0 +1,831 @@
+ailed 3 hours ago in 26s
+Search logs
+0s
+Current runner version: '2.338.2'
+Runner Image Provisioner
+Operating System
+Runner Image
+GITHUB_TOKEN Permissions
+Secret source: Actions
+Cache mode: write
+Prepare workflow directory
+Prepare all required actions
+Getting action download info
+Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+Complete job name: test (22)
+4s
+Run actions/checkout@v4
+Syncing repository: alexismce/baja-casino
+Getting Git version info
+Temporarily overriding HOME='/home/runner/work/_temp/9a94ca34-d464-474b-8113-21275a3fba81' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+/usr/bin/git config --global --add safe.directory /home/runner/work/baja-casino/baja-casino
+Deleting the contents of '/home/runner/work/baja-casino/baja-casino'
+Initializing the repository
+Disabling automatic garbage collection
+Setting up auth
+Fetching the repository
+Determining the checkout info
+/usr/bin/git sparse-checkout disable
+/usr/bin/git config --local --unset-all extensions.worktreeConfig
+Checking out the ref
+/usr/bin/git log -1 --format=%H
+abd6290d8ec5ee871342f64342a05f5240f90e0b
+2s
+Run actions/setup-node@v4
+Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+(node:2370) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Environment details
+/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+/home/runner/.npm
+Cache hit for: node-cache-Linux-x64-npm-73512f145d9af883b89ee37ec266868121a3b05d399da78d3c25b9e1e5be0318
+(node:2370) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+Received 55423935 of 55423935 (100.0%), 128.9 MBs/sec
+Cache Size: ~53 MB (55423935 B)
+/usr/bin/tar -xf /home/runner/work/_temp/91ec2ef6-1d87-49fd-903b-aafe556171d8/cache.tzst -P -C /home/runner/work/baja-casino/baja-casino --use-compress-program unzstd
+Cache restored successfully
+Cache restored from key: node-cache-Linux-x64-npm-73512f145d9af883b89ee37ec266868121a3b05d399da78d3c25b9e1e5be0318
+7s
+Run npm ci
+
+added 29 packages, and audited 30 packages in 7s
+
+1 package is looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+0s
+Run node --check server.js src/app.js src/config.js src/game/*.js src/http/*.js src/realtime/*.js tests/*.js public/*.js client/*.js
+1s
+Run npm run lint
+
+> bajacasino-platform@1.0.0 lint
+> node --check server.js && node --check src/app.js && node --check src/games.js && node --check src/rng/slots.js && node --check src/session-store.js && node --check src/operator-controls.js && node --check public/slots-sfx.js && node --check public/slots-club.js && node --check client/artifacts.js && node --check client/app.js && node --check public/admin.js && node --check public/login.js && node --check public/wallet.js && node --check public/app.js
+
+10s
+Run npm test
+
+> bajacasino-platform@1.0.0 test
+> node --test
+
+TAP version 13
+# Subtest: loading completes once regardless of socket and Phaser scene readiness order
+ok 1 - loading completes once regardless of socket and Phaser scene readiness order
+  ---
+  duration_ms: 5.731655
+  type: 'test'
+  ...
+# Subtest: loading does not re-trigger once completed
+ok 2 - loading does not re-trigger once completed
+  ---
+  duration_ms: 5.715866
+  type: 'test'
+  ...
+# Subtest: serves the separated lounge, table room, and slots club with virtual-credit session
+ok 3 - serves the separated lounge, table room, and slots club with virtual-credit session
+  ---
+  duration_ms: 217.810301
+  type: 'test'
+  ...
+# Subtest: serves every registered static route and rejects unknown pages and methods
+ok 4 - serves every registered static route and rejects unknown pages and methods
+  ---
+  duration_ms: 395.7683
+  type: 'test'
+  ...
+# Subtest: database health endpoint reports healthy database specs
+ok 5 - database health endpoint reports healthy database specs
+  ---
+  duration_ms: 1.669702
+  type: 'test'
+  ...
+# Subtest: validates API content types, JSON bodies, and guest-only account actions
+ok 6 - validates API content types, JSON bodies, and guest-only account actions
+  ---
+  duration_ms: 13.559228
+  type: 'test'
+  ...
+# Subtest: accounts transfer guest credits, claim one daily reward, and respect leaderboard opt-in
+ok 7 - accounts transfer guest credits, claim one daily reward, and respect leaderboard opt-in
+  ---
+  duration_ms: 328.6858
+  type: 'test'
+  ...
+# Subtest: seeded admin, rios, and test accounts can sign in by username without registration fields
+ok 8 - seeded admin, rios, and test accounts can sign in by username without registration fields
+  ---
+  duration_ms: 545.039131
+  type: 'test'
+  ...
+# Subtest: demo wallet simulates account-only transfers with idempotent retries and private history
+ok 9 - demo wallet simulates account-only transfers with idempotent retries and private history
+  ---
+  duration_ms: 334.166553
+  type: 'test'
+  ...
+# Subtest: rejects cross-origin play requests and invalid bet sizes
+ok 10 - rejects cross-origin play requests and invalid bet sizes
+  ---
+  duration_ms: 3.95387
+  type: 'test'
+  ...
+# Subtest: validates Dice Roll choices and resolves the roll on the server
+ok 11 - validates Dice Roll choices and resolves the roll on the server
+  ---
+  duration_ms: 4.8416
+  type: 'test'
+  ...
+# Subtest: plays through an authenticated same-origin socket and updates the session balance
+ok 12 - plays through an authenticated same-origin socket and updates the session balance
+  ---
+  duration_ms: 19.011985
+  type: 'test'
+  ...
+# Subtest: instant game commands return the persisted receipt and reject requestId conflicts
+ok 13 - instant game commands return the persisted receipt and reject requestId conflicts
+  ---
+  duration_ms: 9.056662
+  type: 'test'
+  ...
+# Subtest: rejects Blackjack through the instant play endpoint and preserves its stateful flow
+ok 14 - rejects Blackjack through the instant play endpoint and preserves its stateful flow
+  ---
+  duration_ms: 2.568914
+  type: 'test'
+  ...
+# Subtest: Socket.IO replays the same instant command without changing the balance
+ok 15 - Socket.IO replays the same instant command without changing the balance
+  ---
+  duration_ms: 8.113297
+  type: 'test'
+  ...
+# Subtest: rejects cross-origin socket handshakes
+ok 16 - rejects cross-origin socket handshakes
+  ---
+  duration_ms: 4.829849
+  type: 'test'
+  ...
+# Subtest: plays an authenticated blackjack hand through server-authoritative socket events
+ok 17 - plays an authenticated blackjack hand through server-authoritative socket events
+  ---
+  duration_ms: 11.420901
+  type: 'test'
+  ...
+# Subtest: supports a server-validated blackjack split and double down
+ok 18 - supports a server-validated blackjack split and double down
+  ---
+  duration_ms: 8.85338
+  type: 'test'
+  ...
+# Subtest: plays video poker through server-authoritative deal and draw events
+ok 19 - plays video poker through server-authoritative deal and draw events
+  ---
+  duration_ms: 6.888041
+  type: 'test'
+  ...
+# Subtest: admin metrics and slot controls enforce role-based authentication and ADMIN_TOKEN
+ok 20 - admin metrics and slot controls enforce role-based authentication and ADMIN_TOKEN
+  ---
+  duration_ms: 204.979775
+  type: 'test'
+  ...
+# Subtest: resolves roulette spins on the server and returns the winning wheel number
+ok 21 - resolves roulette spins on the server and returns the winning wheel number
+  ---
+  duration_ms: 4.896342
+  type: 'test'
+  ...
+# Subtest: settles a 10-line slot wager once and rejects an over-limit line bet
+ok 22 - settles a 10-line slot wager once and rejects an over-limit line bet
+  ---
+  duration_ms: 5.475401
+  type: 'test'
+  ...
+# Subtest: Fortune Slots settles the wheel and enforces the same ten-line wager limit
+ok 23 - Fortune Slots settles the wheel and enforces the same ten-line wager limit
+  ---
+  duration_ms: 4.05325
+  type: 'test'
+  ...
+# Subtest: themed slot machines settle 10-line wagers and return cabinet metadata
+ok 24 - themed slot machines settle 10-line wagers and return cabinet metadata
+  ---
+  duration_ms: 10.105268
+  type: 'test'
+  ...
+# Subtest: serves VIP Slots Club route and formats USD & MXN Pesos rewards
+ok 25 - serves VIP Slots Club route and formats USD & MXN Pesos rewards
+  ---
+  duration_ms: 9.309781
+  type: 'test'
+  ...
+# Subtest: settles Baccarat, Three Card Poker, Craps, and Roulette outside bets via /api/play
+ok 26 - settles Baccarat, Three Card Poker, Craps, and Roulette outside bets via /api/play
+  ---
+  duration_ms: 7.735417
+  type: 'test'
+  ...
+# Subtest: multi-number roulette deducts bet per pick, settles winning picks, and rejects duplicates or excess wagers
+ok 27 - multi-number roulette deducts bet per pick, settles winning picks, and rejects duplicates or excess wagers
+  ---
+  duration_ms: 4.97814
+  type: 'test'
+  ...
+# Subtest: connects via polling-first transport and validates reverse-proxy same-origin headers
+ok 28 - connects via polling-first transport and validates reverse-proxy same-origin headers
+  ---
+  duration_ms: 14.305705
+  type: 'test'
+  ...
+# Subtest: serves dedicated /login page, fixes auth minlength, and uses polling-first Socket.IO in /app.js
+ok 29 - serves dedicated /login page, fixes auth minlength, and uses polling-first Socket.IO in /app.js
+  ---
+  duration_ms: 6.899035
+  type: 'test'
+  ...
+# Subtest: operator console requires admin authentication (admin or rios) to add credits, inspect stats, and shut down games
+ok 30 - operator console requires admin authentication (admin or rios) to add credits, inspect stats, and shut down games
+  ---
+  duration_ms: 106.331322
+  type: 'test'
+  ...
+# Subtest: cashier wallet serves /wallet, saves masked cards and banks per user, applies refill bonuses, and settles withdrawals
+ok 31 - cashier wallet serves /wallet, saves masked cards and banks per user, applies refill bonuses, and settles withdrawals
+  ---
+  duration_ms: 223.200052
+  type: 'test'
+  ...
+# Subtest: state-aware menu hides Operator from player routes while separating guest play, user auth, and Operator Console
+ok 32 - state-aware menu hides Operator from player routes while separating guest play, user auth, and Operator Console
+  ---
+  duration_ms: 117.434464
+  type: 'test'
+  ...
+# Subtest: table room leads with visual Table Games Gallery before entering a live table stage
+ok 33 - table room leads with visual Table Games Gallery before entering a live table stage
+  ---
+  duration_ms: 5.992239
+  type: 'test'
+  ...
+# Subtest: non-users can play Slots Club and Table Room games via HTTP and Socket.IO without signing in or creating an account
+ok 34 - non-users can play Slots Club and Table Room games via HTTP and Socket.IO without signing in or creating an account
+  ---
+  duration_ms: 26.58062
+  type: 'test'
+  ...
+# Subtest: guest-only VIP Welcome page serves returns comparison, calculator, registration form, and guest-only nav links
+ok 35 - guest-only VIP Welcome page serves returns comparison, calculator, registration form, and guest-only nav links
+  ---
+  duration_ms: 27.403215
+  type: 'test'
+  ...
+# Subtest: supports 5x4 variance slot machines with accurate line counts and reel dimensions
+ok 36 - supports 5x4 variance slot machines with accurate line counts and reel dimensions
+  ---
+  duration_ms: 7.942132
+  type: 'test'
+  ...
+# Subtest: derives USD vs MXN currency from account country, supports optional profile override, and omits header currency switches
+ok 37 - derives USD vs MXN currency from account country, supports optional profile override, and omits header currency switches
+  ---
+  duration_ms: 205.136087
+  type: 'test'
+  ...
+# Subtest: Slots Club serves full-screen arcade mode, dropdown widgets, and responsive viewport fit rules
+ok 38 - Slots Club serves full-screen arcade mode, dropdown widgets, and responsive viewport fit rules
+  ---
+  duration_ms: 6.661239
+  type: 'test'
+  ...
+# Subtest: supports Jungle, Norse, Neon Royale, and Lounge Vault 777 slot machines, particle engine, and 14-cabinet Slots Club UI
+ok 39 - supports Jungle, Norse, Neon Royale, and Lounge Vault 777 slot machines, particle engine, and 14-cabinet Slots Club UI
+  ---
+  duration_ms: 16.469758
+  type: 'test'
+  ...
+# Subtest: hides credits while signed out across Slots Club and Table Room and isolates user profiles and scopeKeys
+ok 40 - hides credits while signed out across Slots Club and Table Room and isolates user profiles and scopeKeys
+  ---
+  duration_ms: 216.868789
+  type: 'test'
+  ...
+# Subtest: centers Slots Club and Table Room games and expands stages into available viewport space
+ok 41 - centers Slots Club and Table Room games and expands stages into available viewport space
+  ---
+  duration_ms: 8.938074
+  type: 'test'
+  ...
+# Subtest: Slots Club runtime fixes cover variance refill/stop controls, free spins at zero credits, particle resize, and volume sync
+ok 42 - Slots Club runtime fixes cover variance refill/stop controls, free spins at zero credits, particle resize, and volume sync
+  ---
+  duration_ms: 6.664685
+  type: 'test'
+  ...
+# Subtest: bankroll count-up and gold pulse animate upward increases safely without leaking across guests or users
+ok 43 - bankroll count-up and gold pulse animate upward increases safely without leaking across guests or users
+  ---
+  duration_ms: 14.572278
+  type: 'test'
+  ...
+# Subtest: Slots Club and Table Room fullscreen modes center stages within 100dvh and expose accessible toggles
+ok 44 - Slots Club and Table Room fullscreen modes center stages within 100dvh and expose accessible toggles
+  ---
+  duration_ms: 7.944394
+  type: 'test'
+  ...
+# Subtest: Table Menu keeps board menu visible in normal stage, supports 1-8 switching and paused states, and enforces CSS guest auth restrictions
+ok 45 - Table Menu keeps board menu visible in normal stage, supports 1-8 switching and paused states, and enforces CSS guest auth restrictions
+  ---
+  duration_ms: 12.756391
+  type: 'test'
+  ...
+# Subtest: Bluish neon theme, English default, auth-gating, SVG cabinet fallback, disclaimers, and Railway config contracts hold
+ok 46 - Bluish neon theme, English default, auth-gating, SVG cabinet fallback, disclaimers, and Railway config contracts hold
+  ---
+  duration_ms: 17.494269
+  type: 'test'
+  ...
+# Subtest: Guest HTTP /api/play succeeds cleanly across slots and table games without unexpected 400 errors
+ok 47 - Guest HTTP /api/play succeeds cleanly across slots and table games without unexpected 400 errors
+  ---
+  duration_ms: 34.331077
+  type: 'test'
+  ...
+# Subtest: Lounge Vault 777 serves VIP Host artwork, Dark Neon Lounge styling, redirect, and 5x4 API play
+not ok 48 - Lounge Vault 777 serves VIP Host artwork, Dark Neon Lounge styling, redirect, and 5x4 API play
+  ---
+  duration_ms: 20.983199
+  type: 'test'
+  location: '/home/runner/work/baja-casino/baja-casino/tests/app.test.js:2862:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    404 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 404
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/baja-casino/baja-casino/tests/app.test.js:2901:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: exposes direct game routes, /api/games catalog, and enhanced lounge/club card access
+ok 49 - exposes direct game routes, /api/games catalog, and enhanced lounge/club card access
+  ---
+  duration_ms: 18.715083
+  type: 'test'
+  ...
+# Subtest: Blackjack payouts and split outcomes
+    # Subtest: rounds natural blackjack payout using Math.round(bet * 2.5)
+    ok 1 - rounds natural blackjack payout using Math.round(bet * 2.5)
+      ---
+      duration_ms: 2.279409
+      type: 'test'
+      ...
+    # Subtest: settles split hands with win, push, or lose based on net and pushes
+    ok 2 - settles split hands with win, push, or lose based on net and pushes
+      ---
+      duration_ms: 0.838277
+      type: 'test'
+      ...
+    1..2
+ok 50 - Blackjack payouts and split outcomes
+  ---
+  duration_ms: 4.49552
+  type: 'suite'
+  ...
+# Subtest: Guest to account game_receipts migration
+    # Subtest: migrates guest receipts on register() and skips conflicting request_ids via INSERT OR IGNORE
+    ok 1 - migrates guest receipts on register() and skips conflicting request_ids via INSERT OR IGNORE
+      ---
+      duration_ms: 18.260621
+      type: 'test'
+      ...
+    1..1
+ok 51 - Guest to account game_receipts migration
+  ---
+  duration_ms: 18.496806
+  type: 'suite'
+  ...
+# Subtest: blackjack deals a shuffled 52-card deck
+ok 52 - blackjack deals a shuffled 52-card deck
+  ---
+  duration_ms: 1.918239
+  type: 'test'
+  ...
+# Subtest: the dealer hole card stays hidden until the hand is finished
+ok 53 - the dealer hole card stays hidden until the hand is finished
+  ---
+  duration_ms: 4.35237
+  type: 'test'
+  ...
+# Subtest: a hit that busts is resolved by the server
+ok 54 - a hit that busts is resolved by the server
+  ---
+  duration_ms: 0.469614
+  type: 'test'
+  ...
+# Subtest: stand makes the dealer draw and awards a server-calculated win
+ok 55 - stand makes the dealer draw and awards a server-calculated win
+  ---
+  duration_ms: 1.409793
+  type: 'test'
+  ...
+# Subtest: push returns only the original bet and cannot be played again
+ok 56 - push returns only the original bet and cannot be played again
+  ---
+  duration_ms: 1.649934
+  type: 'test'
+  ...
+# Subtest: splitting a pair creates two server-managed hands and settles both
+ok 57 - splitting a pair creates two server-managed hands and settles both
+  ---
+  duration_ms: 0.510941
+  type: 'test'
+  ...
+# Subtest: double down doubles the stake, draws one card, and stands automatically
+ok 58 - double down doubles the stake, draws one card, and stands automatically
+  ---
+  duration_ms: 0.440498
+  type: 'test'
+  ...
+# No on-device English voice is available for bonus announcements.
+# Subtest: only confirmed bonuses play a fanfare; voice is optional and uses the selected volume
+ok 59 - only confirmed bonuses play a fanfare; voice is optional and uses the selected volume
+  ---
+  duration_ms: 4.170989
+  type: 'test'
+  ...
+# Subtest: muted sound and zero volume suppress bonus audio; remote voices are not used
+ok 60 - muted sound and zero volume suppress bonus audio; remote voices are not used
+  ---
+  duration_ms: 2.894757
+  type: 'test'
+  ...
+# Subtest: only a revealed 2× wheel award gets a double announcement and quieter repeat
+ok 61 - only a revealed 2× wheel award gets a double announcement and quieter repeat
+  ---
+  duration_ms: 1.394655
+  type: 'test'
+  ...
+# Subtest: muting before the voice finishes prevents its repeat
+ok 62 - muting before the voice finishes prevents its repeat
+  ---
+  duration_ms: 0.980795
+  type: 'test'
+  ...
+# Subtest: completed game rounds use original exaggerated arcade announcements
+ok 63 - completed game rounds use original exaggerated arcade announcements
+  ---
+  duration_ms: 52.603733
+  type: 'test'
+  ...
+# Subtest: POST /api/play serves crash, plinko, wheel, and scratch for guest sessions
+ok 64 - POST /api/play serves crash, plinko, wheel, and scratch for guest sessions
+  ---
+  duration_ms: 127.725422
+  type: 'test'
+  ...
+# Subtest: POST /api/play persists receipts and rejects duplicate requestId for extra games
+ok 65 - POST /api/play persists receipts and rejects duplicate requestId for extra games
+  ---
+  duration_ms: 24.552782
+  type: 'test'
+  ...
+# Subtest: POST /api/play rejects extra games with invalid requestId
+ok 66 - POST /api/play rejects extra games with invalid requestId
+  ---
+  duration_ms: 28.584168
+  type: 'test'
+  ...
+# Subtest: POST /api/play rejects extra games with bet exceeding balance
+ok 67 - POST /api/play rejects extra games with bet exceeding balance
+  ---
+  duration_ms: 23.888511
+  type: 'test'
+  ...
+# Subtest: takeover activates for full-screen presets and cleans up on stop
+ok 68 - takeover activates for full-screen presets and cleans up on stop
+  ---
+  duration_ms: 4.107399
+  type: 'test'
+  ...
+# Subtest: reduced motion and zero intensity suppress takeovers
+ok 69 - reduced motion and zero intensity suppress takeovers
+  ---
+  duration_ms: 2.979436
+  type: 'test'
+  ...
+# Subtest: Escape cancels an active takeover
+ok 70 - Escape cancels an active takeover
+  ---
+  duration_ms: 1.110379
+  type: 'test'
+  ...
+# Subtest: slots render a 5 by 3 grid and award each matching payline
+ok 71 - slots render a 5 by 3 grid and award each matching payline
+  ---
+  duration_ms: 4.537868
+  type: 'test'
+  ...
+# Subtest: slots report the configured line wager, crossword matches, and theoretical RTP
+ok 72 - slots report the configured line wager, crossword matches, and theoretical RTP
+  ---
+  duration_ms: 2.644106
+  type: 'test'
+  ...
+# Subtest: Fortune Slots settles a server-selected wheel prize only when triggered
+ok 73 - Fortune Slots settles a server-selected wheel prize only when triggered
+  ---
+  duration_ms: 1.184779
+  type: 'test'
+  ...
+# Subtest: blackjack scoring treats aces as eleven or one to avoid busting
+ok 74 - blackjack scoring treats aces as eleven or one to avoid busting
+  ---
+  duration_ms: 0.322006
+  type: 'test'
+  ...
+# Subtest: roulette pays 36 times the bet for an exact number
+ok 75 - roulette pays 36 times the bet for an exact number
+  ---
+  duration_ms: 0.74386
+  type: 'test'
+  ...
+# Subtest: coin toss returns twice the bet for the correct call
+ok 76 - coin toss returns twice the bet for the correct call
+  ---
+  duration_ms: 0.235813
+  type: 'test'
+  ...
+# Subtest: dice roll pays five times the bet for an exact server-selected face
+ok 77 - dice roll pays five times the bet for an exact server-selected face
+  ---
+  duration_ms: 0.47845
+  type: 'test'
+  ...
+# Subtest: dice roll returns no payout for a different face
+ok 78 - dice roll returns no payout for a different face
+  ---
+  duration_ms: 0.182484
+  type: 'test'
+  ...
+# Subtest: secure random number helper includes both bounds
+ok 79 - secure random number helper includes both bounds
+  ---
+  duration_ms: 1.605501
+  type: 'test'
+  ...
+# Subtest: broadcasts lobby_event when an admin game toggle updates
+ok 80 - broadcasts lobby_event when an admin game toggle updates
+  ---
+  duration_ms: 129.320758
+  type: 'test'
+  ...
+# Subtest: emits public lobby config on lobby_config_updated without admin-only fields
+ok 81 - emits public lobby config on lobby_config_updated without admin-only fields
+  ---
+  duration_ms: 42.267764
+  type: 'test'
+  ...
+# Subtest: HTTP integration for /api/lobby-config, POST /api/tickets, and /api/admin/controls
+ok 82 - HTTP integration for /api/lobby-config, POST /api/tickets, and /api/admin/controls
+  ---
+  duration_ms: 102.348065
+  type: 'test'
+  ...
+# Subtest: operator controls enforce per-game toggles and maintenance downtime mode
+ok 83 - operator controls enforce per-game toggles and maintenance downtime mode
+  ---
+  duration_ms: 3.997052
+  type: 'test'
+  ...
+# Subtest: operator controls manage warning banners, deals, support tickets, and User vs Dev mode
+ok 84 - operator controls manage warning banners, deals, support tickets, and User vs Dev mode
+  ---
+  duration_ms: 2.654595
+  type: 'test'
+  ...
+# Subtest: operator controls persist slot reel weights in SQLite across reload and ignore malformed rows
+ok 85 - operator controls persist slot reel weights in SQLite across reload and ignore malformed rows
+  ---
+  duration_ms: 2.793654
+  type: 'test'
+  ...
+# Subtest: server starts on the configured port and persists a session across restart
+ok 86 - server starts on the configured port and persists a session across restart
+  ---
+  duration_ms: 497.101978
+  type: 'test'
+  ...
+# Subtest: persists balances and an active blackjack hand when the database is reopened
+ok 87 - persists balances and an active blackjack hand when the database is reopened
+  ---
+  duration_ms: 17.612973
+  type: 'test'
+  ...
+# Subtest: migrates a legacy SQLite schema with active sessions and accounts
+ok 88 - migrates a legacy SQLite schema with active sessions and accounts
+  ---
+  duration_ms: 4.465894
+  type: 'test'
+  ...
+# Subtest: database health reports malformed persisted state without breaking session reads
+ok 89 - database health reports malformed persisted state without breaking session reads
+  ---
+  duration_ms: 4.534903
+  type: 'test'
+  ...
+# Subtest: enables foreign key enforcement for session stores
+ok 90 - enables foreign key enforcement for session stores
+  ---
+  duration_ms: 3.9805
+  type: 'test'
+  ...
+# Subtest: admin credit adjustments update the account and record an audit entry
+ok 91 - admin credit adjustments update the account and record an audit entry
+  ---
+  duration_ms: 4.863362
+  type: 'test'
+  ...
+# Subtest: rolls back wallet and hand changes when a transaction fails
+ok 92 - rolls back wallet and hand changes when a transaction fails
+  ---
+  duration_ms: 4.149328
+  type: 'test'
+  ...
+# Subtest: simulated wallet balance and history roll back together when recording fails
+ok 93 - simulated wallet balance and history roll back together when recording fails
+  ---
+  duration_ms: 4.919657
+  type: 'test'
+  ...
+# Subtest: unlocks the Slots pattern badge without requiring a wager milestone
+ok 94 - unlocks the Slots pattern badge without requiring a wager milestone
+  ---
+  duration_ms: 4.420518
+  type: 'test'
+  ...
+# Subtest: records Dice Roll progress and includes it in three-game achievements
+ok 95 - records Dice Roll progress and includes it in three-game achievements
+  ---
+  duration_ms: 4.534763
+  type: 'test'
+  ...
+# Subtest: game receipt persistence rolls back with the balance mutation
+ok 96 - game receipt persistence rolls back with the balance mutation
+  ---
+  duration_ms: 4.568336
+  type: 'test'
+  ...
+# Subtest: every Table Room Phaser game uses native wide table geometry and stays free of slot code
+ok 97 - every Table Room Phaser game uses native wide table geometry and stays free of slot code
+  ---
+  duration_ms: 1.894535
+  type: 'test'
+  ...
+# Subtest: Table Room supports only board and table games and redirects legacy slot queries to Slots Club
+ok 98 - Table Room supports only board and table games and redirects legacy slot queries to Slots Club
+  ---
+  duration_ms: 7.335434
+  type: 'test'
+  ...
+# Subtest: switching games updates the shareable URL only when the switch succeeds
+ok 99 - switching games updates the shareable URL only when the switch succeeds
+  ---
+  duration_ms: 1.647991
+  type: 'test'
+  ...
+# Subtest: Slots Club defines distinct SVG artwork per machine across all 10 cabinets
+ok 100 - Slots Club defines distinct SVG artwork per machine across all 10 cabinets
+  ---
+  duration_ms: 1.638954
+  type: 'test'
+  ...
+# Subtest: Slots SFX engine configures distinct sound profiles and theme FX cues for all 10 machines
+ok 101 - Slots SFX engine configures distinct sound profiles and theme FX cues for all 10 machines
+  ---
+  duration_ms: 4.026847
+  type: 'test'
+  ...
+# Subtest: Slots Club gallery opens without auto-starting any machine unless selected
+ok 102 - Slots Club gallery opens without auto-starting any machine unless selected
+  ---
+  duration_ms: 12.786632
+  type: 'test'
+  ...
+# Subtest: Roaring Forties, Aztec Temple, Cyber Vault, and Lounge Vault 777 variance RNG compute post-respin scatters accurately
+ok 103 - Roaring Forties, Aztec Temple, Cyber Vault, and Lounge Vault 777 variance RNG compute post-respin scatters accurately
+  ---
+  duration_ms: 2.795791
+  type: 'test'
+  ...
+# Subtest: Lounge Vault 777 renders bespoke Dark Neon Lounge SVG icons for every cabinet symbol
+ok 104 - Lounge Vault 777 renders bespoke Dark Neon Lounge SVG icons for every cabinet symbol
+  ---
+  duration_ms: 1.225195
+  type: 'test'
+  ...
+# Unknown soundtrack selection: missing
+# Subtest: soundtracks restore a valid selection and save changes for the other page
+ok 105 - soundtracks restore a valid selection and save changes for the other page
+  ---
+  duration_ms: 2.724547
+  type: 'test'
+  ...
+# Subtest: arrangements change with game and state, adding bass and rhythm
+ok 106 - arrangements change with game and state, adding bass and rhythm
+  ---
+  duration_ms: 2.24269
+  type: 'test'
+  ...
+# Subtest: unknown stored or selected soundtracks do not become active
+ok 107 - unknown stored or selected soundtracks do not become active
+  ---
+  duration_ms: 1.780801
+  type: 'test'
+  ...
+# Subtest: arcade soundtracks are selectable and persist across pages
+ok 108 - arcade soundtracks are selectable and persist across pages
+  ---
+  duration_ms: 2.321799
+  type: 'test'
+  ...
+# Subtest: playBaccarat resolves Punto Banco hands, payouts, tie pushes, and invalid choices
+ok 109 - playBaccarat resolves Punto Banco hands, payouts, tie pushes, and invalid choices
+  ---
+  duration_ms: 3.1994
+  type: 'test'
+  ...
+# Subtest: playCraps supports Pass Line point progression, Field, and prop wagers
+ok 110 - playCraps supports Pass Line point progression, Field, and prop wagers
+  ---
+  duration_ms: 0.487157
+  type: 'test'
+  ...
+# Subtest: playThreeCardPoker deals 3-card hands and evaluates Ante + Pair Plus rules
+ok 111 - playThreeCardPoker deals 3-card hands and evaluates Ante + Pair Plus rules
+  ---
+  duration_ms: 0.733921
+  type: 'test'
+  ...
+# Subtest: playRouletteChoice settles straight numbers and outside bets accurately
+ok 112 - playRouletteChoice settles straight numbers and outside bets accurately
+  ---
+  duration_ms: 1.476789
+  type: 'test'
+  ...
+# Subtest: video poker deals five unique cards from a shuffled deck
+ok 113 - video poker deals five unique cards from a shuffled deck
+  ---
+  duration_ms: 1.287843
+  type: 'test'
+  ...
+# Subtest: holding a royal flush returns the configured payout and completes the hand
+ok 114 - holding a royal flush returns the configured payout and completes the hand
+  ---
+  duration_ms: 0.660192
+  type: 'test'
+  ...
+# Subtest: video poker rejects invalid or duplicate hold positions
+ok 115 - video poker rejects invalid or duplicate hold positions
+  ---
+  duration_ms: 0.246304
+  type: 'test'
+  ...
+1..115
+# tests 116
+# suites 2
+# pass 115
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9624.979031
+Error: Process completed with exit code 1.
+0s
+0s
+Post job cleanup.
+/usr/bin/git version
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/dcf114fe-d4fc-4c4a-ab55-ab2ea6b475d5' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+/usr/bin/git config --global --add safe.directory /home/runner/work/baja-casino/baja-casino
+/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+http.https://github.com/.extraheader
+/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+0s
+Cleaning up orphan processes
+Warning: Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
