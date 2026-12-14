@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#091220">
+    <meta name="theme-color" content="#050b18">
     <meta name="description" content="A polished casino-inspired game lounge with responsive tables, tactile animations, and virtual credits only.">
     <title>Lucky Lounge — Demo Games</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -49,12 +49,12 @@
           <a class="lounge-route-link" href="/login" data-nav-account>Account</a>
         </nav>
         <div class="route-action-zone club-action-zone">
-        <div class="route-balance-readout club-balance-box" aria-live="polite">
+        <div class="route-balance-readout club-balance-box" aria-live="polite" data-auth-only hidden>
           <span id="club-currency-label">BANKROLL · USD</span>
           <strong id="balance" data-global-balance>Loading…</strong>
           <small id="balance-credits" data-global-credits>— credits</small>
         </div>
-        <a class="route-balance-action" href="/wallet">+ Wallet</a>
+        <a class="route-balance-action" href="/wallet" data-auth-only hidden>+ Wallet</a>
       </div>
       </header>
 
@@ -217,9 +217,9 @@
             <article class="destination-card">
               <img src="/src/assets/images/slots_lobby_banner_1796861337586.jpg" alt="Dedicated VIP Slots Club hall with glowing themed reel cabinets" referrerPolicy="no-referrer">
               <div class="destination-copy">
-                <p class="eyebrow">10 CABINETS · DEDICATED SLOTS LOBBY</p>
+                <p class="eyebrow">13 CABINETS · DEDICATED SLOTS LOBBY</p>
                 <h3 class="font-display">VIP Slots Club</h3>
-                <p>Enter a dedicated slots hall featuring 5×4 high-variance vaults (Roaring Forties, Aztec Sun Temple, Cyber Neon Vault), six 5×3 themed cabinets, and Lucky Slots Original.</p>
+                <p>Enter a dedicated slots hall featuring 5×4 high-variance vaults (Roaring Forties, Aztec Sun Temple, Cyber Neon Vault, Neon Royale Jackpot), eight 5×3 themed cabinets, and Lucky Slots Original.</p>
                 <a class="play-button" href="/slots-club">Open Slots Club <span>→</span></a>
               </div>
             </article>
@@ -237,7 +237,7 @@
 
         <section class="slot-showcase-section" aria-labelledby="slot-showcase-title">
           <div class="section-heading">
-            <div><p class="eyebrow">DEDICATED SLOTS FLOOR</p><h2 class="font-display" id="slot-showcase-title">Ten Bespoke Slot Cabinets</h2></div>
+            <div><p class="eyebrow">DEDICATED SLOTS FLOOR</p><h2 class="font-display" id="slot-showcase-title">Thirteen Bespoke Slot Cabinets</h2></div>
             <span class="table-count">5×4 VARIANCE · 5×3 SIGNATURE · LUCKY ORIGINAL</span>
           </div>
           <div class="slot-showcase-grid">
@@ -329,6 +329,33 @@
                 <h3 class="font-display">Outlaw Gold Rush</h3>
                 <p>5×3 reels · 10 paylines · 2× Sheriff lines &amp; 1/12 Bounty Wheel.</p>
                 <a class="play-button" href="/slots-club?theme=western">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_machine_neon_1797013645520.jpg" alt="Neon Royale Jackpot 5×4 slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">5×4 VARIANCE · 40 LINES</p>
+                <h3 class="font-display">Neon Royale Jackpot</h3>
+                <p>5×4 reels · 40 paylines · Stacked Neon Wilds &amp; 500× Scatters.</p>
+                <a class="play-button" href="/slots-club?machine=neon">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_cabinet_jungle_1797013646763.jpg" alt="Jungle Temple Riches 5×3 slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">VINE WILDS 2× · SCATTER</p>
+                <h3 class="font-display">Jungle Temple Riches</h3>
+                <p>5×3 reels · 10 paylines · Vine Wild 2× multipliers &amp; Free Spins.</p>
+                <a class="play-button" href="/slots-club?machine=jungle">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
+            <article class="slot-showcase-card">
+              <img src="/src/assets/images/slot_cabinet_norse_1797013648097.jpg" alt="Asgard Thunder Reels 5×3 slot machine cabinet" referrerPolicy="no-referrer">
+              <div class="slot-showcase-copy">
+                <p class="eyebrow">15 LINES · HAMMER STACK</p>
+                <h3 class="font-display">Asgard Thunder Reels</h3>
+                <p>5×3 reels · 15 paylines · Expanding Hammer Wild &amp; 1/14 Rune Wheel.</p>
+                <a class="play-button" href="/slots-club?machine=norse">Play Cabinet <span>→</span></a>
               </div>
             </article>
           </div>

@@ -73,7 +73,7 @@
     },
     roaring: {
       count: 46,
-      colors: ["#fde68a", "#e6c77e", "#faf6eb", "#d4af37"],
+      colors: ["#e6f4ff", "#22d3ee", "#7dd3fc", "#3b82f6"],
       shape: "bubble",
       mode: "rise",
       vx: [-0.15, 0.15],
@@ -83,7 +83,7 @@
     },
     aztec: {
       count: 44,
-      colors: ["#34d399", "#10b981", "#fbbf24", "#a7f3d0"],
+      colors: ["#22d3ee", "#38bdf8", "#7dd3fc", "#e6f4ff"],
       shape: "orb",
       mode: "firefly",
       vx: [-0.35, 0.35],
@@ -93,7 +93,7 @@
     },
     cybervault: {
       count: 42,
-      colors: ["#38bdf8", "#a3e635", "#7dd3fc", "#e0f2fe"],
+      colors: ["#38bdf8", "#22d3ee", "#7dd3fc", "#e6f4ff"],
       shape: "shard",
       mode: "drift",
       vx: [-0.3, 0.3],
@@ -103,12 +103,42 @@
     },
     lucky: {
       count: 46,
-      colors: ["#4ade80", "#22c55e", "#fde047", "#bbf7d0"],
+      colors: ["#67e8f9", "#22d3ee", "#3b82f6", "#e6f4ff"],
       shape: "star",
       mode: "rise",
       vx: [-0.24, 0.24],
       vy: [-0.6, -0.2],
       size: [1.8, 3.8],
+      twinkle: true,
+    },
+    jungle: {
+      count: 48,
+      colors: ["#67e8f9", "#0ea5e9", "#22d3ee", "#bae6fd"],
+      shape: "orb",
+      mode: "firefly",
+      vx: [-0.36, 0.36],
+      vy: [-0.36, 0.36],
+      size: [1.8, 4.0],
+      twinkle: true,
+    },
+    norse: {
+      count: 46,
+      colors: ["#93c5fd", "#3b82f6", "#22d3ee", "#e6f4ff"],
+      shape: "shard",
+      mode: "drift",
+      vx: [-0.28, 0.28],
+      vy: [-0.45, -0.1],
+      size: [1.8, 4.0],
+      twinkle: true,
+    },
+    neon: {
+      count: 54,
+      colors: ["#22d3ee", "#3b82f6", "#7dd3fc", "#e6f4ff"],
+      shape: "streak",
+      mode: "rain",
+      vx: [0, 0],
+      vy: [1.5, 3.4],
+      size: [1.6, 3.0],
       twinkle: true,
     },
   };
@@ -139,6 +169,7 @@
 
       this._onResize = () => this.resize();
       this._tick = (now) => this.frame(now);
+      this._resizeObserver = null;
     }
 
     get config() {
@@ -149,8 +180,15 @@
       if (!this.canvas || !this.ctx) return;
       const rect = this.canvas.getBoundingClientRect();
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.width = Math.max(1, Math.floor(rect.width || this.canvas.width || 640));
-      this.height = Math.max(1, Math.floor(rect.height || this.canvas.height || 360));
+      if (rect.width >= 2 && rect.height >= 2) {
+        this.width = Math.floor(rect.width);
+        this.height = Math.floor(rect.height);
+      } else if (this.width < 2 || this.height < 2) {
+        this.width = 640;
+        this.height = 360;
+      } else {
+        return;
+      }
       this.canvas.width = Math.floor(this.width * this.dpr);
       this.canvas.height = Math.floor(this.height * this.dpr);
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -333,6 +371,10 @@
       this.populate();
       this.running = true;
       window.addEventListener("resize", this._onResize, { passive: true });
+      if (typeof window.ResizeObserver === "function" && !this._resizeObserver) {
+        this._resizeObserver = new window.ResizeObserver(() => this.resize());
+        this._resizeObserver.observe(this.canvas.parentElement || this.canvas);
+      }
       this.rafId = window.requestAnimationFrame(this._tick);
     }
 
@@ -341,6 +383,10 @@
       if (this.rafId) {
         window.cancelAnimationFrame(this.rafId);
         this.rafId = null;
+      }
+      if (this._resizeObserver) {
+        this._resizeObserver.disconnect();
+        this._resizeObserver = null;
       }
       window.removeEventListener("resize", this._onResize);
     }

@@ -5,8 +5,8 @@
   const slotAssetCache = new Map();
   let slotAssetsReady = false;
   const WHEEL_MULTIPLIERS = [1, 2, 3, 5, 8, 10];
-  const WHEEL_COLORS = ["#1e4d3e", "#2b5e4c", "#7c5e25", "#245746", "#9a7630", "#173c30"];
-  const LINE_COLORS = ["#e8c981", "#48d597", "#7be3d2", "#f5b942", "#e2858c", "#f3d996", "#6ee7b7", "#fbbf24", "#93c5fd", "#e2e8f0"];
+  const WHEEL_COLORS = ["#0a162d", "#0e2a54", "#1d4ed8", "#102850", "#0284c7", "#071631"];
+  const LINE_COLORS = ["#22d3ee", "#38bdf8", "#7dd3fc", "#60a5fa", "#93c5fd", "#bae6fd", "#0ea5e9", "#818cf8", "#e6f4ff", "#0284c7"];
   const ARTIFACT_STORAGE_KEY = "lucky_lounge_artifacts_v1";
 
   const ARTIFACT_CATALOG = [
@@ -23,7 +23,6 @@
     "pharaoh-slots": "pharaoh",
     emerald: "dragon",
     "dragon-slots": "dragon",
-    neon: "cyber",
     "cyber-slots": "cyber",
     abyssal: "pirate",
     "pirate-slots": "pirate",
@@ -231,7 +230,7 @@
     cyber: {
       gameId: "cyber-slots",
       title: "Cyber Vault 2099",
-      kicker: "OVERCLOCK 1/10 WHEEL · EMERALD MATRIX",
+      kicker: "OVERCLOCK 1/10 WHEEL · CYBER MATRIX",
       subtitle: "Triggers the Overclock Multiplier Wheel (up to 10×) on 1 in 10 spins and unlocks Free Bonus Spins!",
       image: "/src/assets/images/slot_machine_cyber_1796377270648.jpg",
       bonusDesc: "3×3 Matrix Board awards +1× line bet per completed row or column.",
@@ -305,32 +304,18 @@
       bonusPill: "VINE WILDS ×2 · SCATTER PAYS ANYWHERE",
       rows: 3,
       paylineCount: 10,
-      kicker: "JUNGLE · 5×3 · 10 PAYLINES · SCATTER PAYS",
-      subtitle: "5×3 jungle adventure cabinet with Vine Wilds expanding on reels 2–4 and Golden Scatter pays anywhere.",
-      image: "/src/assets/images/slot_cabinet_jungle.svg",
-      bonusDesc: "Golden Scatter pays anywhere — 3+ triggers Free Bonus Spins with Vine Wild stacks.",
-      bonusTag: "Scatter Pays",
-      wheelLabel: "Temple Wheel 1/14 (+Odds)",
-      symLabels: {
-        SEVEN: "800x",
-        BELL: "250x",
-        WATERMELON: "180x",
-        GRAPES: "180x",
-        CHERRY: "90x",
-        WILD: "WILD",
-        SCATTER: "SCATTER",
-      },
-      featureCards: [
-        { icon: "🐯", title: "TIGER WILD", lines: ["5x = 800×", "4x = 160×"] },
-        { icon: "🍃", title: "VINE WILD", lines: ["Expands reels", "2, 3 & 4"] },
-        { icon: "⭐", title: "GOLDEN SCATTER", lines: ["Pays anywhere", "2× Free Spins"] },
-      ],
+      kicker: "JUNGLE · 5×3 · 10 PAYLINES · VINE WILDS 2×",
+      subtitle: "5×3 jungle adventure cabinet with Vine Wilds doubling line wins and 3+ Monkey Scatters awarding bonus payouts & Free Spins.",
+      image: "/src/assets/images/slot_cabinet_jungle_1797013646763.jpg",
+      bonusDesc: "3×3 Temple Board awards +1× line bet per row/col; 3+ Scatters award +2 Free Spins.",
+      bonusTag: "Vine Wilds 2×",
+      wheelLabel: "Temple Wheel 1/16 (+Odds)",
       paytable: [
-        ["5× Tiger Wild", "800× Line Bet"],
-        ["5× Temple Bell", "250× Line Bet"],
-        ["Golden Scatter Pays", "3+ Anywhere · 2× Total Bet"],
-        ["Vine Wild Stack", "Covers Reels 2–4"],
-        ["Free Bonus Spins", "+2 Spins per Trigger"],
+        ["5× Golden Jaguar (w/ Wild)", "24× Line Bet"],
+        ["Vine Wild Substitution", "2× Line Payout"],
+        ["3 / 4 / 5 Scatters", "3× / 10× / 25× + 2 Free Spins"],
+        ["3×3 Temple Row/Col", "+1× Line Bet"],
+        ["Mystery Jackpots", "15× / 40× / 100×"],
       ],
     },
     norse: {
@@ -341,31 +326,17 @@
       rows: 3,
       paylineCount: 15,
       kicker: "NORSE · 5×3 · 15 PAYLINES · HAMMER WILD",
-      subtitle: "5×3 Norse cabinet with Hammer Wild stacks on reels 2–4, Rune Wheel jackpots, and Free Spins.",
-      image: "/src/assets/images/slot_cabinet_norse.svg",
-      bonusDesc: "Hammer Wild stacks cover reels 2–4. Rune Wheel awards Mini/Major/Grand jackpots.",
+      subtitle: "5×3 Norse cabinet across 15 paylines with center-reel Hammer Wild stacks, 1-in-14 Rune Wheel, and Free Spins.",
+      image: "/src/assets/images/slot_cabinet_norse_1797013648097.jpg",
+      bonusDesc: "Hammer Wild expands across the center reel; 3+ Scatters award bonus payouts & Free Spins.",
       bonusTag: "Hammer Stack",
       wheelLabel: "Rune Wheel 1/14 (+Odds)",
-      symLabels: {
-        SEVEN: "900x",
-        BELL: "280x",
-        WATERMELON: "190x",
-        GRAPES: "190x",
-        CHERRY: "95x",
-        WILD: "WILD",
-        SCATTER: "SCATTER",
-      },
-      featureCards: [
-        { icon: "⚡", title: "THOR HAMMER", lines: ["5x = 900×", "4x = 180×"] },
-        { icon: "🪓", title: "RUNE WILD", lines: ["Stacks reels", "2, 3 & 4"] },
-        { icon: "⭐", title: "RUNE WHEEL", lines: ["Mini/Major/Grand", "15–100×"] },
-      ],
       paytable: [
-        ["5× Thor Hammer", "900× Line Bet"],
-        ["5× Rune Stone", "280× Line Bet"],
-        ["Hammer Wild Stack", "Expands Reels 2–4"],
-        ["Rune Wheel Jackpot", "Mini / Major / Grand"],
-        ["4× / 5× Scatter", "20× / 500× Total Bet"],
+        ["5× Mjölnir Crest", "12× Line Bet"],
+        ["Hammer Wild Stack", "Expands Center Reel"],
+        ["3 / 4 / 5 Scatters", "3× / 10× / 25× + 2 Free Spins"],
+        ["Rune Wheel", "1 in 14 (1×–10×)"],
+        ["Mystery Jackpots", "15× / 40× / 100×"],
       ],
     },
     neon: {
@@ -378,21 +349,21 @@
       paylineCount: 40,
       kicker: "NEON · 5×4 · 40 PAYLINES · STACKED WILDS",
       subtitle: "5×4 neon high-variance jackpot cabinet with Stacked Wilds on reels 2–4 and Jackpot Scatter up to 500×.",
-      image: "/src/assets/images/slot_machine_neon.svg",
-      bonusDesc: "Stacked Wilds cover reels 2–4. Jackpot Scatter pays 500× total bet and triggers Free Bonus Spins.",
+      image: "/src/assets/images/slot_machine_neon_1797013645520.jpg",
+      bonusDesc: "Stacked Wilds cover reels 2–4. Jackpot Scatter pays up to 500× total bet and triggers Free Bonus Spins.",
       bonusTag: "Stacked Wilds",
-      wheelLabel: "Neon Wheel 1/12 (+Odds)",
+      wheelLabel: "Neon Wheel 1/11 (+Odds)",
       symLabels: {
-        SEVEN: "900x",
-        BELL: "280x",
-        WATERMELON: "190x",
-        GRAPES: "190x",
-        CHERRY: "95x",
+        SEVEN: "950x",
+        BELL: "300x",
+        WATERMELON: "200x",
+        GRAPES: "200x",
+        CHERRY: "100x",
         WILD: "WILD",
         SCATTER: "SCATTER",
       },
       featureCards: [
-        { icon: "💎", title: "NEON CORE", lines: ["5x = 900×", "4x = 180×"] },
+        { icon: "💎", title: "NEON CORE", lines: ["5x = 950×", "4x = 190×"] },
         { icon: "🔥", title: "STACKED WILD", lines: ["Covers reels", "2, 3 & 4"] },
         { icon: "⭐", title: "JACKPOT SCATTER", lines: ["500× Total Bet", "Free Spins"] },
       ],
@@ -404,8 +375,8 @@
         ["CHERRY", "BELL", "GRAPES", "WILD"],
       ],
       paytable: [
-        ["5× Neon Core", "900× Line Bet"],
-        ["5× Vault Key", "280× Line Bet"],
+        ["5× Neon Core", "950× Line Bet"],
+        ["5× Royale Bell", "300× Line Bet"],
         ["Stacked Wilds", "Expand Reels 2, 3 & 4"],
         ["Jackpot Scatter", "Up to 500× Total Bet"],
         ["Free Bonus Spins", "+2 Spins per Trigger"],
@@ -440,6 +411,7 @@
     document.getElementById("heat-3x"),
   ];
 
+  const modeTextEl = document.getElementById("club-mode-text");
   const turboBtn = document.getElementById("club-turbo");
   const fortuneCheck = document.getElementById("club-fortune");
   const wheelLabelEl = document.getElementById("club-wheel-label");
@@ -505,6 +477,7 @@
   const varianceLineBetEl = document.getElementById("variance-line-bet");
   const varianceBetMinusBtn = document.getElementById("variance-bet-minus");
   const varianceBetPlusBtn = document.getElementById("variance-bet-plus");
+  const varianceGuestRefillBtn = document.getElementById("variance-guest-refill");
   const varianceFreeSpinBtn = document.getElementById("variance-free-spin-btn");
   const varianceFreeCountEl = document.getElementById("variance-free-count");
   const varianceSpinBtn = document.getElementById("variance-spin-btn");
@@ -566,29 +539,31 @@
   let freeSpins = 0;
   let spinning = false;
 
-  function seedCachedBalance() {
-    if (balanceLoaded && typeof balance === "number") return;
-    try {
-      const raw = window.localStorage?.getItem("baja_casino_balance") || window.localStorage?.getItem("lucky_lounge_balance");
-      const parsed = raw !== null ? Number(raw) : NaN;
-      if (Number.isFinite(parsed) && parsed >= 0) {
-        balance = parsed;
-        balanceLoaded = true;
-        if (balanceCreditsEl) balanceCreditsEl.textContent = parsed.toLocaleString();
-        if (fsBalanceValueEl) fsBalanceValueEl.textContent = parsed.toLocaleString();
-      }
-    } catch (_) {}
+  function buildCabinetFallbackSvg(label = "Lucky Lounge") {
+    const safe = String(label || "Lucky Lounge").replace(/[<>&"']/g, "").slice(0, 32);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0e1f3d"/><stop offset="100%" stop-color="#050b18"/></linearGradient></defs><rect width="320" height="220" rx="16" fill="url(#g)"/><rect x="14" y="14" width="292" height="192" rx="12" fill="none" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="2"/><rect x="44" y="42" width="232" height="96" rx="10" fill="#071631" stroke="#3b82f6" stroke-width="1.5"/><text x="160" y="96" fill="#22d3ee" font-family="system-ui,sans-serif" font-size="24" font-weight="800" text-anchor="middle">7 · 7 · 7</text><text x="160" y="172" fill="#e6f4ff" font-family="system-ui,sans-serif" font-size="14" font-weight="700" text-anchor="middle">${safe}</text></svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
-  seedCachedBalance();
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      seedCachedBalance();
-      if (typeof syncControls === "function") syncControls();
-    }
+
+  function attachCabinetArtFallback(img, label) {
+    if (!img || img.dataset.fallbackWired === "true") return;
+    img.dataset.fallbackWired = "true";
+    img.addEventListener("error", () => {
+      if (img.dataset.fallbackApplied === "true") return;
+      img.dataset.fallbackApplied = "true";
+      img.src = buildCabinetFallbackSvg(label || img.alt || "Lucky Lounge Slot");
+    });
+  }
+
+  document.querySelectorAll(".club-machine-card img, .slots-gallery-card img").forEach((img) => {
+    attachCabinetArtFallback(img, img.alt);
   });
 
   let turboMode = false;
   let autoRemaining = 0;
+  let autoNextTimer = null;
+  let pendingAutoAfterWheel = false;
+  let inFlightStateLoad = null;
   let columnsState = Array.from({ length: 5 }, () => ["SEVEN", "WATERMELON", "GRAPES"]);
   let columnTimers = Array(5).fill(null);
   let autoStopTimers = [];
@@ -599,6 +574,12 @@
   let wheelRotation = 0;
   let disabledGames = new Set();
   let maintenanceState = { enabled: false, message: "" };
+
+  const particleCanvasEl = document.getElementById("slots-particle-canvas");
+  const particleFx = particleCanvasEl && window.SlotsParticleEngine
+    ? new window.SlotsParticleEngine(particleCanvasEl, activeRealm)
+    : null;
+  particleFx?.start();
 
   const ambience = window.LuckyLobbyAmbience?.create({
     getTrackName: () => audio.getTrack(),
@@ -614,7 +595,47 @@
     isReducedMotion: () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false,
   });
 
+  function getUserScope() {
+    return shell?.getUserScope?.() || "guest";
+  }
+
+  function artifactStorageKey() {
+    return `${ARTIFACT_STORAGE_KEY}::${getUserScope()}`;
+  }
+
+  function realmStorageKey() {
+    return `lucky_arcade_realm::${getUserScope()}`;
+  }
+
+  function machineSymbolPool(realm = activeRealm, machine = activeMachine()) {
+    if (machine?.isVariance) return VARIANCE_SYMBOLS;
+    if (realm === "jungle" || realm === "norse") {
+      return ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY", "WILD", "SCATTER"];
+    }
+    return SYMBOLS;
+  }
+
+  function clearAutoTimer() {
+    if (autoNextTimer) {
+      clearTimeout(autoNextTimer);
+      autoNextTimer = null;
+    }
+    pendingAutoAfterWheel = false;
+  }
+
+  function resetAutoSpinState() {
+    clearAutoTimer();
+    autoRemaining = 0;
+    autoBtn.textContent = "Auto ×5";
+    autoBtn.setAttribute("aria-pressed", "false");
+    if (varianceAutoBtn) {
+      varianceAutoBtn.textContent = "AUTO";
+      varianceAutoBtn.setAttribute("aria-pressed", "false");
+    }
+  }
+
   function clearScheduledTimers() {
+    clearAutoTimer();
     while (autoStopTimers.length > 0) {
       clearTimeout(autoStopTimers.pop());
     }
@@ -750,15 +771,19 @@
       if (varianceFreeSpinBtn) varianceFreeSpinBtn.disabled = blocked;
       if (varianceAutoBtn) varianceAutoBtn.disabled = blocked;
     }
+    const isGuest = !shell?.isAuthenticated?.();
+    const showGuestRefill = Boolean(isGuest && balanceLoaded && typeof balance === "number" && balance < 100);
     if (guestRefillBtn) {
-      const isGuest = !shell?.isAuthenticated?.();
-      guestRefillBtn.hidden = !(isGuest && balanceLoaded && typeof balance === "number" && balance < 100);
+      guestRefillBtn.hidden = !showGuestRefill;
+    }
+    if (varianceGuestRefillBtn) {
+      varianceGuestRefillBtn.hidden = !showGuestRefill;
     }
   }
 
   function loadArtifacts() {
     try {
-      const raw = localStorage.getItem(ARTIFACT_STORAGE_KEY);
+      const raw = localStorage.getItem(artifactStorageKey());
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? new Set(parsed) : new Set();
     } catch {
@@ -796,7 +821,7 @@
     }
     if (changed) {
       try {
-        localStorage.setItem(ARTIFACT_STORAGE_KEY, JSON.stringify([...unlocked]));
+        localStorage.setItem(artifactStorageKey(), JSON.stringify([...unlocked]));
       } catch {
         // Ignore quota errors.
       }
@@ -910,6 +935,33 @@
       if (symbol === "ORANGE") return `<circle cx="32" cy="32" r="19" fill="#f97316" stroke="#fed7aa" stroke-width="2.4"/><circle cx="32" cy="32" r="13" fill="#fb923c"/><path d="M32 19 V45 M19 32 H45" stroke="#ffedd5" stroke-width="1.8"/>`;
       return `<path d="M23 36 Q28 18 39 13 Q39 22 43 36" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round"/><circle cx="22" cy="42" r="9.5" fill="#dc2626" stroke="#fca5a5" stroke-width="1.4"/><circle cx="42" cy="42" r="9.5" fill="#ef4444" stroke="#fca5a5" stroke-width="1.4"/>`;
     }
+    if (realm === "jungle") {
+      if (symbol === "SEVEN") return `<rect x="7" y="7" width="50" height="50" rx="12" fill="#12311b" stroke="#fbbf24" stroke-width="2.5"/><path d="M20 44 C20 26 28 18 42 20 L34 33 L44 36 C36 44 26 46 20 44 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="1.6"/>`;
+      if (symbol === "WATERMELON") return `<circle cx="32" cy="34" r="19" fill="#15803d" stroke="#bef264" stroke-width="2.4"/><circle cx="32" cy="34" r="11" fill="#f43f5e"/><circle cx="28" cy="32" r="1.8" fill="#052e16"/><circle cx="36" cy="32" r="1.8" fill="#052e16"/><circle cx="32" cy="38" r="1.8" fill="#052e16"/>`;
+      if (symbol === "GRAPES") return `<path d="M16 42 Q32 14 48 42 Q32 52 16 42 Z" fill="#4d7c0f" stroke="#bef264" stroke-width="2.2"/><circle cx="32" cy="35" r="7" fill="#a855f7"/>`;
+      if (symbol === "ORANGE") return `<ellipse cx="32" cy="34" rx="17" ry="15" fill="#f59e0b" stroke="#fde68a" stroke-width="2.2"/><path d="M32 19 C35 12 42 12 43 17 C38 20 34 20 32 19 Z" fill="#22c55e"/>`;
+      if (symbol === "CHERRY") return `<path d="M23 35 Q32 14 41 35" fill="none" stroke="#4ade80" stroke-width="2.8"/><circle cx="22" cy="41" r="8.5" fill="#ef4444" stroke="#fca5a5" stroke-width="1.5"/><circle cx="42" cy="41" r="8.5" fill="#f43f5e" stroke="#fca5a5" stroke-width="1.5"/>`;
+      if (symbol === "WILD") return `<polygon points="32,8 52,20 46,48 18,48 12,20" fill="#14532d" stroke="#bef264" stroke-width="2.5"/><path d="M20 26 C26 18 38 18 44 26 C38 34 26 34 20 26 Z" fill="#22c55e"/><text x="32" y="42" text-anchor="middle" font-size="11" font-weight="900" fill="#fef08a">WILD 2×</text>`;
+      return `<polygon points="32,9 40,24 56,26 44,37 47,53 32,45 17,53 20,37 8,26 24,24" fill="#eab308" stroke="#fef08a" stroke-width="2"/><circle cx="32" cy="33" r="6" fill="#78350f"/>`;
+    }
+    if (realm === "norse") {
+      if (symbol === "SEVEN") return `<rect x="7" y="7" width="50" height="50" rx="12" fill="#0f1d38" stroke="#93c5fd" stroke-width="2.5"/><rect x="18" y="16" width="28" height="16" rx="4" fill="#cbd5e1" stroke="#60a5fa" stroke-width="2"/><rect x="29" y="32" width="6" height="18" rx="2" fill="#d97706"/>`;
+      if (symbol === "WATERMELON") return `<circle cx="32" cy="32" r="20" fill="#1e3a8a" stroke="#fbbf24" stroke-width="2.6"/><circle cx="32" cy="32" r="9" fill="#93c5fd"/><path d="M12 32 H52 M32 12 V52" stroke="#fbbf24" stroke-width="2"/>`;
+      if (symbol === "GRAPES") return `<polygon points="32,10 49,26 42,50 22,50 15,26" fill="#172554" stroke="#60a5fa" stroke-width="2.4"/><path d="M32 18 V44 M24 26 L32 32 L40 26" fill="none" stroke="#fde047" stroke-width="2.8" stroke-linecap="round"/>`;
+      if (symbol === "ORANGE") return `<path d="M18 46 C18 26 30 18 48 16 C40 28 38 38 28 48 Z" fill="#f59e0b" stroke="#fef3c7" stroke-width="2"/>`;
+      if (symbol === "CHERRY") return `<polygon points="22,18 32,32 22,46 12,32" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.8"/><polygon points="42,18 52,32 42,46 32,32" fill="#f43f5e" stroke="#ffe4e6" stroke-width="1.8"/>`;
+      if (symbol === "WILD") return `<polygon points="32,8 52,18 46,48 18,48 12,18" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/><rect x="19" y="17" width="26" height="13" rx="3" fill="#60a5fa" stroke="#e0f2fe" stroke-width="1.6"/><rect x="29" y="30" width="6" height="14" rx="2" fill="#fbbf24"/>`;
+      return `<circle cx="32" cy="32" r="20" fill="#0f172a" stroke="#fbbf24" stroke-width="2.4"/><polygon points="32,14 38,26 50,32 38,38 32,50 26,38 14,32 26,26" fill="#93c5fd"/>`;
+    }
+    if (realm === "neon") {
+      if (symbol === "SEVEN") return `<rect x="8" y="8" width="48" height="48" rx="10" fill="#190830" stroke="#22d3ee" stroke-width="2.5"/><path d="M18 19 H46 L28 47 H20 L35 26 H18 Z" fill="#f43f5e" stroke="#fde047" stroke-width="1.5"/>`;
+      if (symbol === "BELL") return `<path d="M32 10 C22 10 17 18 17 30 L13 42 H51 L47 30 C47 18 42 10 32 10 Z" fill="#f472b6" stroke="#22d3ee" stroke-width="2.4"/><circle cx="32" cy="46" r="5" fill="#fde047"/>`;
+      if (symbol === "WATERMELON") return `<polygon points="32,12 52,48 12,48" fill="#0891b2" stroke="#22d3ee" stroke-width="2.4"/><polygon points="32,21 43,43 21,43" fill="#f43f5e"/>`;
+      if (symbol === "GRAPES") return `<circle cx="25" cy="25" r="7" fill="#c084fc" stroke="#f5d0fe" stroke-width="1.8"/><circle cx="39" cy="25" r="7" fill="#22d3ee" stroke="#cffafe" stroke-width="1.8"/><circle cx="32" cy="39" r="8" fill="#f43f5e" stroke="#fecdd3" stroke-width="1.8"/>`;
+      if (symbol === "CHERRY") return `<path d="M22 35 L32 13 L42 35" fill="none" stroke="#22d3ee" stroke-width="2.8"/><circle cx="21" cy="41" r="8.5" fill="#f43f5e" stroke="#fbcfe8" stroke-width="2"/><circle cx="43" cy="41" r="8.5" fill="#ec4899" stroke="#fbcfe8" stroke-width="2"/>`;
+      if (symbol === "WILD") return `<polygon points="32,8 53,20 47,46 17,46 11,20" fill="#4c0519" stroke="#f472b6" stroke-width="2.6"/><path d="M21 27 L27 40 L32 29 L37 40 L43 27" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+      return `<polygon points="32,10 50,26 32,54 14,26" fill="#3b0764" stroke="#22d3ee" stroke-width="2.5"/><polygon points="32,18 42,27 32,44 22,27" fill="#fde047"/>`;
+    }
     if (symbol === "SEVEN") return `<rect x="7" y="7" width="50" height="50" rx="12" fill="#14231e" stroke="#e8c981" stroke-width="2.5"/><polygon points="32,13 37,25 50,25 40,33 44,46 32,38 20,46 24,33 14,25 27,25" fill="#e8c981"/>`;
     if (symbol === "WATERMELON") return `<circle cx="32" cy="32" r="20" fill="#172d26" stroke="#7ec8c0" stroke-width="2.5"/><circle cx="32" cy="32" r="10" fill="#48d597"/><ellipse cx="32" cy="32" rx="22" ry="7" fill="none" stroke="#e8c981" stroke-width="2" transform="rotate(-24 32 32)"/>`;
     if (symbol === "GRAPES") return `<path d="M38 14 A17 17 0 1 0 49 41 A13 13 0 1 1 38 14 Z" fill="#f5dda5" stroke="#fff4d4" stroke-width="1.8"/>`;
@@ -951,7 +1003,7 @@
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("d", `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z`);
       path.setAttribute("fill", WHEEL_COLORS[idx % WHEEL_COLORS.length]);
-      path.setAttribute("stroke", "#e8c981");
+      path.setAttribute("stroke", "#22d3ee");
       path.setAttribute("stroke-width", "2");
       wheelSvgEl.appendChild(path);
 
@@ -961,7 +1013,7 @@
       const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
       text.setAttribute("x", String(tx));
       text.setAttribute("y", String(ty));
-      text.setAttribute("fill", "#f5f3ea");
+      text.setAttribute("fill", "#e6f4ff");
       text.setAttribute("font-size", "17");
       text.setAttribute("font-weight", "800");
       text.setAttribute("text-anchor", "middle");
@@ -973,8 +1025,8 @@
     center.setAttribute("cx", String(cx));
     center.setAttribute("cy", String(cy));
     center.setAttribute("r", "22");
-    center.setAttribute("fill", "#0c1512");
-    center.setAttribute("stroke", "#e8c981");
+    center.setAttribute("fill", "#050b18");
+    center.setAttribute("stroke", "#22d3ee");
     center.setAttribute("stroke-width", "4");
     wheelSvgEl.appendChild(center);
   }
@@ -989,11 +1041,11 @@
     const index = wheelResult.index ?? 0;
     const step = 360 / WHEEL_MULTIPLIERS.length;
     const wedgeCenter = index * step + step / 2;
-    wheelRotation += 1080 + (360 - wedgeCenter - (wheelRotation % 360));
+    const delta = (((360 - wedgeCenter - (wheelRotation % 360)) % 360) + 360) % 360;
+    wheelRotation += 1080 + delta;
 
     wheelTitleEl.textContent = `${MACHINES[activeRealm].title} Bonus Wheel!`;
     wheelPrizeEl.textContent = "Spinning multiplier wheel…";
-    wheelSvgEl.style.transform = "rotate(0deg)";
     wheelOverlayEl.hidden = false;
 
     window.requestAnimationFrame(() => {
@@ -1079,19 +1131,48 @@
     }
   }
 
-  function refreshMoneyDisplay() {
+  function refreshMoneyDisplay({ animate = true } = {}) {
     const labelCode = activeCurrency === "credits" ? "CREDITS" : activeCurrency;
     const lines = activePaylineCount();
     const totalBetCr = lineBet * lines;
+    const isAuthenticated = Boolean(shell?.isAuthenticated?.());
     currencyLabelEl.textContent = `BANKROLL · ${labelCode}`;
-    if (balanceLoaded && balance !== null) {
-      balanceMoneyEl.textContent = formatDisplayValue(balance, activeCurrency);
-      balanceCreditsEl.textContent = `${balance.toLocaleString()} credits`;
-      if (varianceCreditValEl) {
-        varianceCreditValEl.textContent =
-          activeCurrency === "credits"
-            ? balance.toLocaleString("en-US")
-            : `${balance.toLocaleString("en-US")} (${formatDisplayValue(balance, activeCurrency)})`;
+    if (isAuthenticated && balanceLoaded && balance !== null) {
+      if (shell?.animateBalanceElement) {
+        shell.animateBalanceElement(balanceMoneyEl, balance, {
+          animate,
+          format: (val) => formatDisplayValue(val, activeCurrency),
+        });
+        shell.animateBalanceElement(balanceCreditsEl, balance, {
+          animate,
+          format: (val) => `${Math.round(val).toLocaleString("en-US")} credits`,
+        });
+        shell.animateBalanceElement(varianceCreditValEl, balance, {
+          animate,
+          format: (val) =>
+            activeCurrency === "credits"
+              ? Math.round(val).toLocaleString("en-US")
+              : `${Math.round(val).toLocaleString("en-US")} (${formatDisplayValue(val, activeCurrency)})`,
+        });
+      } else {
+        balanceMoneyEl.textContent = formatDisplayValue(balance, activeCurrency);
+        balanceCreditsEl.textContent = `${balance.toLocaleString()} credits`;
+        if (varianceCreditValEl) {
+          varianceCreditValEl.textContent =
+            activeCurrency === "credits"
+              ? balance.toLocaleString("en-US")
+              : `${balance.toLocaleString("en-US")} (${formatDisplayValue(balance, activeCurrency)})`;
+        }
+      }
+    } else {
+      if (shell?.clearBalanceElement) {
+        shell.clearBalanceElement(balanceMoneyEl, "—");
+        shell.clearBalanceElement(balanceCreditsEl, "— credits");
+        shell.clearBalanceElement(varianceCreditValEl, "—");
+      } else {
+        balanceMoneyEl.textContent = "—";
+        balanceCreditsEl.textContent = "— credits";
+        if (varianceCreditValEl) varianceCreditValEl.textContent = "—";
       }
     }
     rateNoteEl.textContent =
@@ -1101,7 +1182,9 @@
           ? "1 cr = $0.25 USD"
           : `${lines} fixed paylines`;
     wagerCaptionEl.textContent = `TOTAL SPIN WAGER (${lines} PAYLINES · ${labelCode})`;
-    sessionNetEl.textContent = `Net: ${formatDisplayValue(sessionNetCredits, activeCurrency)}`;
+    sessionNetEl.textContent = isAuthenticated
+      ? `Net: ${formatDisplayValue(sessionNetCredits, activeCurrency)}`
+      : "Net: —";
 
     if (varianceLinesLabelEl) varianceLinesLabelEl.textContent = `TOTAL BET · ${lines} LINES`;
     if (varianceLineBetEl) varianceLineBetEl.textContent = String(lineBet);
@@ -1120,11 +1203,27 @@
     if (drawerJpGrandEl) drawerJpGrandEl.textContent = jpGrandEl.textContent;
 
     if (fsCurrencyLabelEl) fsCurrencyLabelEl.textContent = `BANKROLL · ${labelCode}`;
-    if (fsBalanceValueEl && balanceLoaded && balance !== null) {
-      fsBalanceValueEl.textContent =
-        activeCurrency === "credits"
-          ? `${balance.toLocaleString()} cr`
-          : `${formatDisplayValue(balance, activeCurrency)} (${balance.toLocaleString()} cr)`;
+    if (fsBalanceValueEl) {
+      if (isAuthenticated && balanceLoaded && balance !== null) {
+        if (shell?.animateBalanceElement) {
+          shell.animateBalanceElement(fsBalanceValueEl, balance, {
+            animate,
+            format: (val) =>
+              activeCurrency === "credits"
+                ? `${Math.round(val).toLocaleString("en-US")} cr`
+                : `${formatDisplayValue(val, activeCurrency)} (${Math.round(val).toLocaleString("en-US")} cr)`,
+          });
+        } else {
+          fsBalanceValueEl.textContent =
+            activeCurrency === "credits"
+              ? `${balance.toLocaleString()} cr`
+              : `${formatDisplayValue(balance, activeCurrency)} (${balance.toLocaleString()} cr)`;
+        }
+      } else if (shell?.clearBalanceElement) {
+        shell.clearBalanceElement(fsBalanceValueEl, "—");
+      } else {
+        fsBalanceValueEl.textContent = "—";
+      }
     }
 
     for (const btn of wagerButtons) {
@@ -1161,44 +1260,93 @@
     else audio.setMusicState("idle");
   }
 
+  function updateReelColumn(
+    col,
+    winCoords = new Set(),
+    scatterCoords = new Set(),
+    lockedCols = new Set(),
+    stackedCols = new Set(),
+  ) {
+    const colEl = reelGridEl.children[col];
+    if (!colEl) return;
+    const machine = activeMachine();
+    const isVariance = Boolean(machine.isVariance);
+    const rowsCount = activeRowCount();
+    const isSpinningCol = Boolean(columnTimers[col]);
+    colEl.className = "reel-col";
+    if (isSpinningCol) {
+      colEl.classList.add("spinning");
+      colEl.style.cursor = "pointer";
+      colEl.title = `Tap reel ${col + 1} to stop`;
+    } else {
+      colEl.style.cursor = "";
+      colEl.title = "";
+    }
+    if (lockedCols.has(col)) colEl.classList.add("locked");
+    if (stackedCols.has(col)) colEl.classList.add("stacked-wild");
+
+    for (let row = 0; row < rowsCount; row += 1) {
+      const symbol = columnsState[col]?.[row] || "SEVEN";
+      let cell = colEl.children[row];
+      if (!cell) {
+        cell = document.createElement("div");
+        colEl.appendChild(cell);
+      }
+      cell.className = `reel-cell${isVariance ? ` sym-${symbol}` : ""}`;
+      if (winCoords.has(`${col}-${row}`)) cell.classList.add("win");
+      else if (scatterCoords.has(`${col}-${row}`)) cell.classList.add("scatter");
+
+      const svg = cell.firstElementChild?.tagName?.toLowerCase() === "svg"
+        ? cell.firstElementChild
+        : createSymbolSvg(symbol);
+      if (svg.parentNode !== cell) {
+        cell.replaceChildren(svg);
+      } else {
+        svg.innerHTML = symbolSvgMarkup(activeRealm, symbol);
+      }
+      if (isVariance) {
+        let mult = cell.children[1];
+        if (!mult || !mult.classList?.contains("variance-sym-mult")) {
+          mult = document.createElement("span");
+          mult.className = "variance-sym-mult";
+          cell.appendChild(mult);
+        }
+        mult.textContent = machine.symLabels?.[symbol] || symbol;
+      } else if (cell.children.length > 1) {
+        while (cell.children.length > 1) cell.lastElementChild.remove();
+      }
+    }
+  }
+
   function renderReels(
     winCoords = new Set(),
     scatterCoords = new Set(),
     lockedCols = new Set(),
     stackedCols = new Set(),
   ) {
-    const machine = activeMachine();
-    const isVariance = Boolean(machine.isVariance);
     const rowsCount = activeRowCount();
-    reelGridEl.replaceChildren();
     reelGridEl.setAttribute("aria-label", `5 by ${rowsCount} slot machine reels`);
-    for (let col = 0; col < 5; col += 1) {
-      const colEl = document.createElement("div");
-      colEl.className = "reel-col";
-      colEl.dataset.col = String(col);
-      if (columnTimers[col]) {
-        colEl.classList.add("spinning");
-        colEl.style.cursor = "pointer";
-        colEl.title = `Tap reel ${col + 1} to stop`;
-      }
-      if (lockedCols.has(col)) colEl.classList.add("locked");
-      if (stackedCols.has(col)) colEl.classList.add("stacked-wild");
-      for (let row = 0; row < rowsCount; row += 1) {
-        const symbol = columnsState[col]?.[row] || "SEVEN";
-        const cell = document.createElement("div");
-        cell.className = `reel-cell${isVariance ? ` sym-${symbol}` : ""}`;
-        if (winCoords.has(`${col}-${row}`)) cell.classList.add("win");
-        else if (scatterCoords.has(`${col}-${row}`)) cell.classList.add("scatter");
-        cell.appendChild(createSymbolSvg(symbol));
-        if (isVariance) {
-          const mult = document.createElement("span");
-          mult.className = "variance-sym-mult";
-          mult.textContent = machine.symLabels?.[symbol] || symbol;
-          cell.appendChild(mult);
+    const canReuse =
+      reelGridEl.children.length === 5 &&
+      reelGridEl.firstElementChild?.children?.length === rowsCount;
+
+    if (!canReuse) {
+      reelGridEl.replaceChildren();
+      for (let col = 0; col < 5; col += 1) {
+        const colEl = document.createElement("div");
+        colEl.className = "reel-col";
+        colEl.dataset.col = String(col);
+        for (let row = 0; row < rowsCount; row += 1) {
+          const cell = document.createElement("div");
+          cell.className = "reel-cell";
+          colEl.appendChild(cell);
         }
-        colEl.appendChild(cell);
+        reelGridEl.appendChild(colEl);
       }
-      reelGridEl.appendChild(colEl);
+    }
+
+    for (let col = 0; col < 5; col += 1) {
+      updateReelColumn(col, winCoords, scatterCoords, lockedCols, stackedCols);
     }
   }
 
@@ -1314,17 +1462,24 @@
 
   function setRealm(realmKey) {
     if (spinning) return;
+    resetAutoSpinState();
     const aliased = THEME_ALIASES[realmKey] || realmKey;
     const key = MACHINES[aliased] ? aliased : "cosmic";
     activeRealm = key;
     document.body.dataset.realm = key;
     audio.setRealm?.(key);
+    particleFx?.setTheme(key);
     const machine = MACHINES[key];
+    attachCabinetArtFallback(heroImgEl, machine.title);
+    delete heroImgEl.dataset.fallbackApplied;
     heroImgEl.src = machine.image;
     heroImgEl.alt = `${machine.title} slot machine cabinet`;
     machineTagEl.textContent = machine.kicker;
     machineTitleEl.textContent = machine.title;
     machineSubEl.textContent = machine.subtitle;
+    if (modeTextEl) {
+      modeTextEl.textContent = `${machine.paylineCount || 10} FIXED PAYLINES · TAP ANY REEL TO STOP`;
+    }
     bonusDescEl.textContent = machine.bonusDesc;
     if (bonusTagEl) bonusTagEl.textContent = machine.bonusTag;
     wheelLabelEl.textContent = machine.wheelLabel;
@@ -1339,7 +1494,9 @@
             ? "Stacked Wild Mechanics"
             : key === "aztec"
               ? "Solar Wild & Multipliers"
-              : "Vault Hack & Wilds")
+              : key === "neon"
+                ? "Neon Jackpot & Stacked Wilds"
+                : "Vault Hack & Wilds")
         : "3×3 Relic Pattern Board";
     }
     if (bonusStatusEl) {
@@ -1387,8 +1544,9 @@
     refreshMoneyDisplay();
     updateHeatAndFreeSpins();
     syncAvailabilityUi();
+    window.requestAnimationFrame(() => particleFx?.resize());
     try {
-      localStorage.setItem("lucky_arcade_realm", key);
+      localStorage.setItem(realmStorageKey(), key);
     } catch {}
   }
 
@@ -1431,6 +1589,7 @@
     if (spinning) return;
     setRealm(realmKey);
     syncSlotsView("stage", { pushHistory, updateUrl });
+    window.requestAnimationFrame(() => particleFx?.resize());
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   }
@@ -1442,15 +1601,7 @@
       resultTextEl.textContent = "Finish the current spin before returning to Slots Lobby.";
       return;
     }
-    if (autoRemaining > 0) {
-      autoRemaining = 0;
-      autoBtn.textContent = "Auto ×5";
-      autoBtn.setAttribute("aria-pressed", "false");
-      if (varianceAutoBtn) {
-        varianceAutoBtn.textContent = "AUTO";
-        varianceAutoBtn.setAttribute("aria-pressed", "false");
-      }
-    }
+    resetAutoSpinState();
     closeActivePanel();
     if (document.body.classList.contains("club-fullscreen")) {
       void toggleFullscreen(false);
@@ -1474,7 +1625,8 @@
       clearScheduledTimers();
       handleRevealComplete(targetOutcome);
     } else {
-      renderReels();
+      const locked = targetOutcome?._feverShown ? new Set([0, 1]) : new Set();
+      updateReelColumn(col, new Set(), new Set(), locked);
     }
   }
 
@@ -1501,8 +1653,10 @@
       audio.playFeverAlarm();
 
       const locked = new Set([0, 1]);
+      updateReelColumn(0, new Set(), new Set(), locked);
+      updateReelColumn(1, new Set(), new Set(), locked);
       const rowsCount = activeRowCount();
-      const symbolPool = activeMachine().isVariance ? VARIANCE_SYMBOLS : SYMBOLS;
+      const symbolPool = machineSymbolPool();
       for (let c = 2; c < 5; c += 1) {
         stopButtons[c].disabled = false;
         columnTimers[c] = setInterval(() => {
@@ -1510,7 +1664,7 @@
             { length: rowsCount },
             () => symbolPool[Math.floor(Math.random() * symbolPool.length)],
           );
-          renderReels(new Set(), new Set(), locked);
+          updateReelColumn(c, new Set(), new Set(), locked);
         }, 55);
       }
       targetReels = data.result.reels;
@@ -1524,11 +1678,18 @@
     finalizeSpin(data);
   }
 
+  function resetVarianceSpinButton() {
+    if (!varianceSpinBtn) return;
+    varianceSpinBtn.textContent = "SPIN";
+    varianceSpinBtn.classList.remove("is-stop-ready");
+  }
+
   function finalizeSpin(data) {
     clearScheduledTimers();
     clearColumnIntervals();
     spinning = false;
     slamBtn.disabled = true;
+    resetVarianceSpinButton();
 
     const rowsCount = activeRowCount();
     const linesCount = activePaylineCount();
@@ -1539,8 +1700,13 @@
       }
     }
     const scatterCoords = new Set();
-    if ((activeRealm === "pirate" || activeMachine().isVariance) && (data.result?.scatterPayout || 0) > 0) {
-      const scatterSym = activeMachine().isVariance ? "SCATTER" : "WATERMELON";
+    const hasScatterFeature =
+      activeRealm === "pirate"
+      || activeRealm === "jungle"
+      || activeRealm === "norse"
+      || activeMachine().isVariance;
+    if (hasScatterFeature && (data.result?.scatterPayout || 0) > 0) {
+      const scatterSym = activeRealm === "pirate" ? "WATERMELON" : "SCATTER";
       for (let c = 0; c < 5; c += 1) {
         for (let r = 0; r < rowsCount; r += 1) {
           if (columnsState[c][r] === scatterSym) scatterCoords.add(`${c}-${r}`);
@@ -1614,6 +1780,7 @@
         wheel: Boolean(data.result?.fortuneWheel?.triggered),
         jackpot: isJackpot,
       });
+      particleFx?.burst(isJackpot ? "bonus" : isBig ? "bigwin" : "win");
       ambience?.pulse();
 
       if (isJackpot || isBig) {
@@ -1644,7 +1811,9 @@
     targetOutcome = null;
     targetReels = null;
 
-    if (autoRemaining > 0 && !isActiveMachinePaused() && balance >= lineBet * linesCount) {
+    const canAffordNext = balance >= lineBet * linesCount;
+    const canUseFreeNext = !activeMachine().isLuckyOriginal && freeSpins > 0;
+    if (autoRemaining > 0 && !isActiveMachinePaused() && (canAffordNext || canUseFreeNext)) {
       autoRemaining -= 1;
       autoBtn.textContent = autoRemaining > 0 ? `Stop Auto (${autoRemaining})` : "Auto ×5";
       if (varianceAutoBtn) {
@@ -1652,20 +1821,22 @@
         varianceAutoBtn.setAttribute("aria-pressed", String(autoRemaining > 0));
       }
       if (autoRemaining > 0) {
-        setTimeout(() => {
-          if (autoRemaining > 0 && !spinning) launchSpin(false);
-        }, turboMode ? 260 : 680);
+        if (!wheelOverlayEl.hidden) {
+          pendingAutoAfterWheel = true;
+        } else {
+          autoNextTimer = setTimeout(() => {
+            autoNextTimer = null;
+            if (autoRemaining > 0 && !spinning && wheelOverlayEl.hidden) {
+              const useFree = balance < lineBet * activePaylineCount() && !activeMachine().isLuckyOriginal && freeSpins > 0;
+              launchSpin(useFree);
+            }
+          }, turboMode ? 260 : 680);
+        }
       } else {
         autoBtn.setAttribute("aria-pressed", "false");
       }
     } else if (autoRemaining > 0) {
-      autoRemaining = 0;
-      autoBtn.textContent = "Auto ×5";
-      autoBtn.setAttribute("aria-pressed", "false");
-      if (varianceAutoBtn) {
-        varianceAutoBtn.textContent = "AUTO";
-        varianceAutoBtn.setAttribute("aria-pressed", "false");
-      }
+      resetAutoSpinState();
     }
   }
 
@@ -1687,20 +1858,14 @@
 
     const linesCount = activePaylineCount();
     const rowsCount = activeRowCount();
-    const symbolPool = activeMachine().isVariance ? VARIANCE_SYMBOLS : SYMBOLS;
+    const symbolPool = machineSymbolPool();
     const totalBet = lineBet * linesCount;
     if (!useFreeSpin && balance < totalBet) {
       winReadoutEl.className = "club-win-readout loss";
       resultTextEl.textContent = shell?.isAuthenticated?.()
         ? `Not enough bankroll for a ${formatDisplayValue(totalBet, activeCurrency)} spin (${totalBet} cr). Lower stake or refill in Wallet!`
         : `Not enough demo credits for a ${formatDisplayValue(totalBet, activeCurrency)} spin (${totalBet} cr). Lower stake or click Reset Demo Credits.`;
-      autoRemaining = 0;
-      autoBtn.textContent = "Auto ×5";
-      autoBtn.setAttribute("aria-pressed", "false");
-      if (varianceAutoBtn) {
-        varianceAutoBtn.textContent = "AUTO";
-        varianceAutoBtn.setAttribute("aria-pressed", "false");
-      }
+      resetAutoSpinState();
       syncAvailabilityUi();
       return;
     }
@@ -1712,7 +1877,10 @@
     freeSpinBtn.disabled = true;
     autoBtn.disabled = true;
     slamBtn.disabled = true;
-    if (varianceSpinBtn) varianceSpinBtn.disabled = true;
+    if (varianceSpinBtn) {
+      varianceSpinBtn.disabled = true;
+      resetVarianceSpinButton();
+    }
     if (varianceFreeSpinBtn) varianceFreeSpinBtn.disabled = true;
     if (varianceAutoBtn) varianceAutoBtn.disabled = true;
     if (varianceLuckMsgEl) varianceLuckMsgEl.textContent = "SPINNING…";
@@ -1726,6 +1894,7 @@
       : `Spinning ${MACHINES[activeRealm].title} for ${formatDisplayValue(totalBet, activeCurrency)}…`;
 
     audio.playSpinLaunch();
+    particleFx?.burst("spin");
 
     let tickCounter = 0;
     for (let c = 0; c < 5; c += 1) {
@@ -1735,7 +1904,7 @@
           { length: rowsCount },
           () => symbolPool[Math.floor(Math.random() * symbolPool.length)],
         );
-        renderReels();
+        updateReelColumn(c);
         if (c === 0 && tickCounter % 2 === 0) audio.playReelTick(tickCounter % 5);
         tickCounter += 1;
       }, turboMode ? 45 : 75);
@@ -1766,6 +1935,11 @@
       targetReels = payload.result.initialReels || payload.result.reels;
       targetOutcome = payload;
       slamBtn.disabled = false;
+      if (varianceSpinBtn) {
+        varianceSpinBtn.disabled = false;
+        varianceSpinBtn.textContent = "STOP";
+        varianceSpinBtn.classList.add("is-stop-ready");
+      }
       for (let c = 0; c < 5; c += 1) stopButtons[c].disabled = false;
 
       const baseDelay = turboMode ? 200 : 1350;
@@ -1780,72 +1954,88 @@
       renderReels();
       spinning = false;
       slamBtn.disabled = true;
+      resetVarianceSpinButton();
       syncAvailabilityUi();
       winReadoutEl.className = "club-win-readout loss";
       resultTextEl.textContent = error.message || "Spin interrupted.";
       if (varianceLuckMsgEl) varianceLuckMsgEl.textContent = "GOOD LUCK";
-      if (autoRemaining > 0) {
-        autoRemaining = 0;
-        autoBtn.textContent = "Auto ×5";
-        autoBtn.setAttribute("aria-pressed", "false");
-        if (varianceAutoBtn) {
-          varianceAutoBtn.textContent = "AUTO";
-          varianceAutoBtn.setAttribute("aria-pressed", "false");
-        }
-      }
+      resetAutoSpinState();
     }
   }
 
   async function loadInitialState() {
-    try {
-      if (shell?.refreshBalance && !shell.getAuthState?.()?.known) {
-        await shell.refreshBalance();
-      }
-      const [progressRes, lobbyRes] = await Promise.all([
-        fetch("/api/slots/progress", { credentials: "same-origin", cache: "no-store" }),
-        fetch("/api/lobby-config", { credentials: "same-origin", cache: "no-store" }).catch(() => null),
-      ]);
-      const data = await progressRes.json();
-      balance = typeof data.balance === "number" ? data.balance : 1000;
-      balanceLoaded = true;
-      shell?.setBalance(balance);
-      streak = data.slotProgress?.streak ?? 0;
-      freeSpins = data.slotProgress?.freeSpins ?? 0;
+    if (inFlightStateLoad) return inFlightStateLoad;
+    inFlightStateLoad = (async () => {
+      try {
+        if (shell?.refreshBalance && !shell.getAuthState?.()?.known) {
+          await shell.refreshBalance();
+        }
+        const [progressRes, lobbyRes] = await Promise.all([
+          fetch("/api/slots/progress", { credentials: "same-origin", cache: "no-store" }),
+          fetch("/api/lobby-config", { credentials: "same-origin", cache: "no-store" }).catch(() => null),
+        ]);
+        const data = await progressRes.json().catch(() => ({}));
+        if (!progressRes.ok || typeof data.balance !== "number") {
+          throw new Error(data.error || `Could not sync bankroll (HTTP ${progressRes.status}).`);
+        }
+        balance = data.balance;
+        balanceLoaded = true;
+        shell?.setBalance(balance);
+        streak = data.slotProgress?.streak ?? 0;
+        freeSpins = data.slotProgress?.freeSpins ?? 0;
 
-      if (lobbyRes && lobbyRes.ok) {
-        const cfg = await lobbyRes.json();
-        disabledGames = new Set(Array.isArray(cfg.disabledGames) ? cfg.disabledGames : []);
-        maintenanceState = {
-          enabled: Boolean(cfg.maintenance?.enabled),
-          message: cfg.maintenance?.message || "",
-        };
-      }
+        if (lobbyRes && lobbyRes.ok) {
+          const cfg = await lobbyRes.json();
+          disabledGames = new Set(Array.isArray(cfg.disabledGames) ? cfg.disabledGames : []);
+          maintenanceState = {
+            enabled: Boolean(cfg.maintenance?.enabled),
+            message: cfg.maintenance?.message || "",
+          };
+        }
 
-      refreshMoneyDisplay();
-      updateHeatAndFreeSpins();
-      syncAvailabilityUi();
-      if (!spinning && !isActiveMachinePaused()) {
-        resultTextEl.textContent = "Pick your stake and hit Spin Reels, or tap any spinning reel column to stop it!";
+        refreshMoneyDisplay();
+        updateHeatAndFreeSpins();
+        syncAvailabilityUi();
+        if (!spinning && !isActiveMachinePaused()) {
+          resultTextEl.textContent = "Pick your stake and hit Spin Reels, or tap any spinning reel column to stop it!";
+        }
+      } catch (error) {
+        if (!balanceLoaded) {
+          balanceMoneyEl.textContent = "Offline";
+        }
+        winReadoutEl.className = "club-win-readout loss";
+        resultTextEl.textContent = error?.message || "Could not connect to game server. Reload to try again.";
+        syncAvailabilityUi();
+      } finally {
+        document.body?.classList?.remove?.("auth-loading");
+        inFlightStateLoad = null;
       }
-    } catch {
-      balanceLoaded = false;
-      balanceMoneyEl.textContent = "Offline";
-      resultTextEl.textContent = "Could not connect to game server. Reload to try again.";
-      syncAvailabilityUi();
-    }
+    })();
+    return inFlightStateLoad;
   }
 
   shell?.onChange(({ currency, balance: syncedBalance, authChanged }) => {
     const currencyChanged = currency !== activeCurrency;
     activeCurrency = currency;
-    if (authChanged && !spinning) {
-      void loadInitialState();
+    if (authChanged) {
+      sessionNetCredits = 0;
+      if (winLogEl) {
+        winLogEl.innerHTML = '<li class="empty-log">Your big hits and jackpots appear here.</li>';
+      }
+      renderArtifacts();
+      if (!spinning) {
+        if (!shell?.isAuthenticated?.()) {
+          balance = null;
+          balanceLoaded = false;
+        }
+        void loadInitialState();
+      }
     } else if (typeof syncedBalance === "number" && !spinning) {
       balance = syncedBalance;
       balanceLoaded = true;
       syncAvailabilityUi();
     }
-    refreshMoneyDisplay();
+    refreshMoneyDisplay({ animate: !currencyChanged && !authChanged });
     if (currencyChanged) {
       audio.unlockAndPlay();
       audio.playChipClick();
@@ -2015,7 +2205,10 @@
   });
 
   spinBtn.addEventListener("click", () => launchSpin(false));
-  varianceSpinBtn?.addEventListener("click", () => launchSpin(false));
+  varianceSpinBtn?.addEventListener("click", () => {
+    if (spinning && targetOutcome) slamAllColumns();
+    else launchSpin(false);
+  });
   freeSpinBtn.addEventListener("click", () => launchSpin(true));
   varianceFreeSpinBtn?.addEventListener("click", () => launchSpin(true));
 
@@ -2035,9 +2228,9 @@
   varianceBetMinusBtn?.addEventListener("click", () => setLineBetValue(lineBet - 1));
   varianceBetPlusBtn?.addEventListener("click", () => setLineBetValue(lineBet + 1));
 
-  guestRefillBtn?.addEventListener("click", async () => {
+  async function handleGuestRefill(triggerBtn) {
     if (spinning) return;
-    guestRefillBtn.disabled = true;
+    if (triggerBtn) triggerBtn.disabled = true;
     try {
       const res = await fetch("/api/guest/refill", {
         method: "POST",
@@ -2058,20 +2251,17 @@
       winReadoutEl.className = "club-win-readout loss";
       resultTextEl.textContent = error.message || "Could not reset demo credits.";
     } finally {
-      guestRefillBtn.disabled = false;
+      if (triggerBtn) triggerBtn.disabled = false;
     }
-  });
+  }
+
+  guestRefillBtn?.addEventListener("click", () => handleGuestRefill(guestRefillBtn));
+  varianceGuestRefillBtn?.addEventListener("click", () => handleGuestRefill(varianceGuestRefillBtn));
   slamBtn.addEventListener("click", slamAllColumns);
 
   function toggleAutoSpin() {
     if (autoRemaining > 0) {
-      autoRemaining = 0;
-      autoBtn.textContent = "Auto ×5";
-      autoBtn.setAttribute("aria-pressed", "false");
-      if (varianceAutoBtn) {
-        varianceAutoBtn.textContent = "AUTO";
-        varianceAutoBtn.setAttribute("aria-pressed", "false");
-      }
+      resetAutoSpinState();
       return;
     }
     autoRemaining = 5;
@@ -2087,13 +2277,27 @@
   autoBtn.addEventListener("click", toggleAutoSpin);
   varianceAutoBtn?.addEventListener("click", toggleAutoSpin);
 
-  wheelCloseBtn.addEventListener("click", () => {
+  function closeWheelOverlay() {
     if (wheelModalTimer) {
       clearTimeout(wheelModalTimer);
       wheelModalTimer = null;
     }
     wheelOverlayEl.hidden = true;
-  });
+    if (pendingAutoAfterWheel && autoRemaining > 0 && !spinning && !isActiveMachinePaused()) {
+      pendingAutoAfterWheel = false;
+      autoNextTimer = setTimeout(() => {
+        autoNextTimer = null;
+        if (autoRemaining > 0 && !spinning && wheelOverlayEl.hidden) {
+          const useFree = balance < lineBet * activePaylineCount() && !activeMachine().isLuckyOriginal && freeSpins > 0;
+          launchSpin(useFree);
+        }
+      }, turboMode ? 240 : 480);
+    } else {
+      pendingAutoAfterWheel = false;
+    }
+  }
+
+  wheelCloseBtn.addEventListener("click", closeWheelOverlay);
 
   let activeFsPanel = null;
   let usedNativeFullscreen = false;
@@ -2138,6 +2342,7 @@
       closeActivePanel();
     }
     refreshMoneyDisplay();
+    window.requestAnimationFrame(() => particleFx?.resize());
   }
 
   function enterSlotImmersive() {
@@ -2262,11 +2467,7 @@
   window.addEventListener("keydown", (event) => {
     if (event.code === "Escape") {
       if (!wheelOverlayEl.hidden) {
-        if (wheelModalTimer) {
-          clearTimeout(wheelModalTimer);
-          wheelModalTimer = null;
-        }
-        wheelOverlayEl.hidden = true;
+        closeWheelOverlay();
         return;
       }
       if (activeFsPanel) {
@@ -2317,40 +2518,22 @@
   }
 
   if (hasExplicitMachine || wantsFullscreen) {
-    const targetKey = hasExplicitMachine ? resolvedQueryKey : (localStorage.getItem("lucky_arcade_realm") || "cosmic");
+    const targetKey = hasExplicitMachine ? resolvedQueryKey : (localStorage.getItem(realmStorageKey()) || "cosmic");
     enterMachine(targetKey, { pushHistory: false, updateUrl: false });
     if (wantsFullscreen) {
       setFullscreenActive(true);
     }
   } else {
-    const savedRealm = localStorage.getItem("lucky_arcade_realm");
+    const savedRealm = localStorage.getItem(realmStorageKey());
     setRealm(savedRealm || "cosmic");
     syncSlotsView("gallery", { pushHistory: false, updateUrl: false });
   }
   function preloadSlotAssets() {
-    if (typeof slotAssetsReady !== "undefined" && slotAssetsReady) return Promise.resolve();
-    if (typeof slotAssetsReady !== "undefined") slotAssetsReady = true;
-    const syms = typeof SLOT_ASSET_SYMBOLS !== "undefined"
-      ? SLOT_ASSET_SYMBOLS
-      : ["SEVEN", "BELL", "WATERMELON", "GRAPES", "CHERRY", "WILD", "SCATTER"];
-    return Promise.all(
-      syms.map((symbol) =>
-        fetch(`/client/assets/slots/${symbol.toLowerCase()}.svg`, { cache: "no-store" })
-          .then((res) => (res.ok ? res.text() : ""))
-          .then((svg) => {
-            if (svg && typeof slotAssetCache !== "undefined") {
-              slotAssetCache.set(symbol, svg);
-            }
-          })
-          .catch(() => {})
-      )
-    );
-  }
-  function preloadSlotAssets() {
     if (slotAssetsReady) return Promise.resolve();
     slotAssetsReady = true;
+    const syms = ["SEVEN", "BELL", "WATERMELON", "GRAPES", "ORANGE", "CHERRY", "WILD", "SCATTER"];
     return Promise.all(
-      SLOT_ASSET_SYMBOLS.map((symbol) =>
+      syms.map((symbol) =>
         fetch(`/client/assets/slots/${symbol.toLowerCase()}.svg`, { cache: "no-store" })
           .then((res) => (res.ok ? res.text() : ""))
           .then((svg) => {

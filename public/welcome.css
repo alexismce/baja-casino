@@ -1,16 +1,16 @@
 :root {
   color-scheme: dark;
-  --bg: var(--ll-bg, #091220);
-  --surface: var(--ll-surface, #0e1a2e);
-  --surface-raised: var(--ll-surface-raised, #13223a);
-  --border: var(--color-divider, #1e3a59);
-  --border-brass: var(--ll-border-brass, rgba(94, 234, 212, 0.38));
-  --brass: var(--ll-brass, #5eead4);
-  --brass-bright: var(--ll-brass-bright, #38bdf8);
-  --cream: var(--ll-cream, #e7f5fb);
-  --muted: var(--ll-muted, #7fc9d9);
-  --win: var(--ll-win, #5eead4);
-  --loss: var(--ll-loss, #e4717a);
+  --bg: var(--ll-bg, #050b18);
+  --surface: var(--ll-surface, #0a162d);
+  --surface-raised: var(--ll-surface-raised, #0e1f3d);
+  --border: var(--color-divider, #1d355e);
+  --border-brass: var(--ll-border-brass, rgba(59, 130, 246, 0.42));
+  --brass: var(--ll-brass, #22d3ee);
+  --brass-bright: var(--ll-brass-bright, #3b82f6);
+  --cream: var(--ll-cream, #e6f4ff);
+  --muted: var(--ll-muted, #8bb8e8);
+  --win: var(--ll-win, #22d3ee);
+  --loss: var(--ll-loss, #f472b6);
   --font-body: var(--ll-font-body, "Segoe UI", system-ui, -apple-system, sans-serif);
   --font-display: var(--ll-font-display, Georgia, "Times New Roman", serif);
   font-family: var(--font-body);
@@ -103,8 +103,8 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: 16px;
   background:
-    radial-gradient(circle at top left, rgba(94, 234, 212, 0.08), transparent 46%),
-    var(--ll-surface-translucent, rgba(17, 27, 24, 0.94));
+    radial-gradient(circle at top left, rgba(34, 211, 238, 0.1), transparent 46%),
+    var(--ll-surface-translucent, rgba(5, 11, 24, 0.94));
 }
 
 .hero-editorial {
@@ -138,7 +138,7 @@ a:hover {
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: rgba(11, 17, 16, 0.72);
+  background: rgba(6, 15, 33, 0.84);
   display: grid;
   gap: 4px;
 }
@@ -190,13 +190,13 @@ a:hover {
 .btn-primary {
   padding: 10px 20px;
   border: 1px solid var(--brass);
-  color: #091220;
-  background: var(--brass);
+  color: #050b18;
+  background: linear-gradient(180deg, var(--brass), var(--brass-bright));
 }
 
 .btn-primary:hover {
-  color: #091220;
-  background: var(--brass-bright);
+  color: #050b18;
+  filter: brightness(1.08);
 }
 
 .btn-full {
@@ -236,7 +236,7 @@ a:hover {
   border: 1px solid var(--border-brass);
   border-radius: 12px;
   overflow: hidden;
-  background: #0b1110;
+  background: #060f21;
   display: flex;
   flex-direction: column;
 }
@@ -252,7 +252,7 @@ a:hover {
 .visual-caption {
   padding: 14px 16px;
   border-top: 1px solid var(--border);
-  background: #0d1613;
+  background: #0a162d;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -328,7 +328,7 @@ a:hover {
 
 .bento-wide-slim {
   grid-column: 1 / -1;
-  background: linear-gradient(135deg, rgba(94, 234, 212, 0.08), rgba(17, 27, 24, 0.95));
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.1), rgba(5, 11, 24, 0.96));
   border-color: var(--border-brass);
 }
 
@@ -387,7 +387,7 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
-  background: #0b1110;
+  background: #060f21;
 }
 
 .bento-media img {
@@ -492,7 +492,7 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--muted);
-  background: #0b1110;
+  background: #060f21;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -508,8 +508,8 @@ a:hover {
 
 .calc-btn.active {
   border-color: var(--brass);
-  color: #091220;
-  background: var(--brass);
+  color: #050b18;
+  background: linear-gradient(180deg, var(--brass), var(--brass-bright));
 }
 
 .calc-results {
@@ -517,7 +517,7 @@ a:hover {
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #0b1110;
+  background: #060f21;
   display: grid;
   gap: 10px;
 }
@@ -604,8 +604,8 @@ a:hover {
 }
 
 .compare-table .col-ll {
-  color: var(--brass-bright);
-  background: rgba(94, 234, 212, 0.05);
+  color: var(--brass);
+  background: rgba(34, 211, 238, 0.06);
 }
 
 .compare-table .col-ll strong {
@@ -622,7 +622,7 @@ a:hover {
   border: 1px solid var(--border-brass);
   border-radius: 16px;
   background:
-    radial-gradient(circle at bottom right, rgba(72, 213, 151, 0.08), transparent 46%),
+    radial-gradient(circle at bottom right, rgba(59, 130, 246, 0.12), transparent 46%),
     var(--surface);
 }
 
@@ -677,7 +677,7 @@ a:hover {
   padding: 26px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: #0d1512;
+  background: #060f21;
 }
 
 .register-card h3 {
@@ -707,7 +707,7 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--cream);
-  background: #091220;
+  background: #050b18;
   font: inherit;
   font-size: 15px;
 }
@@ -779,15 +779,15 @@ a:hover {
 }
 
 .feedback[data-state="error"] {
-  border-color: rgba(228, 113, 122, 0.55);
-  color: #f3c1c5;
-  background: rgba(185, 86, 93, 0.14);
+  border-color: rgba(244, 114, 182, 0.55);
+  color: #fbcfe8;
+  background: rgba(244, 114, 182, 0.14);
 }
 
 .feedback[data-state="success"] {
-  border-color: rgba(72, 213, 151, 0.55);
+  border-color: rgba(34, 211, 238, 0.55);
   color: var(--win);
-  background: rgba(72, 213, 151, 0.12);
+  background: rgba(34, 211, 238, 0.14);
 }
 
 .switch-login {
@@ -843,5 +843,25 @@ a:hover {
   }
   .bento-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary,
+  .btn-secondary,
+  .btn-text,
+  .calc-btn {
+    transition: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .hero-stage,
+  .bento-card,
+  .calc-panel,
+  .compare-panel,
+  .register-band,
+  .register-card {
+    border-color: #7dd3fc;
   }
 }

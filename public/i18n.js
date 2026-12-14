@@ -51,7 +51,7 @@
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved) return normalizeLang(saved);
     } catch {}
-    return normalizeLang(window.navigator?.language || "en");
+    return "en";
   }
 
   function setStoredLang(lang) {

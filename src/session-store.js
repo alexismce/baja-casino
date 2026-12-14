@@ -525,7 +525,7 @@ export function createSessionStore(database = openDatabase()) {
       balance,
       completed,
       gameResult?.won ? 1 : 0,
-      (gameResult?.game === "slots" || gameResult?.game === "fortune-slots" || gameResult?.game === "roaring-forties" || gameResult?.game === "aztec-temple" || gameResult?.game === "cyber-vault" || String(gameResult?.game || "").endsWith("-slots")) ? 1 : 0,
+      (gameResult?.game === "slots" || gameResult?.game === "fortune-slots" || gameResult?.game === "roaring-forties" || gameResult?.game === "aztec-temple" || gameResult?.game === "cyber-vault" || gameResult?.game === "neon-royale" || String(gameResult?.game || "").endsWith("-slots")) ? 1 : 0,
       gameResult?.game === "blackjack" ? 1 : 0,
       gameResult?.game === "roulette" ? 1 : 0,
       gameResult?.game === "coin" ? 1 : 0,
@@ -1000,6 +1000,9 @@ export function createSessionStore(database = openDatabase()) {
         videoPokerPayoutExposure,
         maximumUnsettledPayout: blackjackPayoutExposure + videoPokerPayoutExposure,
       };
+    },
+    get db() {
+      return database;
     },
     transaction(callback) {
       return database.transaction(callback)();

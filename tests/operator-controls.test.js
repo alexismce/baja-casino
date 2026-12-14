@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import {
   assertGamePlayable,
@@ -7,14 +7,18 @@ import {
   getAdminConfig,
   getPublicLobbyConfig,
   isGameDisabled,
+  reloadOperatorControlsFromDb,
   resetOperatorControlsForTest,
   reviewSupportTicket,
   setGameDisabled,
   setMaintenanceMode,
   setRuntimeMode,
+  setSlotWeights,
   setWarningBanner,
   toggleDeal,
 } from "../src/operator-controls.js";
+import { getSlotConfiguration, resetSlotWeights } from "../src/rng/slots.js";
+import { sessionStore } from "../src/session-store.js";
 
 test("operator controls enforce per-game toggles and maintenance downtime mode", () => {
   resetOperatorControlsForTest();
@@ -55,4 +59,49 @@ test("operator controls manage warning banners, deals, support tickets, and User
   assert.equal(reviewed.status, "approved");
   assert.equal(reviewed.response, "Confirmed in logs");
   assert.equal(getAdminConfig().tickets.length, 1);
+});
+
+test("operator controls persist slot reel weights in SQLite across reload and ignore malformed rows", () => {
+  resetOperatorControlsForTest();
+  const defaults = getSlotConfiguration().weights;
+  const customWeights = {
+    SEVEN: 2,
+    WATERMELON: 4,
+    GRAPES: 6,
+    ORANGE: 8,
+    CHERRY: 10,
+  };
+
+  try {
+    const updated = setSlotWeights(customWeights);
+    assert.deepEqual(updated.weights, customWeights);
+
+    // Invalid weights are rejected without mutating memory or persisted row
+    assert.throws(() => setSlotWeights({ ...customWeights, SEVEN: 0 }), TypeError);
+    assert.throws(() => setSlotWeights({ ...customWeights, CHERRY: 101 }), TypeError);
+    assert.throws(() => setSlotWeights({ ...customWeights, EXTRA: 5 }), TypeError);
+    const inherited = Object.assign(Object.create({ SEVEN: 2 }), {
+      WATERMELON: 4,
+      GRAPES: 6,
+      ORANGE: 8,
+      CHERRY: 10,
+    });
+    assert.throws(() => setSlotWeights(inherited), TypeError);
+
+    // Simulate server restart by resetting in-memory weights and reloading from SQLite
+    resetSlotWeights();
+    assert.deepEqual(getSlotConfiguration().weights, defaults);
+
+    reloadOperatorControlsFromDb();
+    assert.deepEqual(getSlotConfiguration().weights, customWeights);
+
+    // Corrupted persisted value safely falls back to defaults
+    sessionStore.db
+      .prepare("UPDATE operator_config SET value_json = ? WHERE key = 'slotWeights'")
+      .run(JSON.stringify({ SEVEN: -5 }));
+    reloadOperatorControlsFromDb();
+    assert.deepEqual(getSlotConfiguration().weights, defaults);
+  } finally {
+    resetOperatorControlsForTest();
+  }
 });

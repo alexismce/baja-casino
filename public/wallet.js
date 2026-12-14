@@ -194,7 +194,7 @@ function setGuestAuthMode(mode) {
   showFeedback(guestAuthFeedback, "");
 }
 
-function setActiveCurrency(currency, { fromShell = false } = {}) {
+function setActiveCurrency(currency, { fromShell = false, skipKpis = false } = {}) {
   const accountCountryFiat = walletState.account?.country === "MX" ? "MXN" : "USD";
   const normalizedFiat = currency === "MXN" ? "MXN" : currency === "USD" ? "USD" : accountCountryFiat;
   activeCurrency = normalizedFiat;
@@ -206,19 +206,38 @@ function setActiveCurrency(currency, { fromShell = false } = {}) {
     const priceSpan = btn.querySelector("[data-pack-price]");
     if (priceSpan) priceSpan.textContent = formatMoney(credits);
   });
-  renderKpis();
+  if (!skipKpis) {
+    renderKpis({ animate: false });
+  }
   updateTransferSummary();
   renderLedger();
 }
 
-function renderKpis() {
+function renderKpis({ animate = true } = {}) {
   const balance = Number(walletState.balance || 0);
-  window.LuckyLoungeShell?.setBalance(balance);
-  navBalance.textContent = window.LuckyLoungeShell
-    ? window.LuckyLoungeShell.formatReadout(balance)
-    : `${balance.toLocaleString()} credits · ${formatMoney(balance)}`;
-  kpiBalance.textContent = `${balance.toLocaleString()} credits`;
-  kpiBalanceMoney.textContent = formatMoney(balance);
+  const shell = window.LuckyLoungeShell;
+  shell?.setBalance(balance, { animate });
+  if (shell?.animateBalanceElement) {
+    const kpiCard = kpiBalance?.closest?.(".kpi-card") || null;
+    shell.animateBalanceElement(navBalance, balance, {
+      animate,
+      format: (val) => shell.formatReadout(val),
+    });
+    shell.animateBalanceElement(kpiBalance, balance, {
+      animate,
+      pulseTarget: kpiCard,
+      format: (val) => `${Math.round(val).toLocaleString("en-US")} credits`,
+    });
+    shell.animateBalanceElement(kpiBalanceMoney, balance, {
+      animate,
+      pulseTarget: kpiCard,
+      format: (val) => formatMoney(Math.round(val)),
+    });
+  } else {
+    navBalance.textContent = `${balance.toLocaleString()} credits · ${formatMoney(balance)}`;
+    kpiBalance.textContent = `${balance.toLocaleString()} credits`;
+    kpiBalanceMoney.textContent = formatMoney(balance);
+  }
 
   const totals = walletState.totals || {};
   kpiDeposited.textContent = `${Number(totals.totalDeposited || 0).toLocaleString()} credits`;
@@ -661,10 +680,17 @@ function resetWalletState() {
     dailyRewardAvailable: false,
   };
   selectedMethodChoice = { mode: "fallback", type: "card", id: null, label: "Instant Card" };
-  navBalance.textContent = "—";
+  const shell = window.LuckyLoungeShell;
+  if (shell?.clearBalanceElement) {
+    shell.clearBalanceElement(navBalance, "—");
+    shell.clearBalanceElement(kpiBalance, "0");
+    shell.clearBalanceElement(kpiBalanceMoney, "—");
+  } else {
+    navBalance.textContent = "—";
+    if (kpiBalance) kpiBalance.textContent = "0";
+    if (kpiBalanceMoney) kpiBalanceMoney.textContent = "—";
+  }
   if (walletOwnerMeta) walletOwnerMeta.textContent = "";
-  if (kpiBalance) kpiBalance.textContent = "0";
-  if (kpiBalanceMoney) kpiBalanceMoney.textContent = "—";
   if (kpiDeposited) kpiDeposited.textContent = "0";
   if (kpiDepositedCount) kpiDepositedCount.textContent = "0 deposits";
   if (kpiBonus) kpiBonus.textContent = "+0";
@@ -708,16 +734,13 @@ async function loadWallet({ broadcast = false } = {}) {
       },
       { broadcast },
     );
-    navBalance.textContent = window.LuckyLoungeShell
-      ? window.LuckyLoungeShell.formatReadout(Number(data.balance ?? bal))
-      : `${Number(data.balance ?? bal).toLocaleString()} credits · ${formatMoney(Number(data.balance ?? bal))}`;
     const resolvedWalletCurrency = data.account?.currency ?? state.currency ?? "USD";
-    setActiveCurrency(resolvedWalletCurrency, { fromShell: true });
+    setActiveCurrency(resolvedWalletCurrency, { fromShell: true, skipKpis: true });
     guestView.hidden = true;
     workspace.hidden = false;
     walletOwnerMeta.textContent = `${data.account.displayName} (${data.account.email}) · ${data.account.country || "US"} · Display ${resolvedWalletCurrency}`;
     selectedMethodChoice = getDefaultMethodChoice();
-    renderKpis();
+    renderKpis({ animate: true });
     renderSavedMethods();
     renderMethodSelector();
     updateTransferSummary();

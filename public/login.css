@@ -1,16 +1,16 @@
 :root {
   color-scheme: dark;
-  --bg: var(--ll-bg, #091220);
-  --surface: var(--ll-surface, #0e1a2e);
-  --surface-raised: var(--ll-surface-raised, #13223a);
-  --border: var(--color-divider, #1e3a59);
-  --border-strong: var(--ll-border-brass, rgba(94, 234, 212, 0.36));
-  --brass: var(--ll-brass, #5eead4);
-  --brass-bright: var(--ll-brass-bright, #38bdf8);
-  --cream: var(--ll-cream, #e7f5fb);
-  --muted: var(--ll-muted, #7fc9d9);
-  --success: var(--ll-win, #48d597);
-  --danger: var(--ll-loss, #e4717a);
+  --bg: var(--ll-bg, #050b18);
+  --surface: var(--ll-surface, #0a162d);
+  --surface-raised: var(--ll-surface-raised, #0e1f3d);
+  --border: var(--color-divider, #1d355e);
+  --border-strong: var(--ll-border-brass, rgba(59, 130, 246, 0.42));
+  --brass: var(--ll-brass, #22d3ee);
+  --brass-bright: var(--ll-brass-bright, #3b82f6);
+  --cream: var(--ll-cream, #e6f4ff);
+  --muted: var(--ll-muted, #8bb8e8);
+  --success: var(--ll-win, #22d3ee);
+  --danger: var(--ll-loss, #f472b6);
   --font-body: var(--ll-font-body, "Segoe UI", system-ui, -apple-system, sans-serif);
   --font-display: var(--ll-font-display, Georgia, "Times New Roman", serif);
   font-family: var(--font-body);
@@ -66,7 +66,7 @@ h1, h2 {
 .profile-layout {
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--ll-surface-translucent, rgba(17, 27, 24, 0.92));
+  background: var(--ll-surface-translucent, rgba(5, 11, 24, 0.94));
   backdrop-filter: blur(8px);
 }
 
@@ -131,7 +131,7 @@ h1, h2 {
   margin-bottom: 22px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #0b1110;
+  background: #060f21;
 }
 
 .auth-tab {
@@ -147,8 +147,8 @@ h1, h2 {
 }
 
 .auth-tab.active {
-  color: #091220;
-  background: var(--brass);
+  color: #050b18;
+  background: linear-gradient(180deg, var(--brass), var(--brass-bright));
 }
 
 .field {
@@ -167,7 +167,7 @@ h1, h2 {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--cream);
-  background: #0b1110;
+  background: #060f21;
   font: inherit;
   font-size: 15px;
 }
@@ -254,12 +254,12 @@ h1, h2 {
 .primary-btn {
   width: 100%;
   border: 1px solid var(--brass);
-  color: #091220;
-  background: var(--brass);
+  color: #050b18;
+  background: linear-gradient(180deg, var(--brass), var(--brass-bright));
 }
 
 .primary-btn:hover:not(:disabled) {
-  background: var(--brass-bright);
+  filter: brightness(1.08);
 }
 
 .secondary-btn {
@@ -299,15 +299,15 @@ button:disabled {
 }
 
 .feedback[data-state="error"] {
-  border-color: rgba(226, 133, 140, 0.55);
-  color: #f3c1c5;
-  background: rgba(185, 86, 93, 0.14);
+  border-color: rgba(244, 114, 182, 0.55);
+  color: #fbcfe8;
+  background: rgba(244, 114, 182, 0.14);
 }
 
 .feedback[data-state="success"] {
-  border-color: rgba(143, 209, 166, 0.55);
+  border-color: rgba(34, 211, 238, 0.55);
   color: var(--success);
-  background: rgba(76, 139, 98, 0.14);
+  background: rgba(34, 211, 238, 0.14);
 }
 
 .demo-box {
@@ -317,9 +317,9 @@ button:disabled {
   gap: 12px;
   margin-top: 18px;
   padding: 12px 14px;
-  border: 1px solid rgba(94, 234, 212, 0.28);
+  border: 1px solid rgba(34, 211, 238, 0.3);
   border-radius: 10px;
-  background: rgba(94, 234, 212, 0.06);
+  background: rgba(34, 211, 238, 0.08);
 }
 
 .demo-box strong {
@@ -490,5 +490,22 @@ button:disabled {
   .operator-callout {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary-btn,
+  .secondary-btn,
+  .danger-btn {
+    transition: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .auth-showcase,
+  .auth-card,
+  .profile-layout,
+  .panel-card {
+    border-color: #7dd3fc;
   }
 }

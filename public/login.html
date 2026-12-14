@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#080e0c" />
+    <meta name="theme-color" content="#050b18" />
     <meta name="description" content="Sign in or create a Lucky Lounge virtual-credit account to sync your demo balance, daily grants, and achievements across every table." />
     <title>Lucky Lounge — Account &amp; Sign In</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -13,7 +13,7 @@
     <script src="/lounge-shell.js" defer></script>
     <script src="/login.js" defer></script>
   </head>
-  <body class="ll-theme">
+  <body class="ll-theme auth-loading">
     <header class="route-topbar">
       <a class="route-brand" href="/">
         <span class="route-brand-mark" aria-hidden="true">L</span>
@@ -32,7 +32,7 @@
           <span>BANKROLL</span>
           <strong id="nav-balance" data-global-balance>—</strong>
         </div>
-        <a class="route-balance-action" href="/wallet">+ Wallet</a>
+        <a class="route-balance-action" href="/wallet" data-auth-only hidden>+ Wallet</a>
       </div>
     </header>
 

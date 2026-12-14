@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#091220" />
+    <meta name="theme-color" content="#050b18" />
     <meta
       name="description"
       content="Play classic Lucky Lounge games with virtual credits."
@@ -26,7 +26,7 @@
     <script src="/client/app.js?v=thematic-wide-3" defer></script>
     <script src="/client/artifacts.js" defer></script>
   </head>
-  <body class="game-room ll-theme" data-active-game="blackjack" data-room-view="gallery">
+  <body class="game-room ll-theme auth-loading" data-active-game="blackjack" data-room-view="gallery">
     <div
       id="app-loader"
       class="app-loader"
@@ -77,7 +77,9 @@
       </div>
     </div>
 
-    <button
+    <button id="exit-to-lobby-btn" class="exit-to-lobby-btn" type="button" hidden aria-label="Exit full-screen table game and return to the gallery">
+      <span class="exit-mark" aria-hidden="true">⇱</span>
+      <span>Exit to Gallery</span>
     </button>
 
     <header class="route-topbar">
@@ -94,12 +96,13 @@
         <a class="lounge-route-link" href="/login" data-nav-account>Account</a>
       </nav>
       <div class="route-action-zone club-action-zone">
-        <div class="route-balance-readout club-balance-box" aria-live="polite">
+        <div class="route-balance-readout" data-auth-only hidden aria-live="polite">
           <span id="club-currency-label">BANKROLL · USD</span>
           <strong id="room-nav-balance" data-global-balance>Loading…</strong>
           <small id="balance-credits" data-global-credits>— credits</small>
         </div>
-        <a class="route-balance-action" href="/wallet">+ Wallet</a>
+        <a class="route-balance-action" href="/wallet" data-auth-only hidden>+ Wallet</a>
+        <a class="route-guest-signin" href="/login" data-guest-only hidden>Sign In</a>
       </div>
     </header>
     <main class="game-card">
@@ -112,14 +115,26 @@
               Select a live table to take your seat—switch between blackjack, punto banco, roulette, poker, and dice pits anytime.
             </p>
           </div>
+          <a class="table-gallery-slots-link" href="/slots-club">Slots Club →</a>
         </header>
+
+        <div class="guest-auth-notice" data-guest-only hidden>
+          <div class="guest-auth-notice-copy">
+            <strong>Guest Demo Mode · Bankroll &amp; Cashier Restricted</strong>
+            <span>Table games are open in preview mode. Sign in to view persistent credits, sync Relic Vault progress, and access Wallet refills.</span>
+          </div>
+          <div class="guest-auth-notice-actions">
+            <a class="guest-auth-cta" href="/login">Sign In</a>
+            <a class="guest-auth-cta-secondary" href="/welcome">VIP Welcome</a>
+          </div>
+        </div>
 
         <div class="table-gallery-toolbar">
           <div class="table-filter-group" role="tablist" aria-label="Filter table games by category">
             <button type="button" class="table-filter-tab active" data-table-filter="all" role="tab" aria-selected="true">All Tables (8)</button>
-            <button type="button" class="table-filter-tab" data-table-filter="cards" role="tab" aria-selected="false">Card Tables</button>
-            <button type="button" class="table-filter-tab" data-table-filter="wheel-dice" role="tab" aria-selected="false">Wheel &amp; Dice</button>
-            <button type="button" class="table-filter-tab" data-table-filter="quick" role="tab" aria-selected="false">Quick Picks</button>
+            <button type="button" class="table-filter-tab" data-table-filter="cards" role="tab" aria-selected="false">Card Tables (4)</button>
+            <button type="button" class="table-filter-tab" data-table-filter="wheel-dice" role="tab" aria-selected="false">Wheel &amp; Dice (2)</button>
+            <button type="button" class="table-filter-tab" data-table-filter="quick" role="tab" aria-selected="false">Quick Picks (2)</button>
           </div>
           <p id="table-gallery-status" class="table-gallery-status" aria-live="polite">
             Server-settled demo play · 1–100 cr limits
@@ -308,51 +323,80 @@
             Dealer stands on 17 · Natural pays 3:2
           </p>
         </div>
-        <section class="balance-box" aria-live="polite">
+        <section class="balance-box" data-auth-only hidden aria-live="polite">
           <span>VIRTUAL CREDITS</span>
           <strong id="balance" class="font-display">Loading…</strong>
-          <button id="guest-refill-btn" class="guest-refill-btn" type="button" hidden>Reset Demo Credits</button>
         </section>
+        <div class="stage-guest-bar" data-guest-only hidden>
+          <span class="stage-guest-label">Guest Demo · Sign in to view bankroll</span>
+          <button id="guest-refill-btn" class="guest-refill-btn" type="button" hidden>Reset Demo Credits</button>
+          <a class="stage-guest-signin" href="/login">Sign In</a>
+        </div>
       </header>
 
       <section class="board-menu-shell" aria-label="Board and table games menu">
         <div class="board-menu-head">
           <span class="board-menu-kicker">BOARD &amp; TABLE GAMES MENU</span>
           <div class="board-menu-links">
+            <a class="board-menu-slots-link" href="/slots-club">Slots Club →</a>
             <button id="board-gallery-link" class="board-menu-gallery-btn" type="button">← Table Gallery</button>
           </div>
         </div>
         <div class="game-tabs" role="group" aria-label="Choose a board or table game">
-          <button id="blackjack-tab" class="game-tab active" type="button" aria-pressed="true">
-            <span class="game-tab-title">♠ Blackjack</span>
+          <button id="blackjack-tab" class="game-tab active" type="button" data-game="blackjack" aria-pressed="true">
+            <span class="game-tab-row">
+              <span class="game-tab-title">♠ Blackjack</span>
+              <kbd class="game-tab-hotkey" aria-hidden="true">1</kbd>
+            </span>
             <small>21 · Split &amp; Double</small>
           </button>
-          <button id="baccarat-tab" class="game-tab" type="button" aria-pressed="false">
-            <span class="game-tab-title">♦ Baccarat</span>
+          <button id="baccarat-tab" class="game-tab" type="button" data-game="baccarat" aria-pressed="false">
+            <span class="game-tab-row">
+              <span class="game-tab-title">♦ Baccarat</span>
+              <kbd class="game-tab-hotkey" aria-hidden="true">2</kbd>
+            </span>
             <small>Punto Banco · 8:1 Tie</small>
           </button>
-          <button id="roulette-tab" class="game-tab" type="button" aria-pressed="false">
-            <span class="game-tab-title">◎ Roulette</span>
+          <button id="roulette-tab" class="game-tab" type="button" data-game="roulette" aria-pressed="false">
+            <span class="game-tab-row">
+              <span class="game-tab-title">◎ Roulette</span>
+              <kbd class="game-tab-hotkey" aria-hidden="true">3</kbd>
+            </span>
             <small>Multi-Number Wheel</small>
           </button>
-          <button id="poker-tab" class="game-tab" type="button" aria-pressed="false">
-            <span class="game-tab-title">♣ Video Poker</span>
+          <button id="poker-tab" class="game-tab" type="button" data-game="poker" aria-pressed="false">
+            <span class="game-tab-row">
+              <span class="game-tab-title">♣ Video Poker</span>
+              <kbd class="game-tab-hotkey" aria-hidden="true">4</kbd>
+            </span>
             <small>5-Card Draw · 250×</small>
           </button>
-          <button id="threecard-tab" class="game-tab" type="button" aria-pressed="false">
-            <span class="game-tab-title">♥ 3-Card Poker</span>
+          <button id="threecard-tab" class="game-tab" type="button" data-game="threecard" aria-pressed="false">
+            <span class="game-tab-row">
+              <span class="game-tab-title">♥ 3-Card Poker</span>
+              <kbd class="game-tab-hotkey" aria-hidden="true">5</kbd>
+            </span>
             <small>Ante + Pair Plus 40:1</small>
           </button>
-          <button id="craps-tab" class="game-tab" type="button" aria-pressed="false">
-            <span class="game-tab-title">⚅ Craps</span>
+          <button id="craps-tab" class="game-tab" type="button" data-game="craps" aria-pressed="false">
+            <span class="game-tab-row">
+              <span class="game-tab-title">⚅ Craps</span>
+              <kbd class="game-tab-hotkey" aria-hidden="true">6</kbd>
+            </span>
             <small>Pass Line &amp; Props</small>
           </button>
-          <button id="dice-tab" class="game-tab" type="button" aria-pressed="false">
-            <span class="game-tab-title">⚄ Dice Roll</span>
+          <button id="dice-tab" class="game-tab" type="button" data-game="dice" aria-pressed="false">
+            <span class="game-tab-row">
+              <span class="game-tab-title">⚄ Dice Roll</span>
+              <kbd class="game-tab-hotkey" aria-hidden="true">7</kbd>
+            </span>
             <small>Pick 1–6 · Pays 5×</small>
           </button>
-          <button id="coin-tab" class="game-tab" type="button" aria-pressed="false">
-            <span class="game-tab-title">◉ Coin Toss</span>
+          <button id="coin-tab" class="game-tab" type="button" data-game="coin" aria-pressed="false">
+            <span class="game-tab-row">
+              <span class="game-tab-title">◉ Coin Toss</span>
+              <kbd class="game-tab-hotkey" aria-hidden="true">8</kbd>
+            </span>
             <small>Heads / Tails · 2×</small>
           </button>
         </div>
@@ -581,7 +625,7 @@
         >
           <div class="thematic-deck-head">
             <span class="thematic-deck-kicker">EUROPEAN WHEEL · MULTI-NUMBER &amp; OUTSIDE BETS</span>
-            <strong id="roulette-selection-badge" class="thematic-deck-badge">1 Pick · #0 · Emerald · 35:1</strong>
+            <strong id="roulette-selection-badge" class="thematic-deck-badge">1 Pick · #0 · Cobalt · 35:1</strong>
           </div>
           <div
             id="roulette-quick-picks"
@@ -593,7 +637,7 @@
               + Random
             </button>
             <button type="button" class="roulette-quick-btn quick-zero" data-roulette-quick="zero">
-              + 0 Green
+              + 0 Cobalt
             </button>
             <button type="button" class="roulette-quick-btn quick-red" data-roulette-quick="red">
               + Red Pick
@@ -771,6 +815,7 @@
           </div>
         </div>
 
+        <p class="table-play-note">Virtual credits only · Demo play with no real-money risk.</p>
         <p id="bet-summary" class="bet-summary" hidden aria-live="polite"></p>
       </form>
 
@@ -814,6 +859,15 @@
             Sound off
           </button>
           <button
+            id="game-fullscreen"
+            class="experience-button fullscreen-button"
+            type="button"
+            aria-pressed="false"
+            aria-label="Enter full-screen game mode"
+          >
+            Full screen
+          </button>
+          <button
             id="room-drawer-toggle"
             class="experience-button"
             type="button"
@@ -851,14 +905,6 @@
           </button>
           <button id="tutorial-open" class="experience-button" type="button">
             Quick tour
-          </button>
-          <button
-            id="game-fullscreen"
-            class="experience-button fullscreen-button"
-            type="button"
-            aria-label="Enter full-screen game mode"
-          >
-            Full screen
           </button>
           <div
             class="virtual-jackpot"

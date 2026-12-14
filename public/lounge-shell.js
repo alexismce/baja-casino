@@ -105,24 +105,191 @@
     }
   }
 
-  function syncNavBalances() {
+  const bankrollTrackers = new WeakMap();
+
+  function prefersReducedMotion() {
+    try {
+      return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+    } catch {
+      return false;
+    }
+  }
+
+  function clearPulseClasses(el, pulseTarget) {
+    if (el) el.classList.remove("ll-bankroll-pulse");
+    if (pulseTarget) pulseTarget.classList.remove("ll-bankroll-card-pulse");
+  }
+
+  function triggerPulseClasses(el, pulseTarget) {
+    if (!el || prefersReducedMotion()) return;
+    const container = pulseTarget || el.closest?.(".route-balance-readout, .kpi-card, .balance-box, .fs-hud-center, .variance-stat-block");
+    el.classList.remove("ll-bankroll-pulse");
+    if (container) container.classList.remove("ll-bankroll-card-pulse");
+    void el.offsetWidth;
+    el.classList.add("ll-bankroll-pulse");
+    if (container) container.classList.add("ll-bankroll-card-pulse");
+    const tracker = bankrollTrackers.get(el);
+    if (tracker) {
+      if (tracker.pulseTimer) window.clearTimeout(tracker.pulseTimer);
+      tracker.pulseTimer = window.setTimeout(() => {
+        clearPulseClasses(el, container);
+        tracker.pulseTimer = null;
+      }, 860);
+    }
+  }
+
+  function clearBalanceElement(el, fallbackText = "—") {
+    if (!el) return;
+    const tracker = bankrollTrackers.get(el);
+    if (tracker) {
+      if (tracker.rafId) window.cancelAnimationFrame(tracker.rafId);
+      if (tracker.pulseTimer) window.clearTimeout(tracker.pulseTimer);
+      tracker.rafId = null;
+      tracker.pulseTimer = null;
+      tracker.value = null;
+      tracker.currentValue = null;
+      tracker.scopeKey = null;
+    }
+    const container = el.closest?.(".route-balance-readout, .kpi-card, .balance-box, .fs-hud-center, .variance-stat-block");
+    clearPulseClasses(el, container);
+    el.textContent = fallbackText;
+  }
+
+  function animateBalanceElement(el, nextCredits, options = {}) {
+    if (!el) return;
+    const {
+      format = (val) => formatReadout(val, activeCurrency),
+      fallbackText = "—",
+      pulseTarget = null,
+      animate = true,
+      duration = null,
+    } = options;
+
+    if (!authState.authenticated || nextCredits === null || nextCredits === undefined) {
+      clearBalanceElement(el, fallbackText);
+      return;
+    }
+
+    const target = Number(nextCredits);
+    if (!Number.isFinite(target)) {
+      clearBalanceElement(el, fallbackText);
+      return;
+    }
+
+    const scopeKey = authState.scopeKey || "guest";
+    let tracker = bankrollTrackers.get(el);
+    if (!tracker) {
+      tracker = {
+        rafId: null,
+        pulseTimer: null,
+        value: null,
+        currentValue: null,
+        scopeKey: null,
+        format,
+      };
+      bankrollTrackers.set(el, tracker);
+    }
+    tracker.format = format;
+
+    const sameScope = tracker.scopeKey === scopeKey;
+    const prevValue = sameScope ? tracker.value : null;
+
+    if (tracker.rafId && sameScope && prevValue === target) {
+      return;
+    }
+
+    if (tracker.rafId) {
+      window.cancelAnimationFrame(tracker.rafId);
+      tracker.rafId = null;
+    }
+
+    const shouldAnimateIncrease =
+      animate &&
+      sameScope &&
+      prevValue !== null &&
+      target > prevValue &&
+      !prefersReducedMotion();
+
+    tracker.scopeKey = scopeKey;
+    tracker.value = target;
+
+    if (!shouldAnimateIncrease) {
+      tracker.currentValue = target;
+      el.textContent = tracker.format(target);
+      if (!sameScope || prevValue === null || target < prevValue) {
+        const container = pulseTarget || el.closest?.(".route-balance-readout, .kpi-card, .balance-box, .fs-hud-center, .variance-stat-block");
+        clearPulseClasses(el, container);
+      }
+      return;
+    }
+
+    const startVal = tracker.currentValue !== null ? tracker.currentValue : prevValue;
+    const delta = Math.max(1, target - startVal);
+    const animDuration =
+      typeof duration === "number" && duration > 0
+        ? duration
+        : Math.min(860, Math.max(520, Math.round(460 + Math.sqrt(delta) * 14)));
+    const startTime = window.performance.now();
+
+    triggerPulseClasses(el, pulseTarget);
+
+    const step = (now) => {
+      if (!authState.authenticated || tracker.scopeKey !== authState.scopeKey || tracker.value !== target) {
+        tracker.rafId = null;
+        return;
+      }
+      const progress = Math.min(1, (now - startTime) / animDuration);
+      const eased = 1 - (1 - progress) ** 3;
+      const interpolated = startVal + (target - startVal) * eased;
+      tracker.currentValue = interpolated;
+      el.textContent = tracker.format(progress >= 1 ? target : Math.round(interpolated));
+      if (progress < 1) {
+        tracker.rafId = window.requestAnimationFrame(step);
+      } else {
+        tracker.rafId = null;
+        tracker.currentValue = target;
+        el.textContent = tracker.format(target);
+      }
+    };
+
+    tracker.rafId = window.requestAnimationFrame(step);
+  }
+
+  function syncNavBalances({ allowAnimate = false } = {}) {
     const showCredits = authState.known && authState.authenticated && lastBalance !== null;
     const els = document.querySelectorAll("[data-global-balance]");
     for (const el of els) {
-      el.textContent = showCredits ? formatReadout(lastBalance, activeCurrency) : "—";
+      if (!showCredits) {
+        clearBalanceElement(el, "—");
+      } else {
+        animateBalanceElement(el, lastBalance, {
+          animate: allowAnimate,
+          format: (val) => formatReadout(val, activeCurrency),
+        });
+      }
     }
     const creditSubEls = document.querySelectorAll("[data-global-credits]");
-    for (const el of creditSubEls) {
-      el.textContent = showCredits
-        ? `${Math.round(lastBalance).toLocaleString("en-US")} credits`
-        : "—";
+    for (const el of elListOrEmpty(creditSubEls)) {
+      if (!showCredits) {
+        clearBalanceElement(el, "— credits");
+      } else {
+        animateBalanceElement(el, lastBalance, {
+          animate: allowAnimate,
+          format: (val) => `${Math.round(val).toLocaleString("en-US")} credits`,
+        });
+      }
     }
+  }
+
+  function elListOrEmpty(list) {
+    return list || [];
   }
 
   function syncAuthNavigation() {
     const isAdminRoute = window.location.pathname.startsWith("/admin");
     if (document.body && authState.known) {
       document.body.dataset.authState = authState.authenticated ? "authenticated" : "guest";
+      document.body.classList?.remove?.("auth-loading");
     }
 
     if (!isAdminRoute) {
@@ -175,9 +342,9 @@
     });
   }
 
-  function emitChange(authChanged = false) {
+  function emitChange(authChanged = false, { allowBalanceAnimate = false } = {}) {
     syncButtons();
-    syncNavBalances();
+    syncNavBalances({ allowAnimate: allowBalanceAnimate });
     syncAuthNavigation();
     for (const listener of subscribers) {
       try {
@@ -204,7 +371,7 @@
     if (normalized !== activeCurrency) {
       activeCurrency = normalized;
       persistCurrency(normalized);
-      emitChange(false);
+      emitChange(false, { allowBalanceAnimate: false });
     } else {
       syncButtons();
     }
@@ -219,16 +386,17 @@
     }
   }
 
-  function setBalance(credits, { broadcast = false } = {}) {
+  function setBalance(credits, { broadcast = false, animate = true } = {}) {
     if (!authState.authenticated) {
       lastBalance = null;
-      syncNavBalances();
+      syncNavBalances({ allowAnimate: false });
       return;
     }
     const num = Number(credits);
     if (!Number.isFinite(num)) return;
+    const prev = lastBalance;
     lastBalance = num;
-    syncNavBalances();
+    syncNavBalances({ allowAnimate: Boolean(animate && prev !== null && num > prev) });
     if (broadcast) {
       broadcastTs(SYNC_EVENT_KEY);
     }
@@ -258,6 +426,12 @@
         authState.displayName !== nextName ||
         authState.country !== nextCountry ||
         authState.preferredCurrency !== nextPreferredCurrency);
+    const sameActiveSession =
+      authState.known &&
+      authState.authenticated &&
+      nextAuth &&
+      authState.scopeKey === nextScope;
+    const prevBalance = lastBalance;
 
     const serverCurrency = nextAuth ? normalizeMode(next.currency) : null;
     if (serverCurrency && serverCurrency !== activeCurrency) {
@@ -284,7 +458,15 @@
       lastBalance = next.balance;
     }
 
-    emitChange(authChanged);
+    const canAnimateIncrease = Boolean(
+      sameActiveSession &&
+      !authChanged &&
+      prevBalance !== null &&
+      typeof lastBalance === "number" &&
+      lastBalance > prevBalance,
+    );
+
+    emitChange(authChanged, { allowBalanceAnimate: canAnimateIncrease });
     if (broadcast) {
       broadcastTs(AUTH_EVENT_KEY);
       broadcastTs(SYNC_EVENT_KEY);
@@ -307,6 +489,7 @@
         const prevCountry = authState.country;
         const prevPref = authState.preferredCurrency;
         const prevKnown = authState.known;
+        const prevBalance = lastBalance;
         const nextAuth = Boolean(state.authenticated);
         const nextScope =
           nextAuth && typeof state.scopeKey === "string" && state.scopeKey.trim()
@@ -352,7 +535,17 @@
           country: nextCountry,
           preferredCurrency: nextPref,
         };
-        emitChange(authChanged);
+        const canAnimateIncrease = Boolean(
+          prevKnown &&
+          prevAuth &&
+          nextAuth &&
+          prevScope === nextScope &&
+          !authChanged &&
+          prevBalance !== null &&
+          typeof lastBalance === "number" &&
+          lastBalance > prevBalance,
+        );
+        emitChange(authChanged, { allowBalanceAnimate: canAnimateIncrease });
         return state;
       } catch {
         return null;
@@ -401,7 +594,7 @@
       const next = normalizeMode(event.newValue);
       if (next && next !== activeCurrency) {
         activeCurrency = next;
-        emitChange(false);
+        emitChange(false, { allowBalanceAnimate: false });
       }
     } else if (event.key === SYNC_EVENT_KEY || event.key === AUTH_EVENT_KEY) {
       void refreshBalance();
@@ -420,7 +613,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     syncButtons();
-    syncNavBalances();
+    syncNavBalances({ allowAnimate: false });
     syncAuthNavigation();
     if (!authState.known || (lastBalance === null && document.querySelector("[data-global-balance]"))) {
       void refreshBalance();
@@ -440,6 +633,8 @@
     signOut,
     formatMoney,
     formatReadout,
+    animateBalanceElement,
+    clearBalanceElement,
     onChange(cb) {
       if (typeof cb === "function") subscribers.add(cb);
       return () => subscribers.delete(cb);

@@ -38,6 +38,8 @@ export function createApiRoutesHandler({
   verifyPassword,
   loginRateLimitKey,
   publicAccount,
+  accountScopeKey = (userId) => (userId ? String(userId).slice(0, 16) : "guest"),
+  disconnectSessionSockets = () => {},
   resolveAccountCurrency,
   safeUserError,
   normalizeCountry,
@@ -142,6 +144,7 @@ export function createApiRoutesHandler({
             authenticated: Boolean(session.account),
           };
           if (session.account) {
+            statePayload.scopeKey = accountScopeKey(session.userId);
             if (session.account.displayName) {
               statePayload.displayName = session.account.displayName;
             }
@@ -167,6 +170,7 @@ export function createApiRoutesHandler({
             currencies: CURRENCY_CONFIG,
             ...(session.account
               ? {
+                  scopeKey: accountScopeKey(session.userId),
                   country: session.account.country || "US",
                   currency: resolveAccountCurrency(session.account),
                 }
@@ -178,18 +182,17 @@ export function createApiRoutesHandler({
 
         if (request.method === "GET" && url.pathname === "/api/account") {
           const session = activeStore.get(cookieValue(request, SESSION_COOKIE));
-          if (!session) {
+          if (!session || !session.account) {
             sendJson(response, 200, { authenticated: false });
             return true;
           }
           sendJson(response, 200, {
-            authenticated: Boolean(session.account),
+            authenticated: true,
             account: publicAccount(session),
             balance: session.balance,
             dailyRewardAvailable:
-              Boolean(session.account) &&
               session.account.lastDailyRewardDay !==
-                new Date().toISOString().slice(0, 10),
+              new Date().toISOString().slice(0, 10),
           });
           return true;
         }
@@ -528,6 +531,7 @@ export function createApiRoutesHandler({
             sendJson(response, 409, { error: message });
             return true;
           }
+          disconnectSessionSockets(anonymousSession.id);
           setSessionCookie(request, response, sessionId);
           sendJson(response, 201, {
             authenticated: true,
@@ -586,6 +590,7 @@ export function createApiRoutesHandler({
             country: loginCountry,
             createdAt: Date.now(),
           });
+          disconnectSessionSockets(currentSession.id);
           setSessionCookie(request, response, sessionId);
           sendJson(response, 200, {
             authenticated: true,
@@ -615,6 +620,7 @@ export function createApiRoutesHandler({
             balance: STARTING_BALANCE,
             createdAt: Date.now(),
           });
+          disconnectSessionSockets(currentSession.id);
           setSessionCookie(request, response, sessionId);
           sendJson(response, 200, {
             authenticated: false,
@@ -663,6 +669,7 @@ export function createApiRoutesHandler({
             });
             sendJson(response, 200, {
               account: publicAccount(updated),
+              balance: updated.balance,
               currency: resolveAccountCurrency(updated.account),
             });
           } catch (error) {

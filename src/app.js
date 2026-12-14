@@ -54,7 +54,6 @@ import {
   getSlotPaylineCount,
   isSlotGameId,
   normalizeCurrency,
-  updateSlotWeights,
 } from "./rng/slots.js";
 import { sessionStore } from "./session-store.js";
 import {
@@ -194,15 +193,27 @@ const staticFiles = new Map([
   ],
   [
     "/src/assets/images/slot_cabinet_jungle.svg",
-    ["/src/assets/images/slot_cabinet_jungle.svg", "image/svg+xml"],
+    ["src/assets/images/slot_cabinet_jungle.svg", "image/svg+xml"],
   ],
   [
     "/src/assets/images/slot_cabinet_norse.svg",
-    ["/src/assets/images/slot_cabinet_norse.svg", "image/svg+xml"],
+    ["src/assets/images/slot_cabinet_norse.svg", "image/svg+xml"],
   ],
   [
     "/src/assets/images/slot_machine_neon.svg",
-    ["/src/assets/images/slot_machine_neon.svg", "image/svg+xml"],
+    ["src/assets/images/slot_machine_neon.svg", "image/svg+xml"],
+  ],
+  [
+    "/src/assets/images/slot_cabinet_jungle_1797013646763.jpg",
+    ["src/assets/images/slot_cabinet_jungle_1797013646763.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_cabinet_norse_1797013648097.jpg",
+    ["src/assets/images/slot_cabinet_norse_1797013648097.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_machine_neon_1797013645520.jpg",
+    ["src/assets/images/slot_machine_neon_1797013645520.jpg", "image/jpeg"],
   ],
   ["/welcome", ["public/welcome.html", "text/html; charset=utf-8"]],
   ["/welcome/", ["public/welcome.html", "text/html; charset=utf-8"]],
@@ -1260,6 +1271,8 @@ export function createApp(store = sessionStore) {
     verifyPassword,
     loginRateLimitKey,
     publicAccount,
+    accountScopeKey,
+    disconnectSessionSockets,
     resolveAccountCurrency,
     safeUserError,
     normalizeCountry,

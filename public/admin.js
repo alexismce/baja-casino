@@ -46,6 +46,12 @@ const KNOWN_GAMES = [
   ["cyber-slots", "Cyber Vault 2099"],
   ["pirate-slots", "Corsair Kraken Plunder"],
   ["western-slots", "Outlaw Gold Rush"],
+  ["roaring-forties", "Roaring Forties"],
+  ["aztec-temple", "Aztec Sun Temple"],
+  ["cyber-vault", "Cyber Neon Vault"],
+  ["neon-royale", "Neon Royale Jackpot"],
+  ["jungle-slots", "Jungle Temple Riches"],
+  ["norse-slots", "Asgard Thunder Reels"],
   ["coin", "Coin Toss"],
   ["dice", "Dice Roll"],
 ];

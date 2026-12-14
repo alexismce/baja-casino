@@ -7,42 +7,42 @@
       name: "First Spark Coin",
       rarity: "Common",
       hint: "Complete your first round in any game.",
-      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#3b2c12" stroke="#f3d996" stroke-width="2.2"/><circle cx="24" cy="24" r="13" fill="none" stroke="#e6c77e" stroke-dasharray="3 3"/><path d="M24 14 L27 21 L34 24 L27 27 L24 34 L21 27 L14 24 L21 21 Z" fill="#f3d996"/></svg>`,
+      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#0e1f3d" stroke="#22d3ee" stroke-width="2.2"/><circle cx="24" cy="24" r="13" fill="none" stroke="#3b82f6" stroke-dasharray="3 3"/><path d="M24 14 L27 21 L34 24 L27 27 L24 34 L21 27 L14 24 L21 21 Z" fill="#e6f4ff"/></svg>`,
     },
     {
       id: "dealer-medallion",
-      name: "Brass Dealer Medallion",
+      name: "Cobalt Dealer Medallion",
       rarity: "Uncommon",
       hint: "Win 3 rounds in a Table Room session.",
-      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,4 39,12 39,34 24,44 9,34 9,12" fill="#233028" stroke="#e6c77e" stroke-width="2.2"/><circle cx="24" cy="24" r="9" fill="#e6c77e"/><path d="M24 18 L27 24 L24 30 L21 24 Z" fill="#101914"/></svg>`,
+      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,4 39,12 39,34 24,44 9,34 9,12" fill="#0a162d" stroke="#22d3ee" stroke-width="2.2"/><circle cx="24" cy="24" r="9" fill="#3b82f6"/><path d="M24 18 L27 24 L24 30 L21 24 Z" fill="#e6f4ff"/></svg>`,
     },
     {
       id: "crystal-die",
       name: "Crystal Luck Die",
       rarity: "Rare",
       hint: "Build a 2-win streak or hit Dice / Roulette.",
-      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="10" width="28" height="28" rx="6" fill="#113634" stroke="#5eead4" stroke-width="2.2"/><circle cx="18" cy="18" r="2.2" fill="#9ef7e8"/><circle cx="30" cy="18" r="2.2" fill="#9ef7e8"/><circle cx="24" cy="24" r="2.4" fill="#e6c77e"/><circle cx="18" cy="30" r="2.2" fill="#9ef7e8"/><circle cx="30" cy="30" r="2.2" fill="#9ef7e8"/></svg>`,
+      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="10" width="28" height="28" rx="6" fill="#0b2247" stroke="#22d3ee" stroke-width="2.2"/><circle cx="18" cy="18" r="2.2" fill="#e6f4ff"/><circle cx="30" cy="18" r="2.2" fill="#e6f4ff"/><circle cx="24" cy="24" r="2.4" fill="#3b82f6"/><circle cx="18" cy="30" r="2.2" fill="#e6f4ff"/><circle cx="30" cy="30" r="2.2" fill="#e6f4ff"/></svg>`,
     },
     {
       id: "crossword-cipher",
       name: "Crossword Cipher Tile",
       rarity: "Rare",
       hint: "Win on Lucky Slots or match a bonus line.",
-      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="6" fill="#1b1830" stroke="#c084fc" stroke-width="2"/><path d="M19 8 V40 M29 8 V40 M8 19 H40 M8 29 H40" stroke="#c084fc" stroke-opacity="0.45"/><circle cx="24" cy="24" r="4" fill="#f3d996"/></svg>`,
+      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="6" fill="#0a162d" stroke="#3b82f6" stroke-width="2"/><path d="M19 8 V40 M29 8 V40 M8 19 H40 M8 29 H40" stroke="#22d3ee" stroke-opacity="0.45"/><circle cx="24" cy="24" r="4" fill="#67e8f9"/></svg>`,
     },
     {
       id: "royal-seal",
-      name: "Royal Velvet Seal",
+      name: "Royal Sapphire Seal",
       rarity: "Epic",
       hint: "Win a Blackjack or Video Poker hand, or hit a 3× streak.",
-      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#3a1622" stroke="#f06e7a" stroke-width="2.2"/><path d="M24 13 C27 18 32 21 32 26 A8 8 0 0 1 16 26 C16 21 21 18 24 13 Z" fill="#f5c2c7"/></svg>`,
+      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#0e1f3d" stroke="#22d3ee" stroke-width="2.2"/><path d="M24 13 C27 18 32 21 32 26 A8 8 0 0 1 16 26 C16 21 21 18 24 13 Z" fill="#7dd3fc"/></svg>`,
     },
     {
       id: "sovereign-crown",
       name: "Starlight Crown",
       rarity: "Legendary",
       hint: "Win 100+ credits in one round or reach 1,500 credits.",
-      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 34 L12 16 L20 24 L24 12 L28 24 L36 16 L39 34 Z" fill="#e6c77e" stroke="#fff3c4" stroke-width="1.6"/><rect x="10" y="34" width="28" height="5" rx="2" fill="#b88c3a"/><circle cx="24" cy="11" r="2.2" fill="#5eead4"/></svg>`,
+      svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 34 L12 16 L20 24 L24 12 L28 24 L36 16 L39 34 Z" fill="#3b82f6" stroke="#e6f4ff" stroke-width="1.6"/><rect x="10" y="34" width="28" height="5" rx="2" fill="#0284c7"/><circle cx="24" cy="11" r="2.2" fill="#22d3ee"/></svg>`,
     },
   ];
 
@@ -124,9 +124,14 @@
     },
   };
 
+  function getArtifactStorageKey() {
+    const scope = window.LuckyLoungeShell?.getUserScope?.() || "guest";
+    return `${ARTIFACT_STORAGE_KEY}::${scope}`;
+  }
+
   function getUnlockedSet() {
     try {
-      const raw = localStorage.getItem(ARTIFACT_STORAGE_KEY);
+      const raw = localStorage.getItem(getArtifactStorageKey());
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? new Set(parsed) : new Set();
     } catch {
@@ -136,7 +141,7 @@
 
   function saveUnlocked(set) {
     try {
-      localStorage.setItem(ARTIFACT_STORAGE_KEY, JSON.stringify([...set]));
+      localStorage.setItem(getArtifactStorageKey(), JSON.stringify([...set]));
     } catch {
       // Ignore storage failures.
     }
@@ -287,6 +292,16 @@
       balObserver.observe(balanceEl, { childList: true, characterData: true, subtree: true });
       syncNavBalance();
     }
+
+    window.LuckyLoungeShell?.onChange?.(({ authChanged }) => {
+      if (authChanged) {
+        streak = 0;
+        if (streakReadout) {
+          streakReadout.textContent = "STREAK · 0";
+        }
+        renderVault();
+      }
+    });
 
     document.querySelectorAll(".game-tab").forEach((tab) => {
       tab.addEventListener("click", () => {

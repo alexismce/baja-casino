@@ -1,4 +1,4 @@
-import { CURRENCY_CONFIG, getSlotConfiguration, updateSlotWeights } from "../rng/slots.js";
+import { CURRENCY_CONFIG, getSlotConfiguration } from "../rng/slots.js";
 import {
   createDeal,
   getAdminConfig,
@@ -7,6 +7,7 @@ import {
   setGameDisabled,
   setMaintenanceMode,
   setRuntimeMode,
+  setSlotWeights,
   setWarningBanner,
   toggleDeal,
 } from "../operator-controls.js";
@@ -46,6 +47,7 @@ export function createAdminHandler({
     setGameDisabled,
     setMaintenanceMode,
     setRuntimeMode,
+    setSlotWeights,
     setWarningBanner,
     toggleDeal,
     ...(operatorControls || {}),
@@ -156,7 +158,7 @@ export function createAdminHandler({
       const input = await readBody(request);
       try {
         sendJson(response, 200, {
-          slots: updateSlotWeights(input?.weights),
+          slots: controls.setSlotWeights(input?.weights),
         });
       } catch (error) {
         sendJson(response, 400, { error: error.message });

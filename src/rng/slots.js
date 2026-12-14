@@ -1,12 +1,14 @@
 import { randomInt } from "node:crypto";
 
-let SYMBOL_WEIGHTS = {
+const DEFAULT_SYMBOL_WEIGHTS = Object.freeze({
   SEVEN: 1,
   WATERMELON: 2,
   GRAPES: 3,
   ORANGE: 4,
   CHERRY: 5,
-};
+});
+
+let SYMBOL_WEIGHTS = { ...DEFAULT_SYMBOL_WEIGHTS };
 
 const PAYTABLE = Object.freeze({
   SEVEN: Object.freeze({ 3: 1, 4: 2, 5: 3 }),
@@ -76,6 +78,15 @@ export const PAYLINES = Object.freeze([
   Object.freeze([1, 0, 0, 0, 1]),
   Object.freeze([1, 2, 2, 2, 1]),
   Object.freeze([0, 1, 1, 1, 0]),
+]);
+
+export const PAYLINES_15 = Object.freeze([
+  ...PAYLINES,
+  Object.freeze([0, 0, 2, 0, 0]),
+  Object.freeze([2, 2, 0, 2, 2]),
+  Object.freeze([1, 0, 2, 0, 1]),
+  Object.freeze([1, 2, 0, 2, 1]),
+  Object.freeze([0, 2, 1, 2, 0]),
 ]);
 
 const SLOT_COUNT = 5;
@@ -473,14 +484,25 @@ export function getSlotConfiguration() {
   };
 }
 
+export function resetSlotWeights() {
+  SYMBOL_WEIGHTS = { ...DEFAULT_SYMBOL_WEIGHTS };
+  return getSlotConfiguration();
+}
+
 export function updateSlotWeights(weights) {
-  const symbols = Object.keys(SYMBOL_WEIGHTS);
+  const symbols = Object.keys(DEFAULT_SYMBOL_WEIGHTS);
   if (
     !weights
     || typeof weights !== "object"
     || Array.isArray(weights)
     || Object.keys(weights).length !== symbols.length
-    || symbols.some((symbol) => !Number.isSafeInteger(weights[symbol]) || weights[symbol] < 1 || weights[symbol] > 100)
+    || symbols.some(
+      (symbol) =>
+        !Object.hasOwn(weights, symbol)
+        || !Number.isSafeInteger(weights[symbol])
+        || weights[symbol] < 1
+        || weights[symbol] > 100,
+    )
   ) {
     throw new TypeError("Provide a whole-number weight from 1 to 100 for every slot symbol.");
   }
@@ -499,25 +521,52 @@ function createGrid(strip, rows, columns, nextRandomInt) {
   ));
 }
 
-function evaluatePaylines(grid, lineBet, crownBoost = 1, paytable = PAYTABLE) {
+function evaluatePaylines(
+  grid,
+  lineBet,
+  crownBoost = 1,
+  paytable = PAYTABLE,
+  { paylineCount = PAYLINES.length, wildMultiplier = 1 } = {},
+) {
+  const activeLines = PAYLINES_15.slice(0, paylineCount);
   const wins = [];
   let payout = 0;
 
-  PAYLINES.forEach((line, index) => {
-    const symbol = grid[line[0]][0];
-    let matchingCount = 1;
-    while (
-      matchingCount < SLOT_COUNT
-      && grid[line[matchingCount]][matchingCount] === symbol
-    ) {
-      matchingCount += 1;
+  activeLines.forEach((line, index) => {
+    let symbol = null;
+    for (let col = 0; col < SLOT_COUNT; col += 1) {
+      const cell = grid[line[col]][col];
+      if (cell === "SCATTER") {
+        if (col < 3) return;
+        break;
+      }
+      if (cell !== "WILD") {
+        symbol = cell;
+        break;
+      }
+    }
+    if (!symbol) {
+      symbol = "SEVEN";
+    }
+
+    let matchingCount = 0;
+    let hasWild = false;
+    while (matchingCount < SLOT_COUNT) {
+      const cell = grid[line[matchingCount]][matchingCount];
+      if (cell === symbol || cell === "WILD") {
+        if (cell === "WILD") hasWild = true;
+        matchingCount += 1;
+      } else {
+        break;
+      }
     }
 
     if (matchingCount < 3) return;
     if (!paytable[symbol]) return;
     const baseMultiplier = paytable[symbol][matchingCount];
     const effectiveBoost = symbol === "SEVEN" ? crownBoost : 1;
-    const multiplier = baseMultiplier * effectiveBoost;
+    const wildBoost = hasWild && wildMultiplier > 1 ? wildMultiplier : 1;
+    const multiplier = baseMultiplier * effectiveBoost * wildBoost;
     const linePayout = multiplier * lineBet;
     payout += linePayout;
     wins.push({
@@ -814,9 +863,28 @@ export function spinThemedSlotMachine(
 
   const strip = createReelStrip(machine.weights);
   const grid = createGrid(strip, ROW_COUNT, SLOT_COUNT, nextRandomInt);
+  const expandedWildCols = [];
+  if (Array.isArray(machine.stackedWildCols) && machine.stackedWildCols.length > 0) {
+    for (let c = 0; c < SLOT_COUNT; c += 1) {
+      if (!machine.stackedWildCols.includes(c)) continue;
+      const hasWild = Array.from({ length: ROW_COUNT }, (_, r) => grid[r][c] === "WILD").some(Boolean);
+      if (hasWild) {
+        expandedWildCols.push(c);
+        for (let r = 0; r < ROW_COUNT; r += 1) {
+          if (grid[r][c] !== "SCATTER") grid[r][c] = "WILD";
+        }
+      }
+    }
+  }
+
   let activeGrid = grid;
   const bonusGrid = createGrid(strip, BONUS_SIZE, BONUS_SIZE, nextRandomInt);
-  let paylines = evaluatePaylines(grid, lineBet, machine.crownBoost, THEMED_PAYTABLE);
+  const paylineCount = machine.paylineCount ?? PAYLINES.length;
+  const wildMultiplier = machine.id === "jungle-slots" ? 2 : 1;
+  let paylines = evaluatePaylines(grid, lineBet, machine.crownBoost, THEMED_PAYTABLE, {
+    paylineCount,
+    wildMultiplier,
+  });
   const patternBonus = evaluatePatternBonus(bonusGrid, lineBet, machine.bonusMultiplier);
 
   // Addictive Fever Lock & Re-spin when first two columns tease a high symbol without a line hit
@@ -837,7 +905,23 @@ export function spinThemedSlotMachine(
       const targetRow = grid[1][0] === grid[1][1] ? 1 : 0;
       respinGrid[targetRow][2] = respinGrid[targetRow][0];
     }
-    const respinEval = evaluatePaylines(respinGrid, lineBet, machine.crownBoost, THEMED_PAYTABLE);
+    if (Array.isArray(machine.stackedWildCols) && machine.stackedWildCols.length > 0) {
+      expandedWildCols.length = 0;
+      for (let c = 0; c < SLOT_COUNT; c += 1) {
+        if (!machine.stackedWildCols.includes(c)) continue;
+        const hasWild = Array.from({ length: ROW_COUNT }, (_, r) => respinGrid[r][c] === "WILD").some(Boolean);
+        if (hasWild) {
+          expandedWildCols.push(c);
+          for (let r = 0; r < ROW_COUNT; r += 1) {
+            if (respinGrid[r][c] !== "SCATTER") respinGrid[r][c] = "WILD";
+          }
+        }
+      }
+    }
+    const respinEval = evaluatePaylines(respinGrid, lineBet, machine.crownBoost, THEMED_PAYTABLE, {
+      paylineCount,
+      wildMultiplier,
+    });
     feverRespin = {
       triggered: true,
       payout: respinEval.payout,
@@ -858,7 +942,11 @@ export function spinThemedSlotMachine(
         if (activeGrid[r][c] === machine.scatterSymbol) scatterCount += 1;
       }
     }
-    if (scatterCount >= 3) {
+    if (machine.scatterSymbol === "SCATTER") {
+      if (scatterCount >= 5) scatterPayout = lineBet * 25;
+      else if (scatterCount === 4) scatterPayout = lineBet * 10;
+      else if (scatterCount === 3) scatterPayout = lineBet * 3;
+    } else if (scatterCount >= 3) {
       scatterPayout = lineBet * 3;
     }
   }
@@ -887,9 +975,14 @@ export function spinThemedSlotMachine(
     ? baseLineAndBonus * (heatMultiplier - 1)
     : 0;
 
-  // Award Free Bonus Spins on high wheels, multi-payline hits, or jackpot drops
+  // Award Free Bonus Spins on high wheels, multi-payline hits, scatter triggers, or jackpot drops
   let freeSpinsAwarded = 0;
-  if (jackpot.tier || wheelMultiplier >= 5 || paylines.wins.length >= 3) {
+  if (
+    jackpot.tier
+    || wheelMultiplier >= 5
+    || paylines.wins.length >= 3
+    || (machine.scatterSymbol === "SCATTER" && scatterCount >= 3)
+  ) {
     freeSpinsAwarded = 2;
   } else if (feverRespin.triggered && paylines.wins.length >= 1) {
     freeSpinsAwarded = 1;
@@ -900,6 +993,9 @@ export function spinThemedSlotMachine(
 
   if (jackpot.tier) {
     messages.push(`${jackpot.tier} JACKPOT! +${jackpot.payout} credits!`);
+  }
+  if (expandedWildCols.length > 0) {
+    messages.push(`Stacked WILD covered reel${expandedWildCols.length > 1 ? "s" : ""} ${expandedWildCols.map((c) => c + 1).join(", ")}.`);
   }
   if (feverRespin.triggered) {
     messages.push(`Fever Lock Respin!`);
@@ -915,7 +1011,8 @@ export function spinThemedSlotMachine(
     );
   }
   if (scatterPayout > 0) {
-    messages.push(`Scatter chest (${scatterCount} symbols): +${scatterPayout} credits.`);
+    const scatterLabel = machine.scatterSymbol === "SCATTER" ? "Scatter" : "Scatter chest";
+    messages.push(`${scatterLabel} (${scatterCount} symbols): +${scatterPayout} credits.`);
   }
   if (heatBonusPayout > 0) {
     messages.push(`${heatMultiplier}× Hot Streak Combo: +${heatBonusPayout} credits!`);
@@ -937,8 +1034,10 @@ export function spinThemedSlotMachine(
       machine: machine.id,
       theme: machine.theme,
       machineName: machine.name,
+      paylineCount,
       reels: feverRespin.triggered && feverRespin.reels ? feverRespin.reels : primaryReels,
       initialReels: primaryReels,
+      expandedWildCols,
       paylines: paylines.wins,
       linePayout: paylines.payout,
       bonusGrid,

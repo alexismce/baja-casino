@@ -2,6 +2,7 @@
 
 import { sessionStore } from "./session-store.js";
 import { publish } from "./events.js";
+import { resetSlotWeights, updateSlotWeights } from "./rng/slots.js";
 
 /**
  * @typedef {Object} OperatorState
@@ -50,6 +51,9 @@ const KNOWN_GAMES = [
   "roaring-forties",
   "aztec-temple",
   "cyber-vault",
+  "neon-royale",
+  "jungle-slots",
+  "norse-slots",
   "blackjack",
   "baccarat",
   "poker",
@@ -212,12 +216,27 @@ export function setRuntimeMode(requestedMode) {
   throw new Error('Mode must be "user" or "dev".');
 }
 
+/** @param {Record<string, number>} weights */
+export function setSlotWeights(weights) {
+  const updated = updateSlotWeights(weights);
+  saveConfigKey("slotWeights", updated.weights);
+  publish(
+    /** @type {{ type: string, text: string, severity: string, game: string }} */ ({
+      type: "operator",
+      text: "Slot reel weights updated.",
+      severity: "info",
+      game: "slots",
+    }),
+  );
+  return updated;
+}
+
 function getDb() {
-  const store = /** @type {{ db: { exec: (sql: string) => unknown; prepare: (sql: string) => { all: () => unknown[]; run: (...args: any[]) => unknown } } | undefined }} */ (
+  const store = /** @type {{ db: { open?: boolean; exec: (sql: string) => unknown; prepare: (sql: string) => { all: () => unknown[]; run: (...args: any[]) => unknown } } | undefined }} */ (
     /** @type {unknown} */ (sessionStore)
   );
   const db = store?.db;
-  return db && typeof db.exec === "function" ? db : null;
+  return db && db.open !== false && typeof db.exec === "function" ? db : null;
 }
 
 function ensureOperatorTables() {
@@ -308,6 +327,7 @@ function hydrateFromDb() {
   ensureOperatorTables();
 
   const initial = createInitialState();
+  let hasPersistedSlotWeights = false;
   const configRows = /** @type {{ key: string, value_json: string }[]} */ (
     db.prepare("SELECT key, value_json FROM operator_config").all()
   );
@@ -322,10 +342,16 @@ function hydrateFromDb() {
         initial.disabledGames = parsed.filter((g) => KNOWN_GAMES.includes(g));
       } else if (row.key === "banner" && parsed && typeof parsed === "object") {
         initial.banner = { ...initial.banner, ...parsed };
+      } else if (row.key === "slotWeights" && parsed && typeof parsed === "object") {
+        updateSlotWeights(parsed);
+        hasPersistedSlotWeights = true;
       }
     } catch {
       // Ignore malformed config row
     }
+  }
+  if (!hasPersistedSlotWeights) {
+    resetSlotWeights();
   }
 
   initial.deals = db.prepare(
@@ -371,6 +397,11 @@ function hydrateFromDb() {
 }
 
 hydrateFromDb();
+
+export function reloadOperatorControlsFromDb() {
+  hydrateFromDb();
+  return getAdminConfig();
+}
 
 /** @param {{ title: string, bonusCredits?: number, description?: string, active?: boolean }} options */
 export function createDeal({ title, bonusCredits = 0, description = "", active = true }) {
@@ -470,6 +501,7 @@ export function resetOperatorControlsForTest() {
   state = createInitialState();
   nextDealId = 1;
   nextTicketId = 1;
+  resetSlotWeights();
   const db = getDb();
   if (db) {
     ensureOperatorTables();

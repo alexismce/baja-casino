@@ -1,10 +1,12 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import vm from "node:vm";
 import Database from "better-sqlite3";
 import { Server } from "socket.io";
 import { io as createSocketClient } from "socket.io-client";
 import { attachRealtime, createApp, isSameOrigin } from "../src/app.js";
+import { resetOperatorControlsForTest } from "../src/operator-controls.js";
 import { createSessionStore } from "../src/session-store.js";
 
 const store = createSessionStore(new Database(":memory:"));
@@ -41,11 +43,13 @@ function waitForSocketEvent(client, events) {
 }
 
 before(async () => {
+  resetOperatorControlsForTest();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
 
 after(async () => {
+  resetOperatorControlsForTest();
   await new Promise((resolve) => io.close(resolve));
   store.close();
 });
@@ -309,6 +313,12 @@ test("serves every registered static route and rejects unknown pages and methods
     ["/src/assets/images/slot_backdrop_aztec_1796861336716.jpg", /image\/jpeg/],
     ["/src/assets/images/slot_backdrop_pirate_1796861337113.jpg", /image\/jpeg/],
     ["/src/assets/images/slot_backdrop_pharaoh_1796861338744.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_cabinet_jungle.svg", /image\/svg\+xml/],
+    ["/src/assets/images/slot_cabinet_norse.svg", /image\/svg\+xml/],
+    ["/src/assets/images/slot_machine_neon.svg", /image\/svg\+xml/],
+    ["/src/assets/images/slot_cabinet_jungle_1797013646763.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_cabinet_norse_1797013648097.jpg", /image\/jpeg/],
+    ["/src/assets/images/slot_machine_neon_1797013645520.jpg", /image\/jpeg/],
 
     ["/slots-club", /text\/html/],
     ["/slots-club/", /text\/html/],
@@ -2275,3 +2285,504 @@ test("Slots Club serves full-screen arcade mode, dropdown widgets, and responsiv
   assert.match(js, /setActivePanel/);
   assert.match(js, /syncTurboAndWheelUi/);
 });
+
+test("supports Jungle, Norse, and Neon Royale slot machines, particle engine, and 13-cabinet Slots Club UI", async () => {
+  const clubHtml = await (await fetch(`${baseUrl}/slots-club`)).text();
+  assert.match(clubHtml, /All Slots \(13\)/);
+  assert.match(clubHtml, /5×4 Variance \(4\)/);
+  assert.match(clubHtml, /5×3 Signature \(8\)/);
+  assert.match(clubHtml, /data-gallery-machine="jungle"/);
+  assert.match(clubHtml, /data-gallery-machine="norse"/);
+  assert.match(clubHtml, /data-gallery-machine="neon"/);
+  assert.match(clubHtml, /slot_machine_neon_1797013645520\.jpg/);
+  assert.match(clubHtml, /slot_cabinet_jungle_1797013646763\.jpg/);
+  assert.match(clubHtml, /slot_cabinet_norse_1797013648097\.jpg/);
+  assert.match(clubHtml, /id="slots-particle-canvas"/);
+
+  const indexHtml = await (await fetch(`${baseUrl}/`)).text();
+  assert.match(indexHtml, /13 CABINETS · DEDICATED SLOTS LOBBY/);
+  assert.match(indexHtml, /Neon Royale Jackpot/);
+  assert.match(indexHtml, /Jungle Temple Riches/);
+  assert.match(indexHtml, /Asgard Thunder Reels/);
+  assert.match(indexHtml, /slot_machine_neon_1797013645520\.jpg/);
+
+  for (const svgPath of [
+    "/src/assets/images/slot_cabinet_jungle.svg",
+    "/src/assets/images/slot_cabinet_norse.svg",
+    "/src/assets/images/slot_machine_neon.svg",
+  ]) {
+    const svgText = await (await fetch(`${baseUrl}${svgPath}`)).text();
+    assert.doesNotMatch(svgText, /\bw="/, `${svgPath} should use valid width= attributes`);
+    assert.match(svgText, /viewBox="0 0 640 480"/);
+  }
+
+  const clubJs = await (await fetch(`${baseUrl}/slots-club.js`)).text();
+  assert.doesNotMatch(clubJs, /\bneon:\s*"cyber"/);
+  assert.match(clubJs, /slot_machine_neon_1797013645520\.jpg/);
+  assert.match(clubJs, /SlotsParticleEngine/);
+  assert.match(clubJs, /particleFx\?\.burst/);
+
+  const particlesJs = await (await fetch(`${baseUrl}/slots-particles.js`)).text();
+  assert.match(particlesJs, /jungle:/);
+  assert.match(particlesJs, /norse:/);
+  assert.match(particlesJs, /neon:/);
+
+  const sfxJs = await (await fetch(`${baseUrl}/slots-sfx.js`)).text();
+  assert.match(sfxJs, /jungle:/);
+  assert.match(sfxJs, /norse:/);
+  assert.match(sfxJs, /neon:/);
+
+  const stateRes = await fetch(`${baseUrl}/api/slots/progress`);
+  assert.equal(stateRes.status, 200);
+  const cookie = stateRes.headers.get("set-cookie").split(";")[0];
+
+  const cases = [
+    { game: "jungle-slots", lineBet: 1, expectedBet: 10, expectedLines: 10, expectedRows: 3 },
+    { game: "norse-slots", lineBet: 1, expectedBet: 15, expectedLines: 15, expectedRows: 3 },
+    { game: "neon-royale", lineBet: 1, expectedBet: 40, expectedLines: 40, expectedRows: 4 },
+  ];
+
+  for (const item of cases) {
+    const res = await fetch(`${baseUrl}/api/play`, {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: baseUrl,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        game: item.game,
+        bet: item.lineBet,
+        requestId: `new-slot-${item.game}-${Date.now()}`,
+      }),
+    });
+    assert.equal(res.status, 200, `Expected ${item.game} spin to succeed`);
+    const payload = await res.json();
+    assert.equal(payload.bet, item.expectedBet);
+    assert.equal(payload.result.machine, item.game);
+    assert.equal(payload.result.paylineCount, item.expectedLines);
+    assert.equal(payload.result.reels.length, 5);
+    for (const column of payload.result.reels) {
+      assert.equal(column.length, item.expectedRows);
+    }
+  }
+});
+
+test("hides credits while signed out across Slots Club and Table Room and isolates user profiles and scopeKeys", async () => {
+  const guestAccount = await (await fetch(`${baseUrl}/api/account`)).json();
+  assert.equal(guestAccount.authenticated, false);
+  assert.equal(Object.hasOwn(guestAccount, "balance"), false);
+
+  const guestState = await (await fetch(`${baseUrl}/api/state`)).json();
+  assert.equal(guestState.authenticated, false);
+  assert.equal(guestState.scopeKey, undefined);
+
+  const clubHtml = await (await fetch(`${baseUrl}/slots-club`)).text();
+  assert.match(clubHtml, /class="route-balance-readout club-balance-box" data-auth-only hidden/);
+  assert.match(clubHtml, /class="fs-hud-center" data-auth-only hidden/);
+  assert.match(clubHtml, /class="variance-stat-block" data-auth-only hidden/);
+
+  const roomHtml = await (await fetch(`${baseUrl}/table-room`)).text();
+  assert.match(roomHtml, /class="route-balance-readout" data-auth-only hidden/);
+  assert.match(roomHtml, /class="balance-box" data-auth-only hidden/);
+
+  const clubJs = await (await fetch(`${baseUrl}/slots-club.js`)).text();
+  assert.match(clubJs, /shell\?\.getUserScope\?\.\(\)/);
+  assert.match(clubJs, /isAuthenticated/);
+
+  const artifactsJs = await (await fetch(`${baseUrl}/client/artifacts.js`)).text();
+  assert.match(artifactsJs, /getUserScope/);
+  const roomJs = await (await fetch(`${baseUrl}/client/app.js`)).text();
+  assert.match(roomJs, /getUserScope/);
+
+  // Register two separate accounts and verify strict profile/balance/scopeKey isolation
+  const ts = Date.now();
+  const regA = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { Origin: baseUrl, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: `user-a-${ts}@luckylounge.demo`,
+      password: "PasswordA!2026",
+      displayName: "PlayerA",
+      country: "US",
+    }),
+  });
+  assert.equal(regA.status, 201);
+  const cookieA = regA.headers.get("set-cookie").split(";")[0];
+
+  const regB = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { Origin: baseUrl, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: `user-b-${ts}@luckylounge.demo`,
+      password: "PasswordB!2026",
+      displayName: "PlayerB",
+      country: "MX",
+    }),
+  });
+  assert.equal(regB.status, 201);
+  const cookieB = regB.headers.get("set-cookie").split(";")[0];
+
+  const stateA = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookieA } })).json();
+  const stateB = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookieB } })).json();
+  assert.ok(stateA.scopeKey);
+  assert.ok(stateB.scopeKey);
+  assert.notEqual(stateA.scopeKey, stateB.scopeKey);
+  assert.equal(stateA.displayName, "PlayerA");
+  assert.equal(stateB.displayName, "PlayerB");
+
+  const progressA = await (await fetch(`${baseUrl}/api/slots/progress`, { headers: { Cookie: cookieA } })).json();
+  assert.equal(progressA.scopeKey, stateA.scopeKey);
+
+  const profileRes = await fetch(`${baseUrl}/api/account/profile`, {
+    method: "POST",
+    headers: { Cookie: cookieA, Origin: baseUrl, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      displayName: "PlayerA-Updated",
+      leaderboardOptIn: false,
+      country: "MX",
+      preferredCurrency: "MXN",
+    }),
+  });
+  assert.equal(profileRes.status, 200);
+  const profileData = await profileRes.json();
+  assert.equal(profileData.account.displayName, "PlayerA-Updated");
+  assert.equal(profileData.account.country, "MX");
+  assert.equal(profileData.currency, "MXN");
+  assert.equal(typeof profileData.balance, "number");
+
+  // Confirm Player B stayed untouched
+  const stateBAfter = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookieB } })).json();
+  assert.equal(stateBAfter.displayName, "PlayerB");
+});
+
+test("centers Slots Club and Table Room games and expands stages into available viewport space", async () => {
+  const clubCss = await (await fetch(`${baseUrl}/slots-club.css`)).text();
+  assert.match(clubCss, /\.club-shell\s*\{[^}]*width:\s*min\(1520px,/);
+  assert.match(clubCss, /\.club-arena\s*\{[^}]*justify-items:\s*center;/);
+  assert.match(clubCss, /\.club-cabinet\s*\{[^}]*width:\s*min\(100%,\s*1340px\);[^}]*margin:\s*0 auto;/);
+  assert.match(clubCss, /body\.club-fullscreen\s+\.club-arena\s*\{[^}]*width:\s*min\(1640px,/);
+
+  const roomCss = await (await fetch(`${baseUrl}/client/styles.css`)).text();
+  assert.match(roomCss, /--table-stage-width:\s*min\(100%,\s*1240px\);/);
+  assert.match(roomCss, /\.table-stage-view\s*\{[^}]*align-items:\s*center;/);
+  assert.match(roomCss, /body\.game-room\s+\.game-card\s*\{[^}]*width:\s*min\(1520px,\s*100%\);/);
+  assert.doesNotMatch(roomCss, /887px/);
+
+  const roomJs = await (await fetch(`${baseUrl}/client/app.js`)).text();
+  assert.match(roomJs, /Phaser\.Scale\.CENTER_BOTH/);
+});
+
+test("Slots Club runtime fixes cover variance refill/stop controls, free spins at zero credits, particle resize, and volume sync", async () => {
+  const clubHtml = await (await fetch(`${baseUrl}/slots-club`)).text();
+  assert.match(clubHtml, /id="variance-guest-refill"/);
+
+  const clubJs = await (await fetch(`${baseUrl}/slots-club.js`)).text();
+  assert.match(clubJs, /updateReelColumn/);
+  assert.match(clubJs, /pendingAutoAfterWheel/);
+  assert.match(clubJs, /varianceGuestRefillBtn/);
+  assert.match(clubJs, /FIXED PAYLINES · TAP ANY REEL TO STOP/);
+  assert.match(clubJs, /if \(!progressRes\.ok \|\| typeof data\.balance !== "number"\)/);
+
+  const particlesJs = await (await fetch(`${baseUrl}/slots-particles.js`)).text();
+  assert.match(particlesJs, /ResizeObserver/);
+  assert.match(particlesJs, /rect\.width >= 2 && rect\.height >= 2/);
+
+  const sfxJs = await (await fetch(`${baseUrl}/slots-sfx.js`)).text();
+  assert.match(sfxJs, /lucky-slots-volume/);
+  assert.match(sfxJs, /Math\.round\(volume \* 100\)/);
+});
+
+test("bankroll count-up and gold pulse animate upward increases safely without leaking across guests or users", async () => {
+  const [shellSource, navCss, walletJs, clubJs, roomJs, loungeJs] = await Promise.all([
+    fetch(`${baseUrl}/lounge-shell.js`).then((r) => r.text()),
+    fetch(`${baseUrl}/shared-nav.css`).then((r) => r.text()),
+    fetch(`${baseUrl}/wallet.js`).then((r) => r.text()),
+    fetch(`${baseUrl}/slots-club.js`).then((r) => r.text()),
+    fetch(`${baseUrl}/client/app.js`).then((r) => r.text()),
+    fetch(`${baseUrl}/app.js`).then((r) => r.text()),
+  ]);
+
+  assert.match(navCss, /@keyframes ll-bankroll-text-pulse/);
+  assert.match(navCss, /\.ll-bankroll-pulse/);
+  assert.match(navCss, /\.ll-bankroll-card-pulse/);
+  assert.match(walletJs, /animateBalanceElement/);
+  assert.match(clubJs, /animateBalanceElement/);
+  assert.match(roomJs, /animateBalanceElement/);
+  assert.match(loungeJs, /animateBalanceElement/);
+
+  function createFakeClassList() {
+    const set = new Set();
+    return {
+      add: (...names) => names.forEach((n) => set.add(n)),
+      remove: (...names) => names.forEach((n) => set.delete(n)),
+      toggle: (name, force) => (force ? set.add(name) : set.delete(name)),
+      contains: (name) => set.has(name),
+    };
+  }
+
+  const cardEl = { classList: createFakeClassList() };
+  const balEl = {
+    textContent: "—",
+    offsetWidth: 100,
+    classList: createFakeClassList(),
+    closest: () => cardEl,
+  };
+
+  let nowMs = 1000;
+  let nextRafId = 1;
+  const rafQueue = new Map();
+  const storage = new Map();
+  const fakeWindow = {
+    location: { pathname: "/wallet" },
+    localStorage: {
+      getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+      setItem: (k, v) => storage.set(k, String(v)),
+    },
+    matchMedia: () => ({ matches: false }),
+    performance: { now: () => nowMs },
+    requestAnimationFrame: (cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    },
+    cancelAnimationFrame: (id) => {
+      rafQueue.delete(id);
+    },
+    setTimeout: () => 99,
+    clearTimeout: () => {},
+    addEventListener: () => {},
+  };
+  const fakeDocument = {
+    body: { dataset: {} },
+    visibilityState: "visible",
+    querySelector: () => null,
+    querySelectorAll: (selector) => (selector === "[data-global-balance]" ? [balEl] : []),
+    addEventListener: () => {},
+  };
+  fakeWindow.window = fakeWindow;
+  fakeWindow.document = fakeDocument;
+  vm.runInNewContext(shellSource, {
+    window: fakeWindow,
+    document: fakeDocument,
+    navigator: { language: "en-US" },
+    WeakMap,
+    Set,
+    Map,
+    Number,
+    String,
+    Boolean,
+    Math,
+    Date,
+    Object,
+    Array,
+    console,
+  });
+
+  const shell = fakeWindow.LuckyLoungeShell;
+  shell.setCurrency("credits");
+
+  // Guest stays hidden ("—") and does not animate
+  shell.setAuthState({ authenticated: false, scopeKey: "guest", balance: null });
+  assert.equal(balEl.textContent, "—");
+  assert.equal(balEl.classList.contains("ll-bankroll-pulse"), false);
+
+  // Initial authenticated hydration snaps without counting up from 0
+  shell.setAuthState({ authenticated: true, scopeKey: "user-1", displayName: "Alex", balance: 1000 });
+  assert.equal(balEl.textContent, "1,000 credits");
+  assert.equal(rafQueue.size, 0);
+  assert.equal(balEl.classList.contains("ll-bankroll-pulse"), false);
+
+  // Credit increase animates smoothly with gold pulse
+  shell.setBalance(1500);
+  assert.equal(balEl.classList.contains("ll-bankroll-pulse"), true);
+  assert.equal(cardEl.classList.contains("ll-bankroll-card-pulse"), true);
+  assert.ok(rafQueue.size > 0);
+
+  // Mid-animation step should render an intermediate value between 1,000 and 1,500
+  nowMs += 260;
+  const firstFrame = [...rafQueue.entries()][0];
+  rafQueue.delete(firstFrame[0]);
+  firstFrame[1](nowMs);
+  assert.notEqual(balEl.textContent, "1,000 credits");
+  assert.notEqual(balEl.textContent, "1,500 credits");
+
+  // Completion settles at exact final balance
+  nowMs += 1500;
+  const finalFrame = [...rafQueue.entries()][0];
+  rafQueue.delete(finalFrame[0]);
+  finalFrame[1](nowMs);
+  assert.equal(balEl.textContent, "1,500 credits");
+
+  // Wager deduction snaps immediately with no pulse or count-up RAF
+  shell.setBalance(1400);
+  assert.equal(balEl.textContent, "1,400 credits");
+  assert.equal(rafQueue.size, 0);
+  assert.equal(balEl.classList.contains("ll-bankroll-pulse"), false);
+
+  // Switching to another user snaps cleanly without animating across users
+  shell.setAuthState({ authenticated: true, scopeKey: "user-2", displayName: "Bea", balance: 2500 });
+  assert.equal(balEl.textContent, "2,500 credits");
+  assert.equal(rafQueue.size, 0);
+  assert.equal(balEl.classList.contains("ll-bankroll-pulse"), false);
+});
+
+test("Slots Club and Table Room fullscreen modes center stages within 100dvh and expose accessible toggles", async () => {
+  const [clubCss, roomHtml, roomCss, roomJs] = await Promise.all([
+    fetch(`${baseUrl}/slots-club.css`).then((r) => r.text()),
+    fetch(`${baseUrl}/table-room`).then((r) => r.text()),
+    fetch(`${baseUrl}/client/styles.css`).then((r) => r.text()),
+    fetch(`${baseUrl}/client/app.js`).then((r) => r.text()),
+  ]);
+
+  assert.match(clubCss, /body\.club-fullscreen\s+\.club-cabinet\s*\{[^}]*width:\s*min\(1240px,\s*100%\);[^}]*margin:\s*auto;/);
+  assert.match(clubCss, /body\.club-fullscreen\s+\.club-reel-grid\s*\{[^}]*align-content:\s*center;/);
+
+  const actionsBarIdx = roomHtml.indexOf('class="room-enhancements-actions"');
+  const fsBtnIdx = roomHtml.indexOf('id="game-fullscreen"');
+  const drawerIdx = roomHtml.indexOf('id="room-drawer-panel"');
+  assert.ok(actionsBarIdx !== -1 && fsBtnIdx > actionsBarIdx && fsBtnIdx < drawerIdx);
+
+  assert.match(roomCss, /body\.game-fullscreen\s+\.route-topbar\s*\{\s*display:\s*none;/);
+  assert.match(roomCss, /body\.game-fullscreen\s+\.game-card\s*\{[^}]*position:\s*fixed;[^}]*justify-content:\s*center;[^}]*align-items:\s*center;/);
+  assert.match(roomCss, /body\.game-fullscreen\s+\.table-stage-view,\s*body\.game-fullscreen\s+\.table-gallery-view\s*\{[^}]*margin:\s*auto;/);
+
+  assert.match(roomJs, /toggleTableFullscreen/);
+  assert.match(roomJs, /setTableFullscreenActive/);
+});
+
+test("Table Menu keeps board menu visible in normal stage, supports 1-8 switching and paused states, and enforces CSS guest auth restrictions", async () => {
+  const [navCss, roomHtml, roomCss, roomJs] = await Promise.all([
+    fetch(`${baseUrl}/shared-nav.css`).then((r) => r.text()),
+    fetch(`${baseUrl}/table-room`).then((r) => r.text()),
+    fetch(`${baseUrl}/client/styles.css`).then((r) => r.text()),
+    fetch(`${baseUrl}/client/app.js`).then((r) => r.text()),
+  ]);
+
+  assert.match(navCss, /body:not\(\[data-auth-state="authenticated"\]\)\s+\[data-auth-only\]/);
+  assert.match(navCss, /body\[data-auth-state="guest"\]\s+\[data-auth-only\]/);
+  assert.match(navCss, /body:not\(\[data-auth-state="authenticated"\]\)\s+\[data-nav-wallet\]/);
+  assert.match(navCss, /\.guest-auth-notice/);
+
+  assert.match(roomCss, /body\.game-room:not\(\[data-auth-state="authenticated"\]\)\s+\.balance-box/);
+  assert.match(roomCss, /body\.game-room\[data-auth-state="guest"\]\s+\.balance-box/);
+  assert.match(roomCss, /\.game-tab-hotkey/);
+  assert.match(roomCss, /\.game-tab\.is-paused/);
+
+  const balBoxStart = roomHtml.indexOf('class="balance-box" data-auth-only hidden');
+  const balBoxEnd = roomHtml.indexOf("</section>", balBoxStart);
+  const guestBarIdx = roomHtml.indexOf('class="stage-guest-bar" data-guest-only hidden');
+  const guestRefillIdx = roomHtml.indexOf('id="guest-refill-btn"');
+  assert.ok(balBoxStart !== -1 && guestBarIdx > balBoxEnd && guestRefillIdx > guestBarIdx);
+  assert.match(roomHtml, /class="guest-auth-notice" data-guest-only hidden/);
+  assert.match(roomHtml, /data-game="blackjack"/);
+  assert.match(roomHtml, /class="game-tab-hotkey"/);
+
+  assert.doesNotMatch(roomJs, /enterTableGame[\s\S]{0,650}enterImmersiveGame\(\)/);
+  assert.match(roomJs, /disabledLobbyGames\.has\(tabMode\)/);
+  assert.match(roomJs, /disabledLobbyGames\.has\(mode\)/);
+  assert.match(roomJs, /\^\[1-8\]\$/);
+});
+
+test("Bluish neon theme, English default, auth-gating, SVG cabinet fallback, disclaimers, and Railway config contracts hold", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const railway = JSON.parse(fs.readFileSync(path.join(process.cwd(), "railway.json"), "utf8"));
+  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8"));
+
+  assert.equal(railway.deploy.numReplicas, 1);
+  assert.equal(railway.deploy.overlapSeconds, 0);
+  assert.equal(railway.deploy.startCommand, "npm run start");
+  assert.equal(railway.deploy.healthcheckPath, "/api/health");
+  assert.equal(pkg.engines.node, ">=22");
+
+  const [
+    healthRes,
+    lobbyHtml,
+    clubHtml,
+    roomHtml,
+    loginHtml,
+    i18nJs,
+    clubJs,
+    stylesCss,
+    roomCss,
+  ] = await Promise.all([
+    fetch(`${baseUrl}/api/health`),
+    fetch(`${baseUrl}/`).then((r) => r.text()),
+    fetch(`${baseUrl}/slots-club`).then((r) => r.text()),
+    fetch(`${baseUrl}/table-room`).then((r) => r.text()),
+    fetch(`${baseUrl}/login`).then((r) => r.text()),
+    fetch(`${baseUrl}/i18n.js`).then((r) => r.text()),
+    fetch(`${baseUrl}/slots-club.js`).then((r) => r.text()),
+    fetch(`${baseUrl}/styles.css`).then((r) => r.text()),
+    fetch(`${baseUrl}/client/styles.css`).then((r) => r.text()),
+  ]);
+
+  assert.equal(healthRes.status, 200);
+  const healthJson = await healthRes.json();
+  assert.equal(healthJson.ok, true);
+
+  assert.match(lobbyHtml, /class="route-balance-readout club-balance-box" aria-live="polite" data-auth-only hidden/);
+  assert.match(clubHtml, /class="route-balance-readout club-balance-box" data-auth-only hidden/);
+  assert.match(clubHtml, /Virtual credits only · Demo play with no real-money risk\./);
+  assert.match(roomHtml, /Virtual credits only · Demo play with no real-money risk\./);
+  assert.match(loginHtml, /href="\/wallet" data-auth-only hidden/);
+  assert.match(lobbyHtml, /auth-loading/);
+  assert.match(clubHtml, /auth-loading/);
+  assert.match(roomHtml, /auth-loading/);
+
+  assert.doesNotMatch(clubJs, /seedCachedBalance/);
+  assert.match(clubJs, /buildCabinetFallbackSvg/);
+  const preloadMatches = clubJs.match(/function preloadSlotAssets\s*\(/g) ?? [];
+  assert.equal(preloadMatches.length, 1);
+
+  assert.match(stylesCss, /prefers-reduced-motion:\s*reduce/);
+  assert.match(stylesCss, /prefers-contrast:\s*more/);
+  assert.match(roomCss, /prefers-reduced-motion:\s*reduce/);
+  assert.match(roomCss, /prefers-contrast:\s*more/);
+
+  // English default even when browser navigator reports Spanish
+  const i18nWin = {
+    localStorage: { getItem: () => null, setItem: () => {} },
+    navigator: { language: "es-MX" },
+  };
+  vm.runInNewContext(i18nJs, { window: i18nWin });
+  assert.equal(i18nWin.BajaI18n.getStoredLang(), "en");
+});
+
+test("Guest HTTP /api/play succeeds cleanly across slots and table games without unexpected 400 errors", async () => {
+  const initRes = await fetch(`${baseUrl}/api/state`);
+  assert.equal(initRes.status, 200);
+  const setCookie = initRes.headers.get("set-cookie");
+  const cookie = setCookie ? setCookie.split(";")[0] : "";
+  assert.ok(cookie);
+
+  const plays = [
+    { game: "cosmic-slots", bet: 1 },
+    { game: "neon-royale", bet: 1 },
+    { game: "jungle-slots", bet: 1 },
+    { game: "norse-slots", bet: 1 },
+    { game: "baccarat", bet: 5, choice: "player" },
+    { game: "roulette", bet: 5, choice: 0 },
+    { game: "craps", bet: 5, choice: "pass" },
+    { game: "threecard", bet: 5, choice: "ante" },
+    { game: "dice", bet: 5, choice: 3 },
+    { game: "coin", bet: 5, choice: "heads" },
+  ];
+
+  for (const payload of plays) {
+    const res = await fetch(`${baseUrl}/api/play`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({
+        ...payload,
+        requestId: `guest-${payload.game}-${Date.now()}`,
+      }),
+    });
+    assert.equal(res.status, 200, `Expected 200 for guest ${payload.game}`);
+    const body = await res.json();
+    assert.equal(typeof body.balance, "number");
+  }
+});
+
+

@@ -21,8 +21,8 @@ baja-casino/
 │   └── slot-machines.md          # Slot machine catalog (classic + variance themes)
 ├── src/
 │   ├── assets/
-│   │   └── images/               # Slot cabinet artwork (incl. slot_cabinet_jungle.svg,
-│   │   │                           slot_cabinet_norse.svg, slot_machine_neon.svg)
+│   │   └── images/               # Slot cabinet artwork (incl. slot_cabinet_jungle_1797013646763.jpg,
+│   │   │                           slot_cabinet_norse_1797013648097.jpg, slot_machine_neon_1797013645520.jpg & SVG assets)
 │   ├── rng/
 │   │   └── slots.js              # THEMED_SLOT_MACHINES, VARIANCE_SLOT_IDS, paytables
 │   ...

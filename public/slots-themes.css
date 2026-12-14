@@ -6,21 +6,21 @@
    ========================================================================== */
 
 :root {
-  --slot-bg-deep: #090b16;
-  --slot-bg-mid: #12172d;
-  --slot-surface: #171e38;
-  --slot-surface-raised: #1e2747;
-  --slot-primary: #7c5cff;
-  --slot-secondary: #38bdf8;
-  --slot-accent: #f4d06f;
-  --slot-glow: rgba(124, 92, 255, 0.42);
-  --slot-border: rgba(124, 92, 255, 0.36);
-  --slot-text: #f3f6ff;
-  --slot-text-muted: #a6b2d4;
-  --slot-reel-bg: rgba(8, 11, 24, 0.88);
-  --slot-reel-frame: rgba(244, 208, 111, 0.45);
-  --slot-win-flash: #fde047;
-  --slot-marquee-grad: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #f472b6 100%);
+  --slot-bg-deep: #050b18;
+  --slot-bg-mid: #0a162d;
+  --slot-surface: #0e1f3d;
+  --slot-surface-raised: #132950;
+  --slot-primary: #3b82f6;
+  --slot-secondary: #22d3ee;
+  --slot-accent: #7dd3fc;
+  --slot-glow: rgba(34, 211, 238, 0.42);
+  --slot-border: rgba(34, 211, 238, 0.36);
+  --slot-text: #e6f4ff;
+  --slot-text-muted: #8bb8e8;
+  --slot-reel-bg: rgba(5, 11, 24, 0.9);
+  --slot-reel-frame: rgba(34, 211, 238, 0.48);
+  --slot-win-flash: #67e8f9;
+  --slot-marquee-grad: linear-gradient(135deg, #22d3ee 0%, #3b82f6 52%, #93c5fd 100%);
 }
 
 /* 1. Cosmic Odyssey */
@@ -143,44 +143,44 @@
   --slot-marquee-grad: linear-gradient(135deg, #fbbf24 0%, #b45309 55%, #dc2626 100%);
 }
 
-/* 7. Roaring Forties (Art Deco) */
+/* 7. Roaring Forties (Art Deco Cobalt) */
 [data-realm="roaring"],
 [data-machine="roaring"] {
-  --slot-bg-deep: #0d0b09;
-  --slot-bg-mid: #1c1812;
-  --slot-surface: #252017;
-  --slot-surface-raised: #322b1e;
-  --slot-primary: #5eead4;
-  --slot-secondary: #f5f0e1;
-  --slot-accent: #fde68a;
-  --slot-glow: rgba(94, 234, 212, 0.42);
-  --slot-border: rgba(94, 234, 212, 0.48);
-  --slot-text: #faf6eb;
-  --slot-text-muted: #cbc0a6;
-  --slot-reel-bg: rgba(12, 10, 8, 0.93);
-  --slot-reel-frame: rgba(94, 234, 212, 0.65);
-  --slot-win-flash: #fef08a;
-  --slot-marquee-grad: linear-gradient(135deg, #e7f5fb 0%, #5eead4 50%, #0e4f66 100%);
+  --slot-bg-deep: #050b18;
+  --slot-bg-mid: #0a162d;
+  --slot-surface: #0e1f3d;
+  --slot-surface-raised: #152b52;
+  --slot-primary: #22d3ee;
+  --slot-secondary: #3b82f6;
+  --slot-accent: #e6f4ff;
+  --slot-glow: rgba(34, 211, 238, 0.44);
+  --slot-border: rgba(34, 211, 238, 0.48);
+  --slot-text: #e6f4ff;
+  --slot-text-muted: #8bb8e8;
+  --slot-reel-bg: rgba(5, 11, 24, 0.93);
+  --slot-reel-frame: rgba(34, 211, 238, 0.65);
+  --slot-win-flash: #7dd3fc;
+  --slot-marquee-grad: linear-gradient(135deg, #e6f4ff 0%, #22d3ee 52%, #3b82f6 100%);
 }
 
 /* 8. Aztec Temple */
 [data-realm="aztec"],
 [data-machine="aztec"] {
-  --slot-bg-deep: #06140d;
-  --slot-bg-mid: #0c2618;
-  --slot-surface: #123321;
-  --slot-surface-raised: #18442c;
-  --slot-primary: #06b6d4;
-  --slot-secondary: #f59e0b;
-  --slot-accent: #fcd34d;
-  --slot-glow: rgba(6, 182, 212, 0.45);
-  --slot-border: rgba(56, 189, 248, 0.42);
-  --slot-text: #ecfdf5;
-  --slot-text-muted: #98d4b7;
-  --slot-reel-bg: rgba(5, 18, 11, 0.92);
+  --slot-bg-deep: #050d1a;
+  --slot-bg-mid: #091a2e;
+  --slot-surface: #0d253d;
+  --slot-surface-raised: #133352;
+  --slot-primary: #22d3ee;
+  --slot-secondary: #38bdf8;
+  --slot-accent: #7dd3fc;
+  --slot-glow: rgba(34, 211, 238, 0.45);
+  --slot-border: rgba(56, 189, 248, 0.44);
+  --slot-text: #e6f4ff;
+  --slot-text-muted: #8bb8e8;
+  --slot-reel-bg: rgba(5, 13, 26, 0.92);
   --slot-reel-frame: rgba(56, 189, 248, 0.56);
-  --slot-win-flash: #6ee7b7;
-  --slot-marquee-grad: linear-gradient(135deg, #22d3ee 0%, #06b6d4 45%, #38bdf8 100%);
+  --slot-win-flash: #67e8f9;
+  --slot-marquee-grad: linear-gradient(135deg, #e6f4ff 0%, #22d3ee 48%, #3b82f6 100%);
 }
 
 /* 9. Cyber Vault */
@@ -206,21 +206,81 @@
 /* 10. Lucky Classic */
 [data-realm="lucky"],
 [data-machine="lucky"] {
-  --slot-bg-deep: #06150c;
-  --slot-bg-mid: #0c2918;
-  --slot-surface: #123821;
-  --slot-surface-raised: #194a2c;
-  --slot-primary: #22c55e;
-  --slot-secondary: #eab308;
-  --slot-accent: #fde047;
-  --slot-glow: rgba(34, 197, 94, 0.46);
-  --slot-border: rgba(250, 204, 21, 0.46);
-  --slot-text: #f0fdf4;
-  --slot-text-muted: #9fd9b2;
-  --slot-reel-bg: rgba(5, 19, 10, 0.91);
-  --slot-reel-frame: rgba(250, 204, 21, 0.62);
+  --slot-bg-deep: #050b18;
+  --slot-bg-mid: #0a162d;
+  --slot-surface: #0e1f3d;
+  --slot-surface-raised: #152b52;
+  --slot-primary: #22d3ee;
+  --slot-secondary: #3b82f6;
+  --slot-accent: #7dd3fc;
+  --slot-glow: rgba(34, 211, 238, 0.46);
+  --slot-border: rgba(34, 211, 238, 0.48);
+  --slot-text: #e6f4ff;
+  --slot-text-muted: #93c5fd;
+  --slot-reel-bg: rgba(5, 11, 24, 0.92);
+  --slot-reel-frame: rgba(56, 189, 248, 0.62);
+  --slot-win-flash: #67e8f9;
+  --slot-marquee-grad: linear-gradient(135deg, #e6f4ff 0%, #22d3ee 48%, #3b82f6 100%);
+}
+
+/* 11. Jungle Temple Riches */
+[data-realm="jungle"],
+[data-machine="jungle"] {
+  --slot-bg-deep: #050b18;
+  --slot-bg-mid: #0a1830;
+  --slot-surface: #0e2242;
+  --slot-surface-raised: #14305a;
+  --slot-primary: #38bdf8;
+  --slot-secondary: #22d3ee;
+  --slot-accent: #bae6fd;
+  --slot-glow: rgba(56, 189, 248, 0.46);
+  --slot-border: rgba(34, 211, 238, 0.45);
+  --slot-text: #e6f4ff;
+  --slot-text-muted: #93c5fd;
+  --slot-reel-bg: rgba(5, 11, 24, 0.92);
+  --slot-reel-frame: rgba(34, 211, 238, 0.58);
+  --slot-win-flash: #7dd3fc;
+  --slot-marquee-grad: linear-gradient(135deg, #bae6fd 0%, #22d3ee 52%, #3b82f6 100%);
+}
+
+/* 12. Asgard Thunder Reels */
+[data-realm="norse"],
+[data-machine="norse"] {
+  --slot-bg-deep: #070d1a;
+  --slot-bg-mid: #101b33;
+  --slot-surface: #162442;
+  --slot-surface-raised: #1e3159;
+  --slot-primary: #60a5fa;
+  --slot-secondary: #f59e0b;
+  --slot-accent: #93c5fd;
+  --slot-glow: rgba(96, 165, 250, 0.48);
+  --slot-border: rgba(147, 197, 253, 0.44);
+  --slot-text: #eff6ff;
+  --slot-text-muted: #9ec0f0;
+  --slot-reel-bg: rgba(7, 12, 24, 0.93);
+  --slot-reel-frame: rgba(147, 197, 253, 0.58);
   --slot-win-flash: #fde047;
-  --slot-marquee-grad: linear-gradient(135deg, #4ade80 0%, #22c55e 45%, #fde047 100%);
+  --slot-marquee-grad: linear-gradient(135deg, #93c5fd 0%, #3b82f6 52%, #fbbf24 100%);
+}
+
+/* 13. Neon Royale Jackpot */
+[data-realm="neon"],
+[data-machine="neon"] {
+  --slot-bg-deep: #0b0516;
+  --slot-bg-mid: #170a2e;
+  --slot-surface: #210f42;
+  --slot-surface-raised: #2d1459;
+  --slot-primary: #f43f5e;
+  --slot-secondary: #22d3ee;
+  --slot-accent: #f472b6;
+  --slot-glow: rgba(244, 63, 94, 0.48);
+  --slot-border: rgba(34, 211, 238, 0.46);
+  --slot-text: #fdf2f8;
+  --slot-text-muted: #e5b8dc;
+  --slot-reel-bg: rgba(11, 5, 22, 0.93);
+  --slot-reel-frame: rgba(244, 114, 182, 0.6);
+  --slot-win-flash: #22d3ee;
+  --slot-marquee-grad: linear-gradient(135deg, #22d3ee 0%, #c084fc 50%, #f43f5e 100%);
 }
 
 /* ==========================================================================
@@ -285,5 +345,22 @@
 @media (prefers-reduced-motion: reduce) {
   .slots-particle-canvas {
     display: none;
+  }
+  .slots-stage-themed,
+  .slots-cabinet-frame,
+  .slots-spin-cta {
+    transition: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .slots-cabinet-frame,
+  .slots-reel-window {
+    border-color: #7dd3fc;
+  }
+  .slots-cabinet-marquee {
+    background: none;
+    color: #ffffff;
+    -webkit-text-fill-color: #ffffff;
   }
 }

@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#080e0c" />
+    <meta name="theme-color" content="#050b18" />
     <meta
       name="description"
-      content="Lucky Lounge Dedicated Slots Club Lobby featuring 10 unique machines: 5×4 high-variance cabinets, 5×3 themed cabinets, and Lucky Slots Original with USD and MXN (Pesos) rewards."
+      content="Lucky Lounge Dedicated Slots Club Lobby featuring 13 unique machines: 5×4 high-variance cabinets, 5×3 themed cabinets, and Lucky Slots Original with USD and MXN (Pesos) rewards."
     />
     <title>Lucky Lounge — Slots Club Lobby</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="/slots-themes.css" />
   <script src="/slots-particles.js" defer></script>
 </head>
-  <body class="ll-theme" data-realm="cosmic" data-slots-view="gallery">
+  <body class="ll-theme auth-loading" data-realm="cosmic" data-slots-view="gallery">
     <div id="coin-shower" class="coin-shower" aria-hidden="true"></div>
 
     <div id="game-splash" class="game-splash" aria-hidden="true">
@@ -54,12 +54,12 @@
         <a class="lounge-route-link" href="/login" data-nav-account>Account</a>
       </nav>
       <div class="route-action-zone club-action-zone">
-        <div class="route-balance-readout club-balance-box" aria-live="polite">
+        <div class="route-balance-readout club-balance-box" data-auth-only hidden aria-live="polite">
           <span id="club-currency-label">BANKROLL · USD</span>
           <strong id="club-balance-money" data-global-balance>Loading…</strong>
           <small id="club-balance-credits" data-global-credits>— credits</small>
         </div>
-        <a class="route-balance-action" href="/wallet">+ Wallet</a>
+        <a class="route-balance-action" href="/wallet" data-auth-only hidden>+ Wallet</a>
         <button id="exit-to-lobby-btn" class="exit-to-lobby-btn" type="button" aria-label="Exit full-screen slot machine and return to the lobby"><span class="exit-mark" aria-hidden="true">⇱</span><span>Exit to Lobby</span></button>
       </div>
     </header>
@@ -85,10 +85,10 @@
       <section id="slots-gallery-view" class="slots-gallery-view" aria-labelledby="slots-gallery-heading">
         <header class="slots-gallery-header">
           <div class="slots-gallery-copy">
-            <p class="club-kicker">DEDICATED VIP SLOTS CLUB · 10 SIGNATURE CABINETS</p>
+            <p class="club-kicker">DEDICATED VIP SLOTS CLUB · 13 SIGNATURE CABINETS</p>
             <h1 id="slots-gallery-heading" class="font-display">Slots Lobby Gallery</h1>
             <p class="club-subtitle">
-              Browse all ten reel cabinets in one dedicated slots floor—from 40-line 5×4 high-variance vaults to 5×3 themed cabinets and Lucky Slots Original, with payouts formatted in USD or MXN (Pesos).
+              Browse all thirteen reel cabinets in one dedicated slots floor—from 40-line 5×4 high-variance vaults to 5×3 themed cabinets and Lucky Slots Original, with payouts formatted in USD or MXN (Pesos).
             </p>
           </div>
           <figure class="slots-gallery-banner">
@@ -98,9 +98,9 @@
 
         <div class="slots-gallery-toolbar">
           <div class="slots-filter-group" role="tablist" aria-label="Filter slot machines by family">
-            <button type="button" class="slots-filter-tab active" data-slots-filter="all" role="tab" aria-selected="true">All Slots (10)</button>
-            <button type="button" class="slots-filter-tab" data-slots-filter="variance" role="tab" aria-selected="false">5×4 Variance (3)</button>
-            <button type="button" class="slots-filter-tab" data-slots-filter="signature" role="tab" aria-selected="false">5×3 Signature (6)</button>
+            <button type="button" class="slots-filter-tab active" data-slots-filter="all" role="tab" aria-selected="true">All Slots (13)</button>
+            <button type="button" class="slots-filter-tab" data-slots-filter="variance" role="tab" aria-selected="false">5×4 Variance (4)</button>
+            <button type="button" class="slots-filter-tab" data-slots-filter="signature" role="tab" aria-selected="false">5×3 Signature (8)</button>
             <button type="button" class="slots-filter-tab" data-slots-filter="classic" role="tab" aria-selected="false">Classic Original (1)</button>
           </div>
           <label class="slots-gallery-search-wrap">
@@ -110,7 +110,7 @@
         </div>
 
         <p id="slots-gallery-status" class="slots-gallery-status" aria-live="polite">
-          10 slot cabinets open · Mystery Jackpots &amp; USD / MXN (Pesos) payouts active
+          13 slot cabinets open · Mystery Jackpots &amp; USD / MXN (Pesos) payouts active
         </p>
 
         <div id="slots-gallery-grid" class="slots-gallery-grid">
@@ -163,6 +163,24 @@
               <p>Neon mainframe vault delivering Vault Hack boosts up to ×12 and stacked wild reels.</p>
               <div class="slots-card-footer">
                 <span class="slots-card-specs">30 Paylines · Vault Hack</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="neon" data-machine-category="variance">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_machine_neon_1797013645520.jpg" alt="Neon Royale Jackpot 5×4 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×4 VARIANCE · 40 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Neon Royale Jackpot</h2>
+                <span class="slots-card-top">1200× Top</span>
+              </div>
+              <p>High-voltage neon 5×4 cabinet with Locked Multiplier Wilds and Neon Overdrive spins.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">40 Paylines · Neon Wilds</span>
                 <span class="slots-card-cta">Play Cabinet →</span>
               </div>
             </div>
@@ -276,6 +294,42 @@
             </div>
           </button>
 
+          <button type="button" class="slots-gallery-card" data-gallery-machine="jungle" data-machine-category="signature">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_cabinet_jungle_1797013646763.jpg" alt="Jungle Temple Riches 5×3 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×3 SIGNATURE · 10 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Jungle Temple Riches</h2>
+                <span class="slots-card-top">Idol 3×</span>
+              </div>
+              <p>Ancient canopy temple cabinet with Golden Idol multipliers and Fever Lock Respins.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">10 Lines · Idol 3×</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="norse" data-machine-category="signature">
+            <div class="slots-card-art">
+              <img src="/src/assets/images/slot_cabinet_norse_1797013648097.jpg" alt="Asgard Thunder Reels 5×3 slot machine cabinet" referrerPolicy="no-referrer" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×3 SIGNATURE · 15 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Asgard Thunder Reels</h2>
+                <span class="slots-card-top">Storm 4×</span>
+              </div>
+              <p>Nordic storm reels powered by Mjölnir lightning wilds and Valhalla bonus spins.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">15 Lines · Storm 4×</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
           <button type="button" class="slots-gallery-card" data-gallery-machine="lucky" data-machine-category="classic">
             <div class="slots-card-art">
               <img src="/src/assets/images/slot_cabinet_lucky_1796861336324.jpg" alt="Lucky Slots Classic Original cabinet" referrerPolicy="no-referrer" />
@@ -300,9 +354,9 @@
       <section class="club-stage-header" aria-labelledby="club-heading">
         <div class="club-title-block">
           <p class="club-kicker">UNIFIED VIP SLOTS CLUB · 5×4 VARIANCE, 5×3 SIGNATURE &amp; LUCKY ORIGINAL</p>
-          <h1 id="club-heading">Ten Signature Machines. Tap-to-Stop Reels.</h1>
+          <h1 id="club-heading">Thirteen Signature Machines. Tap-to-Stop Reels.</h1>
           <p class="club-subtitle">
-            Play 40-line 5×4 high-variance cabinets with Stacked Wilds, six Emerald &amp; Brushed Gold 5×3 machines, and Lucky Slots Original—with payouts formatted automatically in USD or MXN (Pesos).
+            Play 40-line 5×4 high-variance cabinets with Stacked Wilds, eight signature 5×3 themed machines, and Lucky Slots Original—with payouts formatted automatically in USD or MXN (Pesos).
           </p>
           <div class="club-quick-actions" role="toolbar" aria-label="Cabinet presentation and widget menus">
             <button id="back-to-slots-lobby-btn" type="button" class="club-widget-trigger club-lobby-back-btn">
@@ -312,7 +366,7 @@
               <span aria-hidden="true">⛶</span> Full Screen Arcade
             </button>
             <button id="club-inline-machines-btn" type="button" class="club-widget-trigger" data-panel-toggle="machines" aria-expanded="false" aria-controls="club-machines-dropdown">
-              Machines (10) <span aria-hidden="true">▾</span>
+              Machines (13) <span aria-hidden="true">▾</span>
             </button>
             <button id="club-inline-widgets-btn" type="button" class="club-widget-trigger" data-panel-toggle="widgets" aria-expanded="false" aria-controls="club-sidebar-drawer">
               Paytable &amp; Widgets <span aria-hidden="true">▾</span>
@@ -365,7 +419,7 @@
             <span aria-hidden="true">▾</span>
           </button>
         </div>
-        <div class="fs-hud-center" aria-live="polite">
+        <div class="fs-hud-center" data-auth-only hidden aria-live="polite">
           <span class="fs-balance-label" id="fs-currency-label">BANKROLL</span>
           <strong id="fs-balance-value">—</strong>
         </div>
@@ -386,7 +440,7 @@
 
       <div id="club-machines-dropdown" class="club-dropdown-sheet" role="dialog" aria-label="Select slot machine" hidden>
         <div class="panel-popover-head">
-          <strong>Select Machine (10)</strong>
+          <strong>Select Machine (13)</strong>
           <button type="button" class="panel-close-btn" data-panel-close aria-label="Close machine selector">✕</button>
         </div>
         <div class="dropdown-section-label">5×4 Variance Cabinets</div>
@@ -394,6 +448,7 @@
           <button type="button" class="dd-machine-btn" data-dd-realm="roaring"><strong>Roaring Forties</strong><span>40 Lines · Stacked Wild</span></button>
           <button type="button" class="dd-machine-btn" data-dd-realm="aztec"><strong>Aztec Sun Temple</strong><span>25 Lines · Solar ×10</span></button>
           <button type="button" class="dd-machine-btn" data-dd-realm="cybervault"><strong>Cyber Neon Vault</strong><span>30 Lines · Hack ×12</span></button>
+          <button type="button" class="dd-machine-btn" data-dd-realm="neon"><strong>Neon Royale Jackpot</strong><span>40 Lines · Neon Wilds</span></button>
         </div>
         <div class="dropdown-section-label">5×3 Signature Cabinets</div>
         <div class="dropdown-machine-grid" id="dropdown-classic-list">
@@ -403,6 +458,8 @@
           <button type="button" class="dd-machine-btn" data-dd-realm="cyber"><strong>Cyber Vault 2099</strong><span>Overclock 1/10</span></button>
           <button type="button" class="dd-machine-btn" data-dd-realm="pirate"><strong>Corsair Plunder</strong><span>Chest Scatter +3×</span></button>
           <button type="button" class="dd-machine-btn" data-dd-realm="western"><strong>Outlaw Gold Rush</strong><span>Sheriff 2× · 1/12</span></button>
+          <button type="button" class="dd-machine-btn" data-dd-realm="jungle"><strong>Jungle Temple Riches</strong><span>10 Lines · Idol 3×</span></button>
+          <button type="button" class="dd-machine-btn" data-dd-realm="norse"><strong>Asgard Thunder Reels</strong><span>15 Lines · Storm 4×</span></button>
         </div>
         <div class="dropdown-section-label">Classic Original</div>
         <div class="dropdown-machine-grid" id="dropdown-original-list">
@@ -436,6 +493,13 @@
           <div class="machine-card-meta">
             <strong>Cyber Neon Vault</strong>
             <span>30 Lines · Hack ×12</span>
+          </div>
+        </button>
+        <button type="button" class="club-machine-card neon-card" data-realm-btn="neon" aria-pressed="false">
+          <img src="/src/assets/images/slot_machine_neon_1797013645520.jpg" alt="Neon Royale Jackpot slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Neon Royale Jackpot</strong>
+            <span>40 Lines · Neon Wilds</span>
           </div>
         </button>
       </section>
@@ -483,6 +547,20 @@
             <span>Sheriff 2× · 1/12 Bounty</span>
           </div>
         </button>
+        <button type="button" class="club-machine-card" data-realm-btn="jungle" aria-pressed="false">
+          <img src="/src/assets/images/slot_cabinet_jungle_1797013646763.jpg" alt="Jungle Temple Riches slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Jungle Temple Riches</strong>
+            <span>10 Lines · Idol 3×</span>
+          </div>
+        </button>
+        <button type="button" class="club-machine-card" data-realm-btn="norse" aria-pressed="false">
+          <img src="/src/assets/images/slot_cabinet_norse_1797013648097.jpg" alt="Asgard Thunder Reels slot machine" referrerPolicy="no-referrer" />
+          <div class="machine-card-meta">
+            <strong>Asgard Thunder Reels</strong>
+            <span>15 Lines · Storm 4×</span>
+          </div>
+        </button>
         <button type="button" class="club-machine-card" data-realm-btn="lucky" aria-pressed="false">
           <img src="/src/assets/images/slot_cabinet_lucky_1796861336324.jpg" alt="Lucky Slots Original slot machine" referrerPolicy="no-referrer" />
           <div class="machine-card-meta">
@@ -494,6 +572,7 @@
 
       <section class="club-arena">
         <div class="club-cabinet" id="club-cabinet">
+          <canvas id="slots-particle-canvas" class="slots-particle-canvas" aria-hidden="true"></canvas>
           <div id="variance-marquee" class="variance-marquee" hidden>
             <div class="variance-marquee-head">
               <h2 id="variance-marquee-title">ROARING FORTIES</h2>
@@ -610,7 +689,7 @@
 
           <div id="variance-hud" class="variance-hud" hidden>
             <div class="variance-status-strip">
-              <div class="variance-stat-block">
+              <div class="variance-stat-block" data-auth-only hidden>
                 <span>CREDIT</span>
                 <strong id="variance-credit-val">5,000</strong>
               </div>
@@ -629,11 +708,15 @@
               <button id="variance-free-spin-btn" class="free-spin-btn" type="button" hidden>
                 FREE (<span id="variance-free-count">0</span>)
               </button>
+              <button id="variance-guest-refill" class="club-guest-refill-btn variance-guest-refill" type="button" hidden>
+                Reset Demo
+              </button>
               <button id="variance-spin-btn" class="variance-spin-btn" type="button">SPIN</button>
               <button id="variance-auto-btn" class="variance-auto-btn" type="button" aria-pressed="false">AUTO</button>
               <button id="variance-mute-btn" class="variance-mute-btn" type="button" aria-label="Toggle sound effects" aria-pressed="false">🔊</button>
             </div>
           </div>
+          <p class="club-play-note">Virtual credits only · Demo play with no real-money risk.</p>
         </div>
 
         <aside id="club-sidebar-drawer" class="club-sidebar" aria-label="Cabinet widgets, paytable, and win log">

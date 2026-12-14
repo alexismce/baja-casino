@@ -309,18 +309,29 @@ document.addEventListener("click", (event) => {
 });
 
 function updateBalance(balance, { broadcast = false } = {}) {
-  const signedIn = Boolean(currentAccount) || Boolean(window.LuckyLoungeShell?.isAuthenticated?.());
+  const shell = window.LuckyLoungeShell;
+  const signedIn = Boolean(currentAccount) || Boolean(shell?.isAuthenticated?.());
   if (!signedIn) {
     displayedBalance = undefined;
-    balanceElement.textContent = "—";
+    if (shell?.clearBalanceElement) {
+      shell.clearBalanceElement(balanceElement, "—");
+    } else {
+      balanceElement.textContent = "—";
+    }
     return;
   }
   const numeric = Number(balance);
   if (!Number.isFinite(numeric)) return;
-  window.LuckyLoungeShell?.setBalance(numeric, { broadcast });
-  const nextBalance = window.LuckyLoungeShell
-    ? window.LuckyLoungeShell.formatReadout(numeric)
-    : `${numeric.toLocaleString()} credits`;
+  shell?.setBalance(numeric, { broadcast });
+  if (shell?.animateBalanceElement) {
+    shell.animateBalanceElement(balanceElement, numeric, {
+      animate: true,
+      format: (val) => shell.formatReadout(val),
+    });
+    displayedBalance = numeric;
+    return;
+  }
+  const nextBalance = `${numeric.toLocaleString()} credits`;
   if (balanceElement.textContent === nextBalance) return;
   balanceElement.textContent = nextBalance;
   const isCreditIncrease = displayedBalance !== undefined && numeric > displayedBalance;
@@ -335,7 +346,7 @@ function updateBalance(balance, { broadcast = false } = {}) {
 window.LuckyLoungeShell?.onChange(({ authenticated, balance }) => {
   if (!authenticated) {
     displayedBalance = undefined;
-    balanceElement.textContent = "—";
+    window.LuckyLoungeShell?.clearBalanceElement?.(balanceElement, "—");
     return;
   }
   if (typeof balance === "number") {
@@ -1057,4 +1068,14 @@ function appendLobbyFeedEvent(ev) {
 socket.on("lobby_event", appendLobbyFeedEvent);
 socket.on("connect", () => {
   void loadLobbyConfig();
+});
+
+document.querySelectorAll(".slot-showcase-card img").forEach((img) => {
+  img.addEventListener("error", () => {
+    if (img.dataset.fallbackApplied === "true") return;
+    img.dataset.fallbackApplied = "true";
+    const label = (img.alt || "Lucky Lounge Slot").replace(/[<>&"']/g, "").slice(0, 32);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0e1f3d"/><stop offset="100%" stop-color="#050b18"/></linearGradient></defs><rect width="320" height="220" rx="16" fill="url(#g)"/><rect x="14" y="14" width="292" height="192" rx="12" fill="none" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="2"/><rect x="44" y="42" width="232" height="96" rx="10" fill="#071631" stroke="#3b82f6" stroke-width="1.5"/><text x="160" y="96" fill="#22d3ee" font-family="system-ui,sans-serif" font-size="24" font-weight="800" text-anchor="middle">7 · 7 · 7</text><text x="160" y="172" fill="#e6f4ff" font-family="system-ui,sans-serif" font-size="14" font-weight="700" text-anchor="middle">${label}</text></svg>`;
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  });
 });

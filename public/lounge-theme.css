@@ -5,23 +5,23 @@
    ============================================================================ */
 :root {
   color-scheme: dark;
-  --ll-bg: #091220;
-  --ll-bg-deep: #050a14;
-  --ll-surface: #0e1a2e;
-  --ll-surface-translucent: rgba(6, 12, 22, 0.94);
-  --ll-surface-raised: #13223a;
-  --ll-surface-well: #0a1424;
-  --ll-felt: #0c2438;
-  --ll-brass: #5eead4;
-  --ll-brass-bright: #38bdf8;
-  --ll-brass-dim: #145c74;
-  --ll-cream: #e7f5fb;
-  --ll-muted: #7fc9d9;
-  --ll-border: rgba(94, 234, 212, 0.22);
-  --ll-border-brass: rgba(56, 189, 248, 0.36);
-  --ll-win: #5eead4;
+  --ll-bg: #050b18;
+  --ll-bg-deep: #030712;
+  --ll-surface: #0a162d;
+  --ll-surface-translucent: rgba(5, 11, 24, 0.94);
+  --ll-surface-raised: #0e1f3d;
+  --ll-surface-well: #060f21;
+  --ll-felt: #0b2247;
+  --ll-brass: #22d3ee;
+  --ll-brass-bright: #3b82f6;
+  --ll-brass-dim: #1d4ed8;
+  --ll-cream: #e6f4ff;
+  --ll-muted: #8bb8e8;
+  --ll-border: rgba(34, 211, 238, 0.24);
+  --ll-border-brass: rgba(59, 130, 246, 0.42);
+  --ll-win: #22d3ee;
   --ll-warn: #f5b942;
-  --ll-loss: #e4717a;
+  --ll-loss: #f472b6;
   --ll-font-display: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
   --ll-font-body: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --ll-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -35,8 +35,8 @@
   --color-brass-bright: var(--ll-brass-bright);
   --color-cream: var(--ll-cream);
   --color-text-muted: var(--ll-muted);
-  --color-divider: #1e3a59;
-  --color-success: #0f766e;
+  --color-divider: #1d355e;
+  --color-success: #0284c7;
   --color-success-bright: var(--ll-win);
   --color-ruby: var(--ll-loss);
   --font-heading: var(--ll-font-display);
@@ -49,8 +49,9 @@ body.ll-theme,
 html.ll-theme > body {
   background-color: var(--ll-bg);
   background-image:
-    linear-gradient(180deg, rgba(9, 18, 32, 0.86) 0%, rgba(6, 12, 22, 0.90) 52%, rgba(4, 8, 16, 0.98) 100%),
-    radial-gradient(ellipse at 50% 6%, rgba(56, 189, 248, 0.10), transparent 56%),
+    linear-gradient(180deg, rgba(5, 11, 24, 0.88) 0%, rgba(5, 11, 24, 0.92) 52%, rgba(3, 7, 18, 0.98) 100%),
+    radial-gradient(ellipse at 50% 6%, rgba(34, 211, 238, 0.14), transparent 56%),
+    radial-gradient(ellipse at 82% 86%, rgba(59, 130, 246, 0.12), transparent 52%),
     url("/assets/aistudio/baja-casino-bg_0c940577.jpg");
   background-size: cover;
   background-position: center top;
@@ -69,6 +70,16 @@ html.ll-theme > body {
 
 .ll-tabular {
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ll-cream: #ffffff;
+    --ll-muted: #c7e5ff;
+    --ll-border: rgba(125, 211, 252, 0.65);
+    --ll-border-brass: #7dd3fc;
+    --color-divider: #60a5fa;
+  }
 }
 
 [hidden] {

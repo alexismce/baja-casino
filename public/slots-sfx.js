@@ -147,6 +147,36 @@
         launchEnd: 560,
         fanfareScale: [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66],
       },
+      jungle: {
+        tickWave: "sine",
+        tickBase: 225,
+        stopWave: "triangle",
+        stopBase: 128,
+        hypeWave: "triangle",
+        launchStart: 160,
+        launchEnd: 460,
+        fanfareScale: [329.63, 392.0, 493.88, 587.33, 783.99, 987.77],
+      },
+      norse: {
+        tickWave: "sawtooth",
+        tickBase: 190,
+        stopWave: "triangle",
+        stopBase: 105,
+        hypeWave: "sawtooth",
+        launchStart: 130,
+        launchEnd: 390,
+        fanfareScale: [261.63, 311.13, 392.0, 523.25, 622.25, 783.99],
+      },
+      neon: {
+        tickWave: "square",
+        tickBase: 350,
+        stopWave: "sawtooth",
+        stopBase: 190,
+        hypeWave: "square",
+        launchStart: 250,
+        launchEnd: 790,
+        fanfareScale: [440.0, 554.37, 659.25, 880.0, 1108.73, 1318.51],
+      },
     };
 
     function activeProfile() {
@@ -156,10 +186,16 @@
     try {
       const savedTrack = localStorage.getItem("lucky-lounge-soundtrack");
       if (TRACKS.includes(savedTrack)) currentTrack = savedTrack;
-      const savedVol = localStorage.getItem("lucky-lounge-volume");
-      if (savedVol !== null) {
-        const parsed = Number(savedVol);
+      const savedSlotsVol = localStorage.getItem("lucky-slots-volume");
+      const savedLoungeVol = localStorage.getItem("lucky-lounge-volume");
+      if (savedSlotsVol !== null) {
+        const parsed = Number(savedSlotsVol);
         if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) volume = parsed;
+      } else if (savedLoungeVol !== null) {
+        const parsed = Number(savedLoungeVol);
+        if (Number.isFinite(parsed) && parsed >= 0) {
+          volume = parsed > 1 ? Math.min(1, parsed / 100) : parsed;
+        }
       }
       if (localStorage.getItem("lucky-lounge-sound") === "off") enabled = false;
     } catch {
@@ -334,7 +370,8 @@
     function setVolume(nextVal) {
       volume = Math.max(0, Math.min(1, Number(nextVal) || 0));
       try {
-        localStorage.setItem("lucky-lounge-volume", String(volume));
+        localStorage.setItem("lucky-slots-volume", String(volume));
+        localStorage.setItem("lucky-lounge-volume", String(Math.round(volume * 100)));
       } catch {}
       if (masterGain && audioCtx) {
         masterGain.gain.setTargetAtTime(enabled ? volume : 0, audioCtx.currentTime, 0.03);

@@ -19,7 +19,7 @@ Classic machines use a 5×3 grid. Variance machines (`isVariance: true`) use a 5
 - **Layout / paylines:** 5×3, 10 paylines
 - **Type:** Classic (`isVariance: false`)
 - **Theme:** `jungle`
-- **Artwork:** `/src/assets/images/slot_cabinet_jungle.svg`
+- **Artwork:** `/src/assets/images/slot_cabinet_jungle_1797013646763.jpg` (SVG vector fallback `/src/assets/images/slot_cabinet_jungle.svg`)
 - **Feature:** Vine Wilds ×2 multiplier — Jungle Vine Wilds substitute and double line wins; 3+ Monkey Scatters pay anywhere.
 - **Bonus:** Golden Scatter pays anywhere — 3+ triggers Free Bonus Spins with Vine Wild stacks (+2 spins per trigger).
 - **Server config** (`src/rng/slots.js`): `scatterSymbol: "SCATTER"`, `maxFeatureMultiplier: 2`, `wheelOdds: 16`, no stacked wild columns.
@@ -29,7 +29,7 @@ Classic machines use a 5×3 grid. Variance machines (`isVariance: true`) use a 5
 - **Layout / paylines:** 5×3, 15 paylines
 - **Type:** Classic (`isVariance: false`)
 - **Theme:** `norse`
-- **Artwork:** `/src/assets/images/slot_cabinet_norse.svg`
+- **Artwork:** `/src/assets/images/slot_cabinet_norse_1797013648097.jpg` (SVG vector fallback `/src/assets/images/slot_cabinet_norse.svg`)
 - **Feature:** Thor's Hammer: Stacked Wild — Hammer Wilds stack on the center reel and award a 1-in-14 Thunder Bonus Wheel spin.
 - **Bonus:** Rune Wheel jackpots (Mini / Major / Grand). Hammer Wild stacks cover reels 2–4.
 - **Server config**: `stackedWildCols: [2]`, `scatterSymbol: "SCATTER"`, `maxFeatureMultiplier: 3`, `wheelOdds: 14`.
@@ -39,7 +39,7 @@ Classic machines use a 5×3 grid. Variance machines (`isVariance: true`) use a 5
 - **Layout / paylines:** 5×4, 40 paylines
 - **Type:** Variance (`isVariance: true`)
 - **Theme:** `neon`
-- **Artwork:** `/src/assets/images/slot_machine_neon.svg`
+- **Artwork:** `/src/assets/images/slot_machine_neon_1797013645520.jpg` (SVG vector fallback `/src/assets/images/slot_machine_neon.svg`)
 - **Feature:** Neon Jackpot: Stacked Wild — Stacked Neon Wilds expand on reels 2–4 across 40 paylines.
 - **Bonus:** Jackpot Scatter pays up to 500× total bet and triggers Free Bonus Spins (+2 spins per trigger).
 - **Server config**: `rows: 4`, `paylineCount: 40`, `stackedWildCols: [1, 2, 3]`, `scatterSymbol: "SCATTER"`, `maxFeatureMultiplier: 10`, `wheelOdds: 11`. Listed in `VARIANCE_SLOT_IDS`.
@@ -58,11 +58,14 @@ Client (`public/slots-club.js`):
 
 | File | Machine | MIME type | Route |
 |---|---|---|---|
-| `src/assets/images/slot_cabinet_jungle.svg` | Jungle Temple Riches | `image/svg+xml` | `/src/assets/images/slot_cabinet_jungle.svg` |
-| `src/assets/images/slot_cabinet_norse.svg` | Asgard Thunder Reels | `image/svg+xml` | `/src/assets/images/slot_cabinet_norse.svg` |
-| `src/assets/images/slot_machine_neon.svg` | Neon Royale Jackpot | `image/svg+xml` | `/src/assets/images/slot_machine_neon.svg` |
+| `src/assets/images/slot_cabinet_jungle_1797013646763.jpg` | Jungle Temple Riches | `image/jpeg` | `/src/assets/images/slot_cabinet_jungle_1797013646763.jpg` |
+| `src/assets/images/slot_cabinet_norse_1797013648097.jpg` | Asgard Thunder Reels | `image/jpeg` | `/src/assets/images/slot_cabinet_norse_1797013648097.jpg` |
+| `src/assets/images/slot_machine_neon_1797013645520.jpg` | Neon Royale Jackpot | `image/jpeg` | `/src/assets/images/slot_machine_neon_1797013645520.jpg` |
+| `src/assets/images/slot_cabinet_jungle.svg` | Jungle Temple Riches (vector) | `image/svg+xml` | `/src/assets/images/slot_cabinet_jungle.svg` |
+| `src/assets/images/slot_cabinet_norse.svg` | Asgard Thunder Reels (vector) | `image/svg+xml` | `/src/assets/images/slot_cabinet_norse.svg` |
+| `src/assets/images/slot_machine_neon.svg` | Neon Royale Jackpot (vector) | `image/svg+xml` | `/src/assets/images/slot_machine_neon.svg` |
 
-The three SVG files are registered as static routes in `src/app.js` (`staticFiles` map) so the client can load them directly.
+Both the 4:3 cabinet JPEG artwork and vector SVG routes are registered in `src/app.js` (`staticFiles` map) so the client can load them directly.
 
 ## Betting limits
 
