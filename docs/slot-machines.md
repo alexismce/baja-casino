@@ -1,18 +1,30 @@
 # Slot Machines
 
-Lucky Lounge offers weighted, server-authoritative slot machines. Every spin outcome is calculated on the server using Node's cryptographically secure RNG (`src/rng/fairness.js`); the client only renders the returned grid and bonus results. All play uses virtual credits with no cash value.
+Lucky Lounge offers 13 weighted, server-authoritative slot machines in Slots Club (`/slots-club`) and the main lounge floor strip (`/`). Every spin outcome is calculated on the server using Node's cryptographically secure RNG (`src/rng/fairness.js`); the client only renders the returned grid and bonus results. All play uses virtual credits with no cash value.
 
-Machine definitions live in `src/rng/slots.js` (`THEMED_SLOT_MACHINES`). Client-side presentation (titles, paytables, feature cards, artwork) lives in `public/slots-club.js` (`MACHINES` and `THEME_ALIASES`).
+Machine definitions live in `src/rng/slots.js` (`THEMED_SLOT_MACHINES`, `VARIANCE_SLOT_IDS`, and classic `slots` / `fortune-slots`). Client-side presentation (titles, paytables, feature cards, artwork, and automatic inline SVG fallback via `buildCabinetFallbackSvg` / `attachCabinetArtFallback`) lives in `public/slots-club.js` (`MACHINES` and `THEME_ALIASES`) and `public/app.js`.
 
-## Machine catalog
+## Full 13-Machine Catalog
 
 | ID | Title | Layout | Paylines | Type | Feature |
 |---|---|---|---|---|---|
+| `slots` | Lucky Slots Original | 5×3 | 10 | Classic | 3×3 Crossword Pattern Bonus & Optional Fortune Wheel |
+| `cosmic-slots` | Cosmic Fortune | 5×3 | 10 | Classic | Starlight Crown 2× Boost |
+| `pharaoh-slots` | Pharaoh's Golden Tomb | 5×3 | 10 | Classic | 2× Tomb Relic Crossword Bonus |
+| `dragon-slots` | Imperial Dragon Dynasty | 5×3 | 10 | Classic | Dragon 3× Line Multiplier |
+| `cyber-slots` | Cyber Vault 2099 | 5×3 | 10 | Classic | Cyber Matrix 1/12 Bonus Wheel |
+| `pirate-slots` | Corsair Kraken Plunder | 5×3 | 10 | Classic | Kraken Loot Wheel |
+| `western-slots` | Outlaw Gold Rush | 5×3 | 10 | Classic | High Noon Multiplier & Wanted Bonus |
 | `jungle-slots` | Jungle Temple Riches | 5×3 | 10 | Classic | Vine Wilds ×2 · Monkey Scatter Pays Anywhere |
 | `norse-slots` | Asgard Thunder Reels | 5×3 | 15 | Classic | Thor's Hammer: Stacked Wild · Rune Bonus Wheel 1/14 |
-| `neon-royale` | Neon Royale Jackpot | 5×4 | 40 | Variance | Neon Jackpot: Stacked Wild · Jackpot Scatter 500× |
+| `roaring-forties` | Roaring Forties | 5×4 | 40 | Variance | Stacked Golden Wilds (Reels 2–4) · 1000× Seven |
+| `aztec-temple` | Aztec Sun Temple | 5×4 | 25 | Variance | Solar Bonus up to ×10 · Free Spins |
+| `cyber-vault` | Cyber Neon Vault | 5×4 | 30 | Variance | Vault Hack up to ×12 · Stacked Wilds (Reels 2–4) |
+| `neon-royale` | Neon Royale Jackpot | 5×4 | 40 | Variance | Neon Jackpot Stacked Wild · 500× Jackpot Scatter |
 
-Classic machines use a 5×3 grid. Variance machines (`isVariance: true`) use a 5×4 grid with stacked wilds and more paylines.
+Classic machines use a 5×3 grid (10 or 15 paylines). Variance machines (`isVariance: true`) use a 5×4 grid with stacked wilds and 25–40 paylines. Operator reel weights (1–100 per symbol) are configurable via `/admin` and persist in SQLite across restarts.
+
+All 13 cabinet cards attach `error` fallbacks (`buildCabinetFallbackSvg` in `public/slots-club.js` and inline SVG fallbacks in `public/app.js`) so no blank boxes appear if an image fails to load.
 
 ## Jungle Temple Riches (`jungle-slots`)
 

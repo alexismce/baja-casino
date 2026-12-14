@@ -4,38 +4,34 @@
 
 | ID | Issue | Scope | Status |
 |----|-------|-------|--------|
-| CI-1 | Historical Node 22 socket/timer hang risk on long `npm test` runs | Test suite | Monitoring |
-| CI-2 | Codespaces requires `0.0.0.0:3999` port-forwarding for local server access | Development | Known workaround |
-| CI-3 | One warning annotation present on GitHub Actions workflow run #85 (referenced state; not present in current `origin/main` CI) | CI workflow | Inspect run #85 |
-| CI-4 | No CodeQL step in committed `.github/workflows/ci.yml` | CI | Recommended addition |
+| CI-1 | Historical Node 22 socket/timer hang risk on long `npm test` runs | Test suite | Mitigated (`--test-force-exit` available when needed; `npm test` passes 113 tests cleanly) |
+| CI-2 | Railway deployment overlap / SQLite write contention | Deployment | Resolved (`railway.json` sets `numReplicas: 1`, `overlapSeconds: 0`, `/api/health`) |
+| CI-3 | Missing `setSlotWeights` export regression in `src/operator-controls.js` | Runtime startup | Resolved |
+| CI-4 | No CodeQL step in committed `.github/workflows/ci.yml` | CI | Optional enhancement |
 
-## Screenshot Findings
+## Visual & UX Audit Findings (Resolved)
 
-### Screenshot 1 — Lucky Slots Cabinet
+### 1 — Bluish-Neon Theme Unification (`public/*.css`, `client/*.css`, `client/app.js`, `public/slots-club.js`)
 
-- **Reel symbol cropping/contrast**: Verify that reel symbols are fully visible within their cells; some symbols may be partially cropped at reel boundaries.
-- **Residual emerald/dark tint**: Cabinet and header borders still carry emerald (`#10b981`) / dark green (`#0f1522`) tones that diverge from the target bluish-neon palette (`#091220`, `#5eead4`, `#38bdf8`).
+- **Residual green/gold tones:** **Resolved.** Updated `--ll-bg` (`#050b18`), `--ll-surface` (`#0a162d`), `--ll-surface-raised` (`#0e1f3d`), `--ll-felt` (`#0b2247`), `--ll-brass` (`#22d3ee`), `--ll-brass-bright` (`#3b82f6`), and `--ll-cream` (`#e6f4ff`), along with Phaser table felt, roulette wheel `#0 · Cobalt` accents, bonus wheel SVGs, and cyan/sky/ice-white win particles.
+- **Accessibility & motion:** **Resolved.** Added and verified `@media (prefers-reduced-motion: reduce)` and `@media (prefers-contrast: more)` across `public/styles.css`, `public/lounge-theme.css`, and `client/styles.css`.
 
-### Screenshot 2 — Table Games Gallery (normal view)
+### 2 — 13-Cabinet Artwork & English Defaults (`public/slots-club.js`, `public/app.js`, `public/i18n.js`)
 
-- **Warm gold header border**: Header borders use warm gold/brass tones (`#eab308`, `#d8b66d`) instead of the target cyan/ice-blue (`#5eead4`, `#38bdf8`).
-- **Card/filter accents**: Filter pill and active-state accents remain brass/gold rather than crisp cyan/ice-blue.
+- **Missing/broken cabinet art boxes:** **Resolved.** Wired inline SVG fallback rendering (`buildCabinetFallbackSvg` / `attachCabinetArtFallback`) across all 13 slot machines in Slots Club and the main lounge floor strip.
+- **Mixed Spanish UI strings:** **Resolved.** Defaulted `public/i18n.js` (`getStoredLang()`) to `"en"` while keeping the optional `#lang-toggle` switcher in the main lounge, and added visible `Virtual credits only · Demo play with no real-money risk.` disclaimers near play controls.
 
-### Screenshot 3 — Table Games Gallery (zoomed-out view)
+### 3 — Auth-Gating & Table Room Presentation (`public/lounge-shell.js`, `client/app.js`, `public/*.html`)
 
-- **Narrow centered gallery framing**: Gallery is centered with narrow width over the full-bleed "WIN BIG, HAVE FUN!" backdrop, leaving large unused side areas.
-- **Stacked/compressed filter controls**: Filter controls stack vertically on wider viewports where they could sit horizontally.
+- **Unauthenticated bankroll leak:** **Resolved.** Applied `auth-loading` on `<body>`, `data-auth-only hidden` on balance/wallet controls, strict `scopeKey` isolation, and removed `seedCachedBalance()` from `public/slots-club.js`.
+- **Table Room `setMode` & guest play:** **Resolved.** Guarded `disabledLobbyGames` and `window.requestAnimationFrame` in `setMode()`, preserved `Phaser.Scale.CENTER_BOTH` and fullscreen layout selectors, and verified guest `POST /api/play` across slots and table games.
 
-## Theme Delta (Current vs Target)
+## Implemented Theme Tokens
 
-| Token | Current (emerald/gold) | Target (bluish-neon dark glass) |
-|-------|----------------------|----------------------------------|
-| Page background | `#080e0c` / `#0f1522` | `rgba(9, 18, 32, 0.86)` / `rgba(6, 12, 22, 0.94)` |
-| Panel/glass surface | `rgba(16, 26, 23, 0.9)` | `backdrop-filter: blur(10px)` on dark slate |
-| Border / divider | Brass `rgba(232, 201, 129, 0.36)` | Cyan `#5eead4` / `#38bdf8` |
-| Active filter pill | Brass gradient | Cyan/ice-blue `rgba(94, 234, 212, 0.35)` |
-| Hover glow | Brass/gold | Cyan/ice-blue |
-
-Files affected by theme: `public/lounge-theme.css`, `public/shared-nav.css`,
-`public/slots-club.css`, `public/styles.css`, `client/styles.css`,
-`client/lounge-tables.css`.
+| Token | Prior (emerald/gold) | Implemented (bluish-neon midnight cobalt) |
+|-------|----------------------|-------------------------------------------|
+| Page background | `#080e0c` / `#0f1522` | `#050b18` / `#030712` |
+| Panel / glass surface | `rgba(16, 26, 23, 0.9)` | `#0a162d` / `#0e1f3d` (`rgba(5, 11, 24, 0.94)`) |
+| Card table felt | `#17352C` | `#0b2247` (`0x0b2247` / `0x103166` in Phaser) |
+| Primary / win accent | Brass `#D8B66D` | Electric cyan `#22d3ee` & neon blue `#3b82f6` |
+| Primary text | `#F4F1E8` | Ice white `#e6f4ff` (`#ffffff` in high contrast) |

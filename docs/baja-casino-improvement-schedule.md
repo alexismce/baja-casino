@@ -1,14 +1,13 @@
 # Baja Casino Improvement Schedule
 
-Status date: November 27, 2026
+Status date: December 14, 2026
 
 ## Current Live Status
 
-- `https://baja-casino.com/` is reachable over HTTPS.
-- `/health` reports the Express service as healthy.
-- The Cosmic and six-theme slot pages are reachable.
-- Production deployment is managed by GitHub push and Railway.
-- `www.baja-casino.com` should be verified in Cloudflare and Railway domain configuration.
+- `/api/health` reports SQLite integrity (`WAL`, foreign keys, `malformedState: 0`) and returns `200 OK`.
+- The Slots Club (13 machines) and Table Room (8 table & quick-play modes) are served with the unified bluish-neon theme.
+- Railway configuration (`railway.json`) specifies `numReplicas: 1`, `overlapSeconds: 0`, `startCommand: "npm run start"`, and `healthcheckPath: "/api/health"`.
+- `www.baja-casino.com` should be verified in Cloudflare and Railway domain configuration before any public launch.
 
 ## Priority 0: Infrastructure and Deployment
 
@@ -30,17 +29,17 @@ Status date: November 27, 2026
 
 ## Priority 2: Product and Brand
 
-1. Complete Baja Casino branding across every lobby and game screen.
-2. Replace unfinished, mixed-language copy with consistent English-first or bilingual content.
-3. Add required trust pages: About, Terms, Privacy, Responsible Play, and Support.
-4. Label every wallet and credit as virtual and non-cash unless real-money licensing exists.
+1. **Completed:** Unified midnight cobalt & cyan-blue neon theme across Lounge, Slots Club, Table Room, Wallet, Login, Welcome, and Admin.
+2. **Completed:** Defaulted UI strings to consistent English (`BajaI18n.getStoredLang() === "en"`) with an optional `#lang-toggle` Spanish switcher in the main lounge.
+3. Add required trust pages: About, Terms, Privacy, Responsible Play, and Support before any public release.
+4. **Completed:** Virtual-credit disclaimers (`Virtual credits only · Demo play with no real-money risk.`) displayed near play controls.
 
 ## Priority 3: Game Economy
 
 1. Rebalance slot and wheel payout settings to match the intended RTP.
-2. **Completed:** Persist operator-adjustable game settings safely across restarts (mode, maintenance, disabled games, banners, promo deals, support tickets, and slot reel weights are stored in SQLite `operator_config` / operator tables and validated on reload).
-3. Add deterministic test coverage for payouts, multipliers, and edge cases.
-4. **Added `jungle-slots` (Jungle Temple Riches), `norse-slots` (Asgard Thunder Reels), and `neon-royale` (Neon Royale Jackpot) machine configs with 5×3 classic and 5×4 variance layouts; all 99 tests pass.**
+2. **Completed:** Persist operator-adjustable game settings safely across restarts (mode, maintenance, disabled games, banners, promo deals, support tickets, and validated `1–100` slot reel weights are stored in SQLite `operator_config` / operator tables and validated on reload).
+3. **Completed:** Added deterministic and integration test coverage (`113` tests passing across 17 test files, including guest `/api/play` and SQLite rollback checks).
+4. **Completed:** Added `jungle-slots` (Jungle Temple Riches), `norse-slots` (Asgard Thunder Reels), and `neon-royale` (Neon Royale Jackpot) with SVG cabinet fallbacks across all 13 machines.
 5. Verify starting balances and reload behavior with focused gameplay tests.
 
 ## Priority 4: Performance

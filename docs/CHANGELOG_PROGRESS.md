@@ -1,47 +1,21 @@
 # Changelog & Progress
 
-Integrated milestones and verification notes for the Lucky Lounge / Baja
-Casino codebase on branch `cline/m31057ck`.
+Integrated milestones and verification notes for the Lucky Lounge / Baja Casino codebase.
 
-## Milestones (origin/main history)
+## Completed Architecture & Feature Milestones
 
-| Commit | Description |
-|--------|-------------|
-| `89a13f5` | refactor: remove Architecture module and features (HEAD) |
-| `d816615` | feat: add table games gallery view |
-| `d886b15` | feat: add games and artifact system |
-| `6f661cd` | Restore adventure card tables and crisp HiDPI rendering (#5) |
-| `e5659f6` | Fix wide game table deployment |
-
-## In-Progress Refactor (branch `cline/m31057ck`, uncommitted)
-
-The monolithic `src/app.js` (~2,340 lines) has been decomposed into layered
-modules:
-
-| New File | Responsibility | Lines |
-|----------|---------------|-------|
-| `src/config.js` | Centralized configuration, env helpers, static file map (50 entries), achievements catalogue | 491 |
-| `src/http/response.js` | JSON response helpers, `readJson`, `setSecurityHeaders`, `validAdminToken`, `safeUserError` | 82 |
-| `src/game/service.js` | Server-authoritative game orchestration: `playForSession`, `validatePlayRequest`, `requestIdFrom`, `achievementLabels`, `getSlotHeat` | 313 |
-
-`src/app.js` reduced from ~2,340 to ~1,620 lines by removing duplicated
-constants and functions now imported from the modules above. All public exports
-(`createApp`, `attachRealtime`, `isSameOrigin`) preserved.
+- **Backend Modularization (`src/`):** Extracted `src/config.js`, `src/game/service.js`, `src/http/admin-routes.js`, `src/http/api-routes.js`, `src/http/static-routes.js`, `src/realtime/game-sockets.js`, and `src/application/game-idempotency.js` while preserving public exports (`createApp`, `attachRealtime`, `isSameOrigin`) in `src/app.js`.
+- **SQLite Operator Persistence (`src/operator-controls.js`):** Persists runtime mode, maintenance state, disabled games, warning banners, promo deals, support tickets, and validated `1–100` slot reel weights in SQLite across restarts, with real-time Socket.IO `lobby_config_updated` / `lobby_event` broadcasts.
+- **Slots Club 13-Machine Expansion (`src/rng/slots.js`, `public/slots-club.js`, `public/app.js`):** Added `jungle-slots`, `norse-slots`, and `neon-royale` (`5×4`, 40 paylines) alongside classic `5×3` and high-variance `5×4` cabinets, with inline SVG fallback artwork (`buildCabinetFallbackSvg` / `attachCabinetArtFallback`) for all 13 cabinets.
+- **Bluish-Neon Visual Refresh:** Unified all pages and Phaser canvases onto midnight cobalt (`#050b18`, `#0a162d`, `#0e1f3d`), deep sapphire table felt (`#0b2247`), electric cyan (`#22d3ee`), neon blue (`#3b82f6`), and ice-white text (`#e6f4ff`), with `prefers-reduced-motion: reduce` and `prefers-contrast: more` rules.
+- **Auth-Gating, English Default & Guest Play:** Added `auth-loading` + `data-auth-only` gating across HTML routes, removed unauthenticated `localStorage` balance seeding (`seedCachedBalance`), defaulted `public/i18n.js` to English (`"en"`) with optional `#lang-toggle`, added virtual-credit disclaimers near play controls, guarded `setMode` for Table Room gallery/stage switching, and verified guest `POST /api/play` and Socket.IO play across slots and table games.
+- **Railway Deployment Hygiene:** Configured `railway.json` for single-replica zero-overlap deploys (`"numReplicas": 1`, `"overlapSeconds": 0`, `"startCommand": "npm run start"`, `"healthcheckPath": "/api/health"`) with `engines.node >= 22`.
 
 ## Verification Notes
 
 | Check | Command | Result |
 |-------|---------|--------|
-| Build / Lint | `npm run build` | Passes (all `node --check` syntax checks) |
-| Test Suite | `npm test` | 114 tests pass, 0 failures |
-| Branch | `cline/m31057ck` | Active, uncommitted changes present |
-| Uncommitted files | `git status -s` | `src/app.js` (modified), `src/config.js`, `src/game/`, `src/http/`, `package-lock.json` |
-
-## Notes
-
-- The referenced commit hashes `c972a8c`, `efe2f81`, `51b426d`, `25806e7`,
-  `6c18cd9`, `4baba90` and GitHub Actions run #85 do not exist in this
-  repository's current history (`origin/main` HEAD is `89a13f5`). They appear
-  to reference a separate fork or future state and are not recorded here.
-- Test count is 114 (not 103) in the current tree.
-- No CodeQL step is present in the committed `.github/workflows/ci.yml`.
+| Build / Syntax | `npm run build` | Passes (`node --check` on server & client entry points) |
+| Lint | `npm run lint` | Passes (0 errors) |
+| Test Suite | `node --test --test-force-exit tests/*.test.js` | 113 tests pass, 0 failures across 17 test files |
+| Readiness Probe | `GET /api/health` | Returns `200 OK` with `{ ok: true }` and SQLite WAL integrity check |

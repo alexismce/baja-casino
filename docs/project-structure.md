@@ -1,49 +1,57 @@
-# Baja Casino Project Structure
+# Lucky Lounge Project Structure
 
 ```text
 baja-casino/
-├── public/
-│   ├── index.html          # Main casino lobby
-│   ├── css/
-│   │   └── casino.css      # Lobby and table presentation
-│   ├── js/
-│   │   ├── app.js          # Lobby controller and localization
-│   │   ├── audio.js        # Shared audio helpers
-│   │   ├── engine3d.js     # Roulette, rocket, and 3D slots engine
-│   │   └── main3d.js       # Alternate 3D entry point
-│   └── games/
-│       ├── cosmic-slots.html
-│       └── multi-theme-slots.html
-├── docs/
-│   ├── baja-casino-improvement-schedule.md
-│   ├── github-actions-metadata-reference.md
-│   ├── project-structure.md
-│   └── slot-machines.md          # Slot machine catalog (classic + variance themes)
-├── src/
-│   ├── assets/
-│   │   └── images/               # Slot cabinet artwork (incl. slot_cabinet_jungle_1797013646763.jpg,
-│   │   │                           slot_cabinet_norse_1797013648097.jpg, slot_machine_neon_1797013645520.jpg & SVG assets)
-│   ├── rng/
-│   │   └── slots.js              # THEMED_SLOT_MACHINES, VARIANCE_SLOT_IDS, paytables
-│   ...
-├── package.json            # Node dependencies and start script
-└── railway.json            # Railway build and deployment configuration
+├── server.js                      # HTTP + Socket.IO server entry point
+├── package.json                   # Node >=22 engine, scripts, and dependencies
+├── railway.json                   # Railway build and single-replica deployment config
+├── public/                        # Lounge, Slots Club, Wallet, Login, Admin, Welcome pages
+│   ├── index.html / app.js / styles.css
+│   ├── slots-club.html / slots-club.js / slots-club.css / slots-themes.css
+│   ├── slots-sfx.js / slots-particles.js
+│   ├── lounge-shell.js / lounge-theme.css / shared-nav.css / loading.css
+│   ├── i18n.js / soundtracks.js / lobby-ambience.js
+│   ├── login.html / login.js / login.css
+│   ├── wallet.html / wallet.js / wallet.css
+│   ├── admin.html / admin.js / admin.css
+│   └── welcome.html / welcome.js / welcome.css
+├── client/                        # Phaser 4 & Babylon.js Table Room client
+│   ├── index.html / app.js / styles.css
+│   ├── lounge-tables.css / slots-layout.css
+│   ├── artifacts.js / bonus-audio.js / fx-controller.js
+│   ├── slot-presentation.js / slots-3d.js
+│   └── assets/                    # Local SVG symbols and OGG audio effects
+├── src/                           # Server-authoritative backend & assets
+│   ├── app.js                     # Route registry, middleware, Socket.IO wiring
+│   ├── config.js                  # Shared server constants & achievements
+│   ├── events.js                  # Live lobby broadcast events
+│   ├── session-store.js           # SQLite (WAL) accounts, sessions, wallets, receipts
+│   ├── operator-controls.js       # SQLite-persisted operator config, tickets, reel weights
+│   ├── auth.js                    # Scrypt password hashing and validation
+│   ├── games.js / blackjack.js / table-games.js / video-poker.js
+│   ├── application/game-idempotency.js
+│   ├── game/service.js            # Play validation & orchestration helpers
+│   ├── http/                      # admin-routes.js, api-routes.js, static-routes.js
+│   ├── realtime/game-sockets.js
+│   ├── rng/                       # fairness.js, slots.js (13 machines & paytables)
+│   └── assets/images/             # Cabinet JPEGs, SVGs, and lounge artwork
+├── tests/                         # Node built-in test runner suites (17 test files)
+└── docs/                          # Project docs, visual audit, catalog, and schedule
 ```
 
 ## Ownership rules
 
-- `public/index.html` owns the lobby markup and public navigation.
-- `public/css/` contains styles shared by the lobby.
-- `public/js/app.js` owns lobby localization, audio controls, and catalog behavior.
-- `public/js/engine3d.js` owns the existing 3D casino tables.
-- `public/games/` contains standalone HTML games that can be opened without the lobby 3D engine.
-- `server.js` serves static files and real-time game events.
-- `docs/` contains repository documentation and implementation schedules.
+- `public/lounge-theme.css`, `public/shared-nav.css`, and `public/lounge-shell.js` own the shared bluish-neon design tokens, 3-zone navigation bar, currency/balance pill, and `auth-loading` / `data-auth-only` visibility rules.
+- `public/index.html` and `public/app.js` own the main lounge catalog and 13-cabinet showcase strip.
+- `public/slots-club.html` and `public/slots-club.js` own the 13-machine Slots Club interface, SVG cabinet fallbacks, payline previews, and bonus wheel animations.
+- `client/index.html` and `client/app.js` own the Phaser 4 Table Room gallery and stage views across all 8 table & quick-play modes.
+- `src/http/*`, `src/game/service.js`, `src/realtime/game-sockets.js`, and `src/session-store.js` own server-authoritative game state, SQLite transactions, idempotency, and security checks.
 
-## Adding a game
+## Adding a slot or table game
 
-1. Place a standalone page in `public/games/`.
-2. Add its lobby card to `public/index.html`.
-3. Give the card a stable route under `/games/<game-name>.html`.
-4. Keep shared lobby and table assets in `public/css/` and `public/js/`.
-5. Use virtual-credit messaging and avoid real-money wagering labels.
+1. Register server rules/paytables in `src/rng/slots.js` (slots) or `src/table-games.js` / `src/games.js` (tables), and validate in `src/game/service.js`.
+2. Add any new static artwork routes in `src/app.js` (`staticFiles` map) and inline SVG fallback metadata in `public/slots-club.js` / `public/app.js`.
+3. Add client presentation in `public/slots-club.js` (Slots Club) or `client/app.js` (Table Room).
+4. Add virtual-credit disclaimers (`Virtual credits only · Demo play with no real-money risk.`) and avoid real-money wagering labels.
+5. Add unit/integration assertions in `tests/`.
+
