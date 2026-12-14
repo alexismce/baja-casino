@@ -416,7 +416,7 @@
       paylineCount: 40,
       kicker: "DARK NEON LOUNGE · 40 LINES · ROYAL COCKTAIL SPINS",
       subtitle: "5×4 VIP lounge cabinet with Midnight Wilds expanding across reels 2–4, VIP Host multipliers up to 10×, and Royal Cocktail Spins.",
-      image: "/assets/aistudio/lv/cover.webp",
+      image: "/src/assets/images/lv-cover.jpeg",
       bonusDesc: "Midnight Wilds expand on reels 2–4 with VIP Host multipliers up to 10×; 3+ Royal Scatters trigger Royal Cocktail Spins.",
       bonusTag: "Midnight 10×",
       wheelLabel: "Vault Wheel 1/10 (+Odds)",
@@ -664,9 +664,22 @@
   }
 
   document.querySelectorAll(".club-machine-card img, .slots-gallery-card img").forEach((img) => {
-    const isLvCover = img.getAttribute("src")?.includes("/assets/aistudio/lv/cover.webp");
-    attachCabinetArtFallback(img, img.alt, isLvCover ? ["/assets/aistudio/lv/crest.webp"] : []);
+    const src = img.getAttribute("src") || "";
+    const isLvCover = src.includes("/src/assets/images/lv-cover.jpeg") || src.includes("/assets/aistudio/lv/cover.webp");
+    attachCabinetArtFallback(img, img.alt, isLvCover
+      ? ["/assets/aistudio/lv/cover.webp", "/src/assets/images/lv-fallback.webp"]
+      : ["/src/assets/images/lv-fallback.webp"]);
   });
+
+  const crestImg = document.querySelector(".lv-crest-logo");
+  if (crestImg && !crestImg.dataset.crestFallbackWired) {
+    crestImg.dataset.crestFallbackWired = "true";
+    crestImg.addEventListener("error", () => {
+      if (crestImg.dataset.crestFallbackTried === "true") return;
+      crestImg.dataset.crestFallbackTried = "true";
+      crestImg.src = "/src/assets/images/lv-fallback.webp";
+    });
+  }
 
   let turboMode = false;
   let autoRemaining = 0;
@@ -1128,8 +1141,14 @@
     img.draggable = false;
     img.dataset.sym = symbol;
     img.src = LOUNGE_VAULT_SPRITES[symbol] || LOUNGE_VAULT_SPRITES.VAULT;
+    let symFallbackTried = false;
     img.addEventListener("error", () => {
       if (img.dataset.fallbackApplied === "true") return;
+      if (!symFallbackTried) {
+        symFallbackTried = true;
+        img.src = "/src/assets/images/lv-fallback.webp";
+        return;
+      }
       img.dataset.fallbackApplied = "true";
       img.replaceWith(createSymbolSvg(symbol, "loungevault"));
     });
@@ -1140,9 +1159,18 @@
     if (!lvHostImgEl) return;
     const nextSrc = LOUNGE_VAULT_HOST_ART[state] || LOUNGE_VAULT_HOST_ART.idle;
     if (lvHostImgEl.getAttribute("src") !== nextSrc) {
+      delete lvHostImgEl.dataset.hostFallbackTried;
       lvHostImgEl.src = nextSrc;
     }
     lvHostImgEl.dataset.hostState = state;
+    if (!lvHostImgEl.dataset.hostFallbackWired) {
+      lvHostImgEl.dataset.hostFallbackWired = "true";
+      lvHostImgEl.addEventListener("error", () => {
+        if (lvHostImgEl.dataset.hostFallbackTried === "true") return;
+        lvHostImgEl.dataset.hostFallbackTried = "true";
+        lvHostImgEl.src = "/src/assets/images/lv-fallback.webp";
+      });
+    }
   }
 
   function updateLoungeVaultBonusMeter(scatterCount = 0, { freeSpinsActive = freeSpins } = {}) {
@@ -1677,8 +1705,10 @@
     audio.setRealm?.(key);
     particleFx?.setTheme(key);
     const machine = MACHINES[key];
-    const isLvCover = machine.image?.includes("/assets/aistudio/lv/cover.webp");
-    attachCabinetArtFallback(heroImgEl, machine.title, isLvCover ? ["/assets/aistudio/lv/crest.webp"] : []);
+    const isLvCover = machine.image?.includes("/src/assets/images/lv-cover.jpeg") || machine.image?.includes("/assets/aistudio/lv/cover.webp");
+    attachCabinetArtFallback(heroImgEl, machine.title, isLvCover
+      ? ["/assets/aistudio/lv/cover.webp", "/src/assets/images/lv-fallback.webp"]
+      : ["/src/assets/images/lv-fallback.webp"]);
     delete heroImgEl.dataset.fallbackExhausted;
     heroImgEl.src = machine.image;
     heroImgEl.alt = `${machine.title} slot machine cabinet`;
@@ -2056,9 +2086,18 @@
         }
         if (lvWinBannerEl && (isBig || isJackpot || hostMult >= 5 || (data.result?.freeSpinsAwarded || 0) > 0)) {
           if (lvWinCrestEl) {
-            lvWinCrestEl.src = (data.result?.freeSpinsAwarded || 0) > 0 && !isJackpot && !isBig
+            const bannerSrc = (data.result?.freeSpinsAwarded || 0) > 0 && !isJackpot && !isBig
               ? "/assets/aistudio/lv/banner-freespins.webp"
               : "/assets/aistudio/lv/banner-megawin.webp";
+            if (!lvWinCrestEl.dataset.bannerFallbackWired) {
+              lvWinCrestEl.dataset.bannerFallbackWired = "true";
+              lvWinCrestEl.addEventListener("error", () => {
+                if (lvWinCrestEl.dataset.bannerFallbackTried === "true") return;
+                lvWinCrestEl.dataset.bannerFallbackTried = "true";
+                lvWinCrestEl.src = "/src/assets/images/lv-fallback.webp";
+              });
+            }
+            lvWinCrestEl.src = bannerSrc;
           }
           if (lvWinTitleEl) {
             lvWinTitleEl.textContent = isJackpot
@@ -2881,6 +2920,8 @@
       "/assets/aistudio/lv/crest.webp",
       "/assets/aistudio/lv/banner-megawin.webp",
       "/assets/aistudio/lv/banner-freespins.webp",
+      "/src/assets/images/lv-cover.jpeg",
+      "/src/assets/images/lv-fallback.webp",
     ];
     for (const url of lvAssets) {
       const img = new Image();
