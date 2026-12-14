@@ -7,6 +7,7 @@ const formHeading = document.querySelector("#form-heading");
 const formSubtitle = document.querySelector("#form-subtitle");
 const loginForm = document.querySelector("#login-form");
 const emailInput = document.querySelector("#login-email");
+const identifierLabel = document.querySelector("#login-identifier-label");
 const displayNameField = document.querySelector("#field-display-name");
 const displayNameInput = document.querySelector("#login-display-name");
 const passwordInput = document.querySelector("#login-password");
@@ -17,10 +18,10 @@ const leaderboardCheckbox = document.querySelector("#login-leaderboard");
 const loginCountrySelect = document.querySelector("#login-country");
 const authFeedback = document.querySelector("#auth-feedback");
 const authSubmitBtn = document.querySelector("#auth-submit-btn");
-const fillDemoBtn = document.querySelector("#fill-demo-btn");
 
 const profileHeading = document.querySelector("#profile-heading");
 const profileEmail = document.querySelector("#profile-email");
+const profileAdminLink = document.querySelector("#profile-admin-link");
 const statBalance = document.querySelector("#stat-balance");
 const statBest = document.querySelector("#stat-best");
 const statGames = document.querySelector("#stat-games");
@@ -117,6 +118,13 @@ function setMode(mode) {
     }
   }
 
+  if (identifierLabel) {
+    identifierLabel.textContent = registering ? "Email" : "Username or email";
+  }
+  emailInput.type = registering ? "email" : "text";
+  emailInput.autocomplete = registering ? "email" : "username";
+  emailInput.placeholder = registering ? "you@example.com" : "Username or email";
+
   if (registering) {
     passwordInput.setAttribute("minlength", "12");
     passwordInput.autocomplete = "new-password";
@@ -131,7 +139,7 @@ function setMode(mode) {
     displayNameInput.value = "";
     leaderboardCheckbox.checked = false;
     formHeading.textContent = "Welcome back";
-    formSubtitle.textContent = "Enter your email and password to resume your saved session.";
+    formSubtitle.textContent = "Enter your username or email and password to resume your saved session.";
     authSubmitBtn.textContent = "Sign in";
   }
   showFeedback(authFeedback, "");
@@ -180,6 +188,7 @@ function renderSignedInView(data, { broadcast = false, syncShell = true } = {}) 
   if (!signedIn) {
     authView.hidden = false;
     profileView.hidden = true;
+    if (profileAdminLink) profileAdminLink.hidden = true;
     profileHeading.textContent = "";
     profileEmail.textContent = "";
     statBalance.textContent = "0";
@@ -193,8 +202,11 @@ function renderSignedInView(data, { broadcast = false, syncShell = true } = {}) 
   }
   authView.hidden = true;
   profileView.hidden = false;
+  if (profileAdminLink) profileAdminLink.hidden = account.role !== "admin";
   profileHeading.textContent = `Welcome, ${account.displayName}`;
-  profileEmail.textContent = account.email;
+  profileEmail.textContent = account.username
+    ? `@${account.username} · ${account.email}${account.role === "admin" ? " · Administrator" : ""}`
+    : account.email;
   statBalance.textContent = Number(balance ?? 0).toLocaleString();
   statBest.textContent = Number(account.bestBalance ?? 0).toLocaleString();
   statGames.textContent = Number(account.gamesPlayed ?? 0).toLocaleString();
@@ -255,19 +267,17 @@ togglePasswordBtn.addEventListener("click", () => {
   setPasswordVisible(passwordInput.type === "password");
 });
 
-fillDemoBtn.addEventListener("click", () => {
-  setMode("login");
-  emailInput.value = "player@luckylounge.demo";
-  passwordInput.value = "DemoPlayer!2026";
-  passwordInput.focus();
-});
-
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const email = emailInput.value.trim();
+  const identifier = emailInput.value.trim();
   const password = passwordInput.value;
-  if (!email) {
-    showFeedback(authFeedback, "Enter your account email address.");
+  if (!identifier) {
+    showFeedback(
+      authFeedback,
+      authMode === "register"
+        ? "Enter your account email address."
+        : "Enter your username or email address.",
+    );
     emailInput.focus();
     return;
   }
@@ -293,7 +303,10 @@ loginForm.addEventListener("submit", async (event) => {
   authSubmitBtn.disabled = true;
   showFeedback(authFeedback, "");
   try {
-    const payload = { email, password };
+    const payload =
+      authMode === "register"
+        ? { email: identifier, password }
+        : { identifier, password };
     const selectedCountry = loginCountrySelect?.value || "";
     if (authMode === "register") {
       payload.displayName = displayNameInput.value.trim();

@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/shared-nav.css" />
     <link rel="stylesheet" href="/login.css" />
     <script src="/lounge-shell.js" defer></script>
-    <script src="/login.js" defer></script>
+    <script src="/login.js?v=prod-auth-1" defer></script>
   </head>
   <body class="ll-theme auth-loading">
     <header class="route-topbar">
@@ -67,12 +67,12 @@
           </div>
 
           <h2 id="form-heading">Welcome back</h2>
-          <p id="form-subtitle" class="muted">Enter your email and password to resume your saved session.</p>
+          <p id="form-subtitle" class="muted">Enter your username or email and password to resume your saved session.</p>
 
           <form id="login-form" novalidate>
             <label class="field">
-              <span>Email</span>
-              <input id="login-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required />
+              <span id="login-identifier-label">Username or email</span>
+              <input id="login-email" name="email" type="text" maxlength="254" autocomplete="username" placeholder="Username or email" required />
             </label>
 
             <label id="field-display-name" class="field" hidden>
@@ -111,15 +111,7 @@
             <button id="auth-submit-btn" class="primary-btn" type="submit">Sign in</button>
           </form>
 
-          <aside class="demo-box" aria-label="Demo player credentials">
-            <div>
-              <strong>Quick demo player login (non-admin)</strong>
-              <p><code>player@luckylounge.demo</code> · <code>DemoPlayer!2026</code></p>
-            </div>
-            <button id="fill-demo-btn" class="secondary-btn" type="button">Use demo account</button>
-          </aside>
-
-          <p class="privacy-caption">Local virtual-credit demo only. Emails are never verified or mailed; keep your passcode safe.</p>
+          <p class="privacy-caption">Use a unique password you do not reuse on external services.</p>
         </section>
       </section>
 
@@ -131,6 +123,7 @@
             <p id="profile-email" class="muted"></p>
           </div>
           <div class="profile-header-actions">
+            <a id="profile-admin-link" class="secondary-btn" href="/admin" hidden>Operator Console</a>
             <a class="secondary-btn" href="/wallet">Open Wallet</a>
             <a class="secondary-btn" href="/">Back to Lounge</a>
             <button id="sign-out-btn" class="danger-btn" type="button">Sign out</button>

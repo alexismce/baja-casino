@@ -120,9 +120,25 @@ h1, h2, h3, h4, .font-display {
 }
 
 .auth-panel form,
+#admin-login-form,
 #access-form {
   display: grid;
   gap: 12px;
+}
+
+.auth-token-details {
+  margin-top: 14px;
+}
+
+.auth-token-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  user-select: none;
+}
+
+.auth-token-details summary:hover {
+  color: var(--color-brass);
 }
 
 label {

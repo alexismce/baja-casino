@@ -1,4 +1,7 @@
 const adminAuthGate = document.querySelector("#admin-auth-gate");
+const adminLoginForm = document.querySelector("#admin-login-form");
+const adminLoginSubmit = document.querySelector("#admin-login-submit");
+const adminSignOutBtn = document.querySelector("#admin-sign-out");
 const accessForm = document.querySelector("#access-form");
 const adminTokenInput = document.querySelector("#admin-token");
 const weightsForm = document.querySelector("#weights-form");
@@ -50,6 +53,7 @@ const KNOWN_GAMES = [
   ["aztec-temple", "Aztec Sun Temple"],
   ["cyber-vault", "Cyber Neon Vault"],
   ["neon-royale", "Neon Royale Jackpot"],
+  ["lounge-vault-777", "Lounge Vault 777"],
   ["jungle-slots", "Jungle Temple Riches"],
   ["norse-slots", "Asgard Thunder Reels"],
   ["coin", "Coin Toss"],
@@ -229,6 +233,7 @@ function renderMetrics(data) {
     renderControlsState(data.controls);
   }
   if (adminAuthGate) adminAuthGate.hidden = true;
+  if (adminSignOutBtn) adminSignOutBtn.hidden = false;
   dashboard.hidden = false;
   dashboardLoaded = true;
 }
@@ -296,6 +301,12 @@ function renderUsers(users = [], adjustments = []) {
       const strong = document.createElement("strong");
       strong.textContent = user.displayName;
       nameTd.append(strong);
+      if (user.username) {
+        const handle = document.createElement("span");
+        handle.className = "muted";
+        handle.textContent = ` (@${user.username}${user.role === "admin" ? " · admin" : ""})`;
+        nameTd.append(handle);
+      }
 
       const emailTd = document.createElement("td");
       emailTd.textContent = user.email;
@@ -322,7 +333,7 @@ function renderUsers(users = [], adjustments = []) {
       selectBtn.className = "secondary small-btn";
       selectBtn.textContent = "Add credits";
       selectBtn.addEventListener("click", () => {
-        document.querySelector("#credit-email").value = user.email;
+        document.querySelector("#credit-email").value = user.username || user.email;
         document.querySelector("#credit-amount").focus();
       });
       actionTd.append(selectBtn);
@@ -619,9 +630,10 @@ async function refreshDashboard() {
     setMessage("", "info");
     return true;
   } catch (error) {
-    if (error.status === 401 && !dashboardLoaded) {
+    if ((error.status === 401 || error.status === 403) && !dashboardLoaded) {
       dashboard.hidden = true;
       if (adminAuthGate) adminAuthGate.hidden = false;
+      if (adminSignOutBtn) adminSignOutBtn.hidden = true;
     }
     setMessage(dashboardLoaded
       ? `Refresh failed. Showing the last successful metrics. ${error.message}`
@@ -632,6 +644,79 @@ async function refreshDashboard() {
     refreshButton.textContent = "Refresh";
   }
 }
+
+adminLoginForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (adminLoginForm.getAttribute("aria-busy") === "true") return;
+  const identifier = adminLoginForm.elements.identifier.value.trim();
+  const password = adminLoginForm.elements.password.value;
+  if (!identifier || !password) {
+    setMessage("Enter your administrator username or email and password.", "error");
+    return;
+  }
+  setFormBusy(adminLoginForm, true);
+  if (adminLoginSubmit) adminLoginSubmit.textContent = "Signing in…";
+  try {
+    const loginRes = await fetch("/api/auth/login", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier, password }),
+    });
+    const loginData = await loginRes.json().catch(() => ({}));
+    if (!loginRes.ok) {
+      throw new Error(typeof loginData.error === "string" ? loginData.error : "Sign in failed.");
+    }
+    if (loginData.account?.role !== "admin") {
+      throw new Error("This account does not have administrator privileges.");
+    }
+    adminLoginForm.reset();
+    window.LuckyLoungeShell?.setAuthState(
+      {
+        authenticated: true,
+        scopeKey: loginData.account.scopeKey ?? "guest",
+        displayName: loginData.account.displayName ?? null,
+        country: loginData.account.country ?? null,
+        preferredCurrency: loginData.account.preferredCurrency ?? null,
+        currency: loginData.currency ?? loginData.account.currency ?? null,
+        balance: loginData.balance,
+      },
+      { broadcast: true },
+    );
+    const ok = await refreshDashboard();
+    if (ok) {
+      void refreshUsers();
+      void refreshControls();
+    }
+  } catch (error) {
+    setMessage(error.message, "error");
+  } finally {
+    setFormBusy(adminLoginForm, false);
+    if (adminLoginSubmit) adminLoginSubmit.textContent = "Sign in to Operator Console";
+  }
+});
+
+adminSignOutBtn?.addEventListener("click", async () => {
+  adminSignOutBtn.disabled = true;
+  try {
+    await window.LuckyLoungeShell?.signOut?.();
+  } catch {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }).catch(() => {});
+  } finally {
+    adminToken = "";
+    dashboardLoaded = false;
+    dashboard.hidden = true;
+    if (adminAuthGate) adminAuthGate.hidden = false;
+    adminSignOutBtn.hidden = true;
+    adminSignOutBtn.disabled = false;
+    setMessage("Signed out of Operator Console.", "info");
+  }
+});
 
 accessForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -778,7 +863,7 @@ creditsForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (creditsForm.getAttribute("aria-busy") === "true") return;
   const amount = Number(creditsForm.elements.amount.value);
-  const email = creditsForm.elements.email.value.trim();
+  const identifier = creditsForm.elements.email.value.trim();
   const note = creditsForm.elements.note.value.trim();
   const submitButton = document.querySelector("#apply-credits");
   setFormBusy(creditsForm, true);
@@ -787,7 +872,7 @@ creditsForm.addEventListener("submit", async (event) => {
   try {
     const data = await adminRequest("/api/admin/credits", {
       method: "POST",
-      body: JSON.stringify({ email, amount, note }),
+      body: JSON.stringify({ identifier, amount, note }),
     });
     const adjustment = data.adjustment;
     creditResult.hidden = false;

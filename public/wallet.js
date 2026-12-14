@@ -10,6 +10,7 @@ const guestAuthHeading = document.querySelector("#guest-auth-heading");
 const guestAuthSubtitle = document.querySelector("#guest-auth-subtitle");
 const guestAuthForm = document.querySelector("#guest-auth-form");
 const guestEmailInput = document.querySelector("#guest-email");
+const guestIdentifierLabel = document.querySelector("#guest-identifier-label");
 const guestNameField = document.querySelector("#guest-name-field");
 const guestNameInput = document.querySelector("#guest-display-name");
 const guestPasswordInput = document.querySelector("#guest-password");
@@ -18,7 +19,6 @@ const guestPwHint = document.querySelector("#guest-pw-hint");
 const guestCountrySelect = document.querySelector("#guest-country");
 const guestAuthFeedback = document.querySelector("#guest-auth-feedback");
 const guestAuthSubmit = document.querySelector("#guest-auth-submit");
-const guestFillDemoBtn = document.querySelector("#guest-fill-demo");
 
 // Workspace KPIs & banners
 const walletOwnerMeta = document.querySelector("#wallet-owner-meta");
@@ -178,6 +178,12 @@ function setGuestAuthMode(mode) {
       guestCountrySelect.value = "";
     }
   }
+  if (guestIdentifierLabel) {
+    guestIdentifierLabel.textContent = registering ? "Email" : "Username or email";
+  }
+  guestEmailInput.type = registering ? "email" : "text";
+  guestEmailInput.autocomplete = registering ? "email" : "username";
+  guestEmailInput.placeholder = registering ? "you@example.com" : "Username or email";
   if (registering) {
     guestPasswordInput.setAttribute("minlength", "12");
     guestPasswordInput.autocomplete = "new-password";
@@ -772,19 +778,17 @@ guestTogglePwBtn.addEventListener("click", () => {
   guestTogglePwBtn.setAttribute("aria-pressed", String(visible));
 });
 
-guestFillDemoBtn.addEventListener("click", () => {
-  setGuestAuthMode("login");
-  guestEmailInput.value = "player@luckylounge.demo";
-  guestPasswordInput.value = "DemoPlayer!2026";
-  guestPasswordInput.focus();
-});
-
 guestAuthForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const email = guestEmailInput.value.trim();
+  const identifier = guestEmailInput.value.trim();
   const password = guestPasswordInput.value;
-  if (!email || !password) {
-    showFeedback(guestAuthFeedback, "Enter your email and password.");
+  if (!identifier || !password) {
+    showFeedback(
+      guestAuthFeedback,
+      guestMode === "register"
+        ? "Enter your email and password."
+        : "Enter your username or email and password.",
+    );
     return;
   }
   if (guestMode === "register") {
@@ -801,7 +805,10 @@ guestAuthForm.addEventListener("submit", async (event) => {
   guestAuthSubmit.disabled = true;
   showFeedback(guestAuthFeedback, "");
   try {
-    const payload = { email, password };
+    const payload =
+      guestMode === "register"
+        ? { email: identifier, password }
+        : { identifier, password };
     const selectedCountry = guestCountrySelect?.value || "";
     if (guestMode === "register") {
       payload.displayName = guestNameInput.value.trim();

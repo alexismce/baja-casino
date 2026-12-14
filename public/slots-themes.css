@@ -283,6 +283,26 @@
   --slot-marquee-grad: linear-gradient(135deg, #22d3ee 0%, #c084fc 50%, #f43f5e 100%);
 }
 
+/* 14. Lounge Vault 777 (Dark Neon Lounge) */
+[data-realm="loungevault"],
+[data-machine="loungevault"] {
+  --slot-bg-deep: #090b12;
+  --slot-bg-mid: #0e1424;
+  --slot-surface: #141928;
+  --slot-surface-raised: #1e263d;
+  --slot-primary: #2ee6ff;
+  --slot-secondary: #ff3b7f;
+  --slot-accent: #f5c869;
+  --slot-glow: rgba(46, 230, 255, 0.44);
+  --slot-border: rgba(46, 230, 255, 0.46);
+  --slot-text: #f7f9fc;
+  --slot-text-muted: #9aa7c7;
+  --slot-reel-bg: rgba(9, 11, 18, 0.94);
+  --slot-reel-frame: rgba(255, 59, 127, 0.54);
+  --slot-win-flash: #f5c869;
+  --slot-marquee-grad: linear-gradient(135deg, #2ee6ff 0%, #f5c869 52%, #ff3b7f 100%);
+}
+
 /* ==========================================================================
    Stage & Cabinet Surface Helpers
    ========================================================================== */

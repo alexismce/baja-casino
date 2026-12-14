@@ -109,11 +109,11 @@ calculated server-side with Node's cryptographically secure RNG.
 | `/welcome` (also `/join`) | Guest perks & signup showcase | Public |
 | `/wallet` (also `/cashier`) | Cashier wallet: simulated cards, banks, refill, withdrawal | Account required |
 | `/login` (also `/account`) | Login / registration | Public |
-| `/admin` | Operator console | `ADMIN_TOKEN` when set |
+| `/admin` | Operator console | Admin account or `ADMIN_TOKEN` |
 | `/api/play` | Instant game play (HTTP, idempotent via `requestId`) | Session cookie |
 | `/api/state` | Session state retrieval | Session cookie |
 | `/api/lobby-config` | Public maintenance, paused games, banners, promo deals | Public |
-| `/api/admin/*` | Operator controls & slot weights (1–100) | `X-Admin-Token` header |
+| `/api/admin/*` | Operator controls & slot weights (1–100) | Admin role or `X-Admin-Token` |
 | `/api/health` | Readiness & SQLite integrity check (`200` when healthy) | Public |
 
 ## Socket.IO Events

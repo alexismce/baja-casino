@@ -177,6 +177,16 @@
         launchEnd: 790,
         fanfareScale: [440.0, 554.37, 659.25, 880.0, 1108.73, 1318.51],
       },
+      loungevault: {
+        tickWave: "triangle",
+        tickBase: 330,
+        stopWave: "sine",
+        stopBase: 175,
+        hypeWave: "triangle",
+        launchStart: 240,
+        launchEnd: 740,
+        fanfareScale: [440.0, 523.25, 659.25, 880.0, 1046.5, 1318.51],
+      },
     };
 
     function activeProfile() {

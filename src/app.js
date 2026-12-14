@@ -22,6 +22,7 @@ import {
 import {
   hashPassword,
   normalizeEmail,
+  normalizeIdentifier,
   validateCredentials,
   verifyPassword,
 } from "./auth.js";
@@ -234,6 +235,8 @@ const staticFiles = new Map([
   ["/slots-club.js", ["public/slots-club.js", "text/javascript; charset=utf-8"]],
   ["/slots-themes.css", ["public/slots-themes.css", "text/css; charset=utf-8"]],
   ["/slots-particles.js", ["public/slots-particles.js", "text/javascript; charset=utf-8"]],
+  ["/games", ["public/index.html", "text/html; charset=utf-8"]],
+  ["/games/", ["public/index.html", "text/html; charset=utf-8"]],
   ["/games/cosmic-slots.html", ["public/slots-club.html", "text/html; charset=utf-8"]],
   ["/games/multi-theme-slots.html", ["public/slots-club.html", "text/html; charset=utf-8"]],
   ["/admin", ["public/admin.html", "text/html; charset=utf-8"]],
@@ -868,6 +871,8 @@ function publicAccount(session) {
   return {
     scopeKey: accountScopeKey(session.userId),
     displayName: session.account.displayName,
+    username: session.account.username ?? null,
+    role: session.account.role || "user",
     email: session.account.email,
     country,
     preferredCurrency,
@@ -887,7 +892,7 @@ function publicAccount(session) {
 
 function safeUserError(error) {
   if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
-    return "That email or display name is already in use.";
+    return "That email, username, or display name is already in use.";
   }
   throw error;
 }
@@ -1223,6 +1228,8 @@ export function createApp(store = sessionStore) {
   const handleAdminRequest = createAdminHandler({
     store,
     isSameOrigin,
+    cookieValue,
+    sessionCookie: SESSION_COOKIE,
     checkRateLimit,
     clientIpKey,
     readJsonBody: readJson,
@@ -1265,6 +1272,7 @@ export function createApp(store = sessionStore) {
     playForSession,
     randomBytes,
     normalizeEmail,
+    normalizeIdentifier,
     validateCredentials,
     validDisplayName,
     hashPassword,
@@ -1307,16 +1315,31 @@ export function createApp(store = sessionStore) {
         }
       }
 
-      if (
-        url.pathname === "/table-room" ||
-        url.pathname === "/table-room/" ||
-        url.pathname === "/tables" ||
-        url.pathname === "/tables/" ||
-        url.pathname === "/client" ||
-        url.pathname === "/client/"
-      ) {
-        const requestedGame = url.searchParams.get("game");
-        const machineMap = {
+      if (request.method === "GET" || request.method === "HEAD") {
+        const TABLE_ROUTE_MAP = {
+          blackjack: "blackjack",
+          "21": "blackjack",
+          "blackjack-21": "blackjack",
+          baccarat: "baccarat",
+          "punto-banco": "baccarat",
+          roulette: "roulette",
+          "european-roulette": "roulette",
+          poker: "poker",
+          "video-poker": "poker",
+          "jacks-or-better": "poker",
+          threecard: "threecard",
+          "three-card-poker": "threecard",
+          "3-card-poker": "threecard",
+          "3card": "threecard",
+          craps: "craps",
+          "craps-arena": "craps",
+          dice: "dice",
+          "dice-roll": "dice",
+          coin: "coin",
+          "coin-toss": "coin",
+          "coin-flip": "coin",
+        };
+        const MACHINE_ROUTE_MAP = {
           slots: "lucky",
           "fortune-slots": "lucky",
           "mechanical-slots": "lucky",
@@ -1324,50 +1347,159 @@ export function createApp(store = sessionStore) {
           lucky: "lucky",
           "lucky-slots": "lucky",
           roaring: "roaring",
+          roaringforties: "roaring",
           "roaring-forties": "roaring",
           aztec: "aztec",
+          aztectemple: "aztec",
           "aztec-temple": "aztec",
+          "aztec-sun-temple": "aztec",
           cybervault: "cybervault",
+          cyberneonvault: "cybervault",
           "cyber-vault": "cybervault",
+          "cyber-neon-vault": "cybervault",
           cosmic: "cosmic",
           "cosmic-slots": "cosmic",
+          "cosmic-reel": "cosmic",
+          "cosmic-fortune": "cosmic",
           pharaoh: "pharaoh",
           "pharaoh-slots": "pharaoh",
+          "pharaoh-tomb": "pharaoh",
+          "pharaohs-tomb": "pharaoh",
+          egypt: "pharaoh",
           dragon: "dragon",
           "dragon-slots": "dragon",
+          "dragon-fortune": "dragon",
+          "dragon-dynasty": "dragon",
+          emerald: "dragon",
           cyber: "cyber",
           "cyber-slots": "cyber",
+          "cyber-jackpot": "cyber",
+          "cyber-vault-2099": "cyber",
           pirate: "pirate",
           "pirate-slots": "pirate",
+          "pirate-gold": "pirate",
+          "corsair-plunder": "pirate",
+          abyssal: "pirate",
           western: "western",
           "western-slots": "western",
+          "western-gold": "western",
+          "outlaw-gold-rush": "western",
+          crimson: "western",
           norse: "norse",
           "norse-slots": "norse",
+          "asgard-thunder-reels": "norse",
           jungle: "jungle",
           "jungle-slots": "jungle",
+          "jungle-temple-riches": "jungle",
           neon: "neon",
           "neon-royale": "neon",
+          "neon-royale-jackpot": "neon",
+          loungevault: "loungevault",
+          "lounge-vault": "loungevault",
+          "lounge-vault-777": "loungevault",
+          "royal-cocktail": "loungevault",
+          "royal-cocktail-spins": "loungevault",
+          "midnight-wilds": "loungevault",
         };
-        const isMappedSlotQuery =
-          typeof requestedGame === "string" &&
-          (Object.prototype.hasOwnProperty.call(machineMap, requestedGame) ||
-            THEMED_SLOT_IDS.includes(requestedGame) ||
-            requestedGame.endsWith("-slots"));
-        if (isMappedSlotQuery) {
+
+        const resolveSlotTarget = (rawSlug) => {
+          const slug = String(rawSlug || "").trim().toLowerCase();
+          if (!slug) return null;
+          if (Object.prototype.hasOwnProperty.call(MACHINE_ROUTE_MAP, slug)) {
+            return MACHINE_ROUTE_MAP[slug];
+          }
+          if (THEMED_SLOT_IDS.includes(slug) || slug.endsWith("-slots")) {
+            return "lucky";
+          }
+          return null;
+        };
+
+        const buildSlotRedirect = (machineKey, rawSlug = "") => {
           const target = new URL("/slots-club", "http://localhost");
-          target.searchParams.set("machine", machineMap[requestedGame] || "lucky");
-          if (requestedGame === "fortune-slots" || url.searchParams.get("wheel") === "1") {
+          target.searchParams.set("machine", machineKey);
+          if (rawSlug === "fortune-slots" || url.searchParams.get("wheel") === "1") {
             target.searchParams.set("wheel", "1");
           }
           if (url.searchParams.get("fullscreen") === "1" || url.searchParams.get("fs") === "1") {
             target.searchParams.set("fullscreen", "1");
           }
+          return `${target.pathname}${target.search}`;
+        };
+
+        const buildTableRedirect = (tableKey) => {
+          const target = new URL("/table-room", "http://localhost");
+          target.searchParams.set("game", tableKey);
+          if (url.searchParams.get("fullscreen") === "1" || url.searchParams.get("fs") === "1") {
+            target.searchParams.set("fullscreen", "1");
+          }
+          const view = url.searchParams.get("view");
+          if (view) target.searchParams.set("view", view);
+          return `${target.pathname}${target.search}`;
+        };
+
+        const sendRedirect = (location) => {
           response.writeHead(302, {
-            Location: `${target.pathname}${target.search}`,
+            Location: location,
             "Cache-Control": "no-store",
           });
           response.end();
-          return;
+        };
+
+        if (
+          url.pathname === "/table-room" ||
+          url.pathname === "/table-room/" ||
+          url.pathname === "/tables" ||
+          url.pathname === "/tables/" ||
+          url.pathname === "/client" ||
+          url.pathname === "/client/"
+        ) {
+          const requestedGame = url.searchParams.get("game");
+          const mappedSlot = resolveSlotTarget(requestedGame);
+          if (mappedSlot) {
+            sendRedirect(buildSlotRedirect(mappedSlot, String(requestedGame).toLowerCase()));
+            return;
+          }
+        }
+
+        // Preserve explicit HTML aliases served directly from staticFiles
+        if (!staticFiles.has(url.pathname)) {
+          const parts = url.pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+          if (parts.length === 2) {
+            const [prefixRaw, slugRaw] = parts;
+            const prefix = prefixRaw.toLowerCase();
+            const slug = slugRaw.toLowerCase();
+            if (prefix === "games" || prefix === "table-room" || prefix === "tables" || prefix === "client") {
+              const tableKey = TABLE_ROUTE_MAP[slug];
+              if (tableKey) {
+                sendRedirect(buildTableRedirect(tableKey));
+                return;
+              }
+              const slotKey = resolveSlotTarget(slug);
+              if (slotKey) {
+                sendRedirect(buildSlotRedirect(slotKey, slug));
+                return;
+              }
+            }
+            if (prefix === "slots-club" || prefix === "slots" || prefix === "slots-lobby" || prefix === "arcade") {
+              const slotKey = resolveSlotTarget(slug);
+              if (slotKey) {
+                sendRedirect(buildSlotRedirect(slotKey, slug));
+                return;
+              }
+            }
+          } else if (parts.length === 1) {
+            const slug = parts[0].toLowerCase();
+            const tableKey = TABLE_ROUTE_MAP[slug];
+            if (tableKey) {
+              sendRedirect(buildTableRedirect(tableKey));
+              return;
+            }
+            const slotKey = resolveSlotTarget(slug);
+            if (slotKey) {
+              sendRedirect(buildSlotRedirect(slotKey, slug));
+              return;
+            }
+          }
         }
       }
 

@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/shared-nav.css" />
     <link rel="stylesheet" href="/wallet.css" />
     <script src="/lounge-shell.js" defer></script>
-    <script src="/wallet.js" defer></script>
+    <script src="/wallet.js?v=prod-auth-1" defer></script>
   </head>
   <body class="ll-theme auth-loading">
     <header class="route-topbar">
@@ -78,8 +78,8 @@
 
           <form id="guest-auth-form" novalidate>
             <label class="field">
-              <span>Email</span>
-              <input id="guest-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required />
+              <span id="guest-identifier-label">Username or email</span>
+              <input id="guest-email" name="email" type="text" maxlength="254" autocomplete="username" placeholder="Username or email" required />
             </label>
             <label id="guest-name-field" class="field" hidden>
               <span>Display name</span>
@@ -106,14 +106,6 @@
             <p id="guest-auth-feedback" class="feedback" role="status" aria-live="polite" hidden></p>
             <button id="guest-auth-submit" class="primary-btn" type="submit">Sign in &amp; open wallet</button>
           </form>
-
-          <aside class="demo-account-box" aria-label="Demo player login">
-            <div>
-              <strong>Quick demo player access (non-admin)</strong>
-              <p><code>player@luckylounge.demo</code> · <code>DemoPlayer!2026</code></p>
-            </div>
-            <button id="guest-fill-demo" class="secondary-btn" type="button">Use demo account</button>
-          </aside>
         </section>
       </section>
 

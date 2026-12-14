@@ -166,6 +166,48 @@ document.addEventListener("keydown", (event) => {
 });
 filterGames();
 
+const slotShowcaseSearch = document.querySelector("#slot-showcase-search");
+const slotShowcaseCards = [...document.querySelectorAll(".slot-showcase-card[data-slot-category]")];
+const slotShowcaseFilters = [...document.querySelectorAll("[data-slot-filter]")];
+const slotShowcaseCount = document.querySelector("#slot-showcase-count");
+const slotShowcaseEmpty = document.querySelector("#slot-showcase-empty");
+const slotShowcaseStatus = document.querySelector("#slot-showcase-status");
+let activeSlotFilter = "all";
+
+function filterSlotShowcase() {
+  if (!slotShowcaseCards.length) return;
+  const query = slotShowcaseSearch ? slotShowcaseSearch.value.trim().toLocaleLowerCase() : "";
+  let visibleCount = 0;
+
+  for (const card of slotShowcaseCards) {
+    const matchesCategory = activeSlotFilter === "all" || card.dataset.slotCategory === activeSlotFilter;
+    const matchesSearch = !query || card.textContent.toLocaleLowerCase().includes(query);
+    const visible = matchesCategory && matchesSearch;
+    card.hidden = !visible;
+    if (visible) visibleCount += 1;
+  }
+
+  if (slotShowcaseCount) {
+    slotShowcaseCount.textContent = `${String(visibleCount).padStart(2, "0")} ${visibleCount === 1 ? "CABINET" : "CABINETS"} ${query || activeSlotFilter !== "all" ? "FOUND" : "OPEN · 5×4 & 5×3"}`;
+  }
+  if (slotShowcaseEmpty) slotShowcaseEmpty.hidden = visibleCount > 0;
+  if (slotShowcaseStatus) slotShowcaseStatus.textContent = `${visibleCount} slot ${visibleCount === 1 ? "cabinet" : "cabinets"} available.`;
+}
+
+slotShowcaseSearch?.addEventListener("input", filterSlotShowcase);
+slotShowcaseFilters.forEach((button) => {
+  button.addEventListener("click", () => {
+    activeSlotFilter = button.dataset.slotFilter || "all";
+    slotShowcaseFilters.forEach((filter) => {
+      const active = filter === button;
+      filter.classList.toggle("active", active);
+      filter.setAttribute("aria-pressed", String(active));
+    });
+    filterSlotShowcase();
+  });
+});
+filterSlotShowcase();
+
 async function request(path, options) {
   const response = await fetch(path, {
     credentials: "same-origin",
@@ -382,6 +424,16 @@ function setAuthMode(mode) {
   authForm.elements.displayName.required = registering;
   if (authForm.elements.country) authForm.elements.country.disabled = !registering;
   authForm.elements.leaderboardOptIn.disabled = !registering;
+  const idInput = authForm.elements.email;
+  const idLabel = document.querySelector("#auth-identifier-label");
+  if (idInput) {
+    idInput.type = registering ? "email" : "text";
+    idInput.autocomplete = registering ? "email" : "username";
+    idInput.placeholder = registering ? "you@example.com" : "Username or email";
+  }
+  if (idLabel) {
+    idLabel.textContent = registering ? "Email" : "Username or email";
+  }
   if (registering) {
     authForm.elements.password.setAttribute("minlength", "12");
   } else {
@@ -393,7 +445,9 @@ function setAuthMode(mode) {
   authForm.elements.password.autocomplete = registering ? "new-password" : "current-password";
   document.querySelector("#account-dialog-title").textContent = registering ? "Create your account" : "Welcome back";
   document.querySelector("#auth-submit").textContent = registering ? "Create account" : "Sign in";
-  authNote.textContent = "Local demo only: email is not verified, password reset is unavailable, and no email is sent. Use a unique password.";
+  authNote.textContent = registering
+    ? "Use a unique password of at least 12 characters. Account progress stays synced across every room."
+    : "Sign in with your username or email address to load your saved bankroll and progress.";
   authMessage.textContent = "";
 }
 
@@ -429,7 +483,6 @@ function renderAccount(account, balance, dailyRewardAvailable) {
   });
   document.querySelector("#hero-signup").textContent = signedIn ? "Manage your profile →" : "Save your progress →";
   document.querySelector("#community-signup").textContent = signedIn ? "Open your profile →" : "Create a free account →";
-  document.querySelector(".demo-credentials").hidden = signedIn;
   accountAuth.hidden = signedIn;
   accountProfile.hidden = !signedIn;
   const profileForm = document.querySelector("#profile-form");
@@ -600,12 +653,6 @@ registerTab.addEventListener("click", () => setAuthMode("register"));
 toggleAuthPasswordButton?.addEventListener("click", () => {
   setAuthPasswordVisible(authForm.elements.password.type === "password");
 });
-document.querySelector("#fill-demo-account").addEventListener("click", () => {
-  setAuthMode("login");
-  authForm.elements.email.value = "player@luckylounge.demo";
-  authForm.elements.password.value = "DemoPlayer!2026";
-  authForm.elements.password.focus();
-});
 
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -613,15 +660,19 @@ authForm.addEventListener("submit", async (event) => {
   submitButton.disabled = true;
   authMessage.textContent = "";
   const formData = new FormData(authForm);
-  const payload = {
-    email: formData.get("email"),
-    password: formData.get("password"),
-  };
-  if (authMode === "register") {
-    payload.displayName = formData.get("displayName");
-    payload.country = formData.get("country") || "US";
-    payload.leaderboardOptIn = formData.has("leaderboardOptIn");
-  }
+  const identifierValue = String(formData.get("email") || "").trim();
+  const payload = authMode === "register"
+    ? {
+        email: identifierValue,
+        password: formData.get("password"),
+        displayName: formData.get("displayName"),
+        country: formData.get("country") || "US",
+        leaderboardOptIn: formData.has("leaderboardOptIn"),
+      }
+    : {
+        identifier: identifierValue,
+        password: formData.get("password"),
+      };
   try {
     const data = await request(authMode === "register" ? "/api/auth/register" : "/api/auth/login", {
       method: "POST",
@@ -930,6 +981,43 @@ function renderLobbyConfig(config) {
       }
     }
   });
+
+  document.querySelectorAll(".slot-showcase-card").forEach((card) => {
+    const link = card.querySelector("a.play-button");
+    const playId = String(card.dataset.playId || "").toLowerCase();
+    const isLucky = card.dataset.machine === "lucky";
+    const isDisabled = maintenanceActive
+      || (playId && disabledSet.has(playId))
+      || (isLucky && (disabledSet.has("slots") || disabledSet.has("fortune-slots")));
+    card.classList.toggle("game-disabled", isDisabled);
+    card.dataset.disabled = String(isDisabled);
+    const infoRow = card.querySelector(".game-title-row");
+    let badge = card.querySelector(".game-status-badge");
+    if (isDisabled && infoRow) {
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "tag game-status-badge";
+        infoRow.append(badge);
+      }
+      badge.textContent = maintenanceActive ? "MAINTENANCE" : "PAUSED";
+    } else if (badge) {
+      badge.remove();
+    }
+    if (link) {
+      link.setAttribute("aria-disabled", String(isDisabled));
+      if (!link.dataset.originalLabel) {
+        link.dataset.originalLabel = link.textContent || "";
+      }
+      link.textContent = isDisabled
+        ? (maintenanceActive ? "Temporarily unavailable" : "Cabinet paused")
+        : link.dataset.originalLabel;
+      if (isDisabled) {
+        link.dataset.disabledGame = "true";
+      } else {
+        delete link.dataset.disabledGame;
+      }
+    }
+  });
 }
 
 document.addEventListener("click", (event) => {
@@ -942,6 +1030,33 @@ document.addEventListener("click", (event) => {
     statusEl.textContent = "This game is currently unavailable while maintenance or a game pause is active.";
   }
 }, true);
+
+document.addEventListener("click", (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+    return;
+  }
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target || target.closest("a, button, input, select, textarea, label")) return;
+  const selection = window.getSelection?.();
+  if (selection && String(selection).trim().length > 0) return;
+
+  const card = target.closest(".game-card, .destination-card, .slot-showcase-card");
+  if (!card) return;
+  const link = card.querySelector("a.play-button, a[href]");
+  if (!link) return;
+  if (link.dataset.disabledGame === "true" || link.getAttribute("aria-disabled") === "true") {
+    const statusEl = document.querySelector("#game-search-status");
+    if (statusEl) {
+      statusEl.textContent = "This game is currently unavailable while maintenance or a game pause is active.";
+    }
+    return;
+  }
+  const href = link.getAttribute("href");
+  if (href) {
+    playInterfaceCue();
+    window.location.assign(href);
+  }
+});
 
 async function loadLobbyConfig() {
   try {

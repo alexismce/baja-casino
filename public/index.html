@@ -12,13 +12,13 @@
     <link rel="stylesheet" href="/loading.css">
     <link rel="stylesheet" href="/lounge-theme.css">
     <link rel="stylesheet" href="/shared-nav.css">
-    <link rel="stylesheet" href="/styles.css?v=adventure-tables-1">
+    <link rel="stylesheet" href="/styles.css?v=routes-cards-1">
     <script src="/lounge-shell.js" defer></script>
     <script src="/socket.io/socket.io.js" defer></script>
     <script src="/soundtracks.js" defer></script>
     <script src="/lobby-ambience.js" defer></script>
     <script src="/i18n.js" defer></script>
-    <script src="/app.js" defer></script>
+    <script src="/app.js?v=routes-cards-1" defer></script>
   </head>
   <body class="premium-theme auth-loading">
     <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Lucky Lounge">
@@ -67,8 +67,10 @@
             <div class="demo-note"><span aria-hidden="true">ⓘ</span> Virtual credits only — Cashier refills and card or bank cashouts use simulated funds with zero real-money risk.</div>
             <div class="hero-actions">
               <a class="hero-button arcade-style" href="#games">Explore games <span>↓</span></a>
-              <a class="hero-link" href="/wallet">Cashier &amp; Refill Packs <span>→</span></a>
+              <a class="hero-link" href="/table-room">Table Room <span>→</span></a>
               <a class="hero-link" href="/slots-club">VIP Slots Club <span>→</span></a>
+              <a class="hero-link" href="/slots-club?machine=loungevault">Lounge Vault 777 <span>→</span></a>
+              <a class="hero-link" href="/wallet">Cashier &amp; Refill Packs <span>→</span></a>
               <button id="hero-signup" class="hero-link" type="button">Save your progress <span>→</span></button>
               <button id="sound-toggle" class="hero-link" type="button" aria-label="Disable interface sounds and lounge music" title="Disables synthesized interface sounds and lounge music" aria-pressed="true">Sound: on</button>
               <button id="lang-toggle" class="hero-link" type="button" aria-label="Switch language to Spanish" aria-pressed="false">ES</button>
@@ -127,7 +129,7 @@
           </div>
 
           <div class="game-grid" id="game-grid">
-            <article class="game-card blackjack-card premium-card" data-game-category="tables">
+            <article class="game-card blackjack-card premium-card" data-game="blackjack" data-game-category="tables">
               <div class="game-art card-art" aria-hidden="true">
                 <img class="card-bg-art" src="/src/assets/images/art_blackjack_felt_1796376654523.jpg" alt="" referrerPolicy="no-referrer">
                 <span class="playing-card red-card">♥<small>A</small></span><span class="playing-card">♠<small>K</small></span>
@@ -137,7 +139,7 @@
               </div>
               <div class="game-info"><div class="game-title-row"><h3 class="font-display">Blackjack</h3><span class="tag feature-tag">SPLIT &amp; DOUBLE</span></div><p>Get closer to 21 than the dealer, with hit, stand, split, and double-down actions.</p><a class="play-button" href="/table-room?game=blackjack">Play blackjack <span>→</span></a></div>
             </article>
-            <article class="game-card baccarat-card premium-card" data-game-category="tables">
+            <article class="game-card baccarat-card premium-card" data-game="baccarat" data-game-category="tables">
               <div class="game-art baccarat-art" aria-hidden="true">
                 <span class="playing-card">♠<small>9</small></span><span class="playing-card red-card">♥<small>8</small></span>
                 <span class="art-kicker">PUNTO BANCO</span>
@@ -146,7 +148,7 @@
               </div>
               <div class="game-info"><div class="game-title-row"><h3 class="font-display">Baccarat</h3><span class="tag feature-tag">PUNTO BANCO</span></div><p>Back Player, Banker, or Tie with authentic third-card drawing rules and natural 8 or 9 showdowns.</p><a class="play-button" href="/table-room?game=baccarat">Play baccarat <span>→</span></a></div>
             </article>
-            <article class="game-card poker-card premium-card" data-game-category="tables">
+            <article class="game-card poker-card premium-card" data-game="poker" data-game-category="tables">
               <div class="game-art poker-art" aria-hidden="true">
                 <img class="card-bg-art" src="/src/assets/images/art_poker_hand_1796376654691.jpg" alt="" referrerPolicy="no-referrer">
                 <span class="playing-card red-card">♥<small>A</small></span><span class="playing-card">♦<small>K</small></span>
@@ -156,7 +158,7 @@
               </div>
               <div class="game-info"><div class="game-title-row"><h3 class="font-display">Video Poker</h3><span class="tag feature-tag">FIVE-CARD DRAW</span></div><p>Choose which cards to hold, draw replacements, and see how your hand matches the paytable.</p><a class="play-button" href="/table-room?game=poker">Play video poker <span>→</span></a></div>
             </article>
-            <article class="game-card threecard-card premium-card" data-game-category="tables">
+            <article class="game-card threecard-card premium-card" data-game="threecard" data-game-category="tables">
               <div class="game-art threecard-art" aria-hidden="true">
                 <span class="playing-card red-card">♦<small>Q</small></span><span class="playing-card">♣<small>J</small></span><span class="playing-card red-card">♥<small>10</small></span>
                 <span class="art-kicker">ANTE &amp; PAIR PLUS</span>
@@ -165,7 +167,7 @@
               </div>
               <div class="game-info"><div class="game-title-row"><h3 class="font-display">Three Card Poker</h3><span class="tag feature-tag">PAIR PLUS 40:1</span></div><p>Challenge the dealer with Ante + Ante Bonus payouts or chase straight flushes with Pair Plus.</p><a class="play-button" href="/table-room?game=threecard">Play 3-card poker <span>→</span></a></div>
             </article>
-            <article class="game-card roulette-card premium-card" data-game-category="tables">
+            <article class="game-card roulette-card premium-card" data-game="roulette" data-game-category="tables">
               <div class="game-art roulette-art" aria-hidden="true">
                 <img class="card-bg-art" src="/src/assets/images/art_roulette_wheel_1796376655135.jpg" alt="" referrerPolicy="no-referrer">
                 <div class="roulette-wheel"><span>0</span><span>7</span><span>18</span></div>
@@ -175,7 +177,7 @@
               </div>
               <div class="game-info"><div class="game-title-row"><h3 class="font-display">Roulette</h3><span class="tag">TABLE</span></div><p>Choose straight-up pockets 0–36 (35:1) or outside Red/Black, Even/Odd, High/Low, and Dozens.</p><a class="play-button" href="/table-room?game=roulette">Play roulette <span>→</span></a></div>
             </article>
-            <article class="game-card craps-card premium-card" data-game-category="tables">
+            <article class="game-card craps-card premium-card" data-game="craps" data-game-category="tables">
               <div class="game-art craps-art" aria-hidden="true">
                 <div class="dice-face dice-left"><i></i><i></i><i></i><i></i><i></i></div>
                 <div class="dice-face dice-right"><i></i><i></i><i></i></div>
@@ -185,7 +187,7 @@
               </div>
               <div class="game-info"><div class="game-title-row"><h3 class="font-display">Craps</h3><span class="tag feature-tag">COME-OUT &amp; POINT</span></div><p>Roll twin dice on Pass Line with full point progression, Field doubles/triples, Any 7, Yo 11, or Snake Eyes.</p><a class="play-button" href="/table-room?game=craps">Play craps <span>→</span></a></div>
             </article>
-            <article class="game-card coin-card premium-card" data-game-category="quick">
+            <article class="game-card coin-card premium-card" data-game="coin" data-game-category="quick">
               <div class="game-art coin-art" aria-hidden="true">
                 <div class="coin">✦</div><span class="coin-spark">✧</span>
                 <span class="art-kicker">CALL IT IN THE AIR</span>
@@ -194,7 +196,7 @@
               </div>
               <div class="game-info"><div class="game-title-row"><h3 class="font-display">Coin Toss</h3><span class="tag">QUICK PLAY</span></div><p>Call heads or tails. A correct call returns 2× your demo bet, including the stake.</p><a class="play-button" href="/table-room?game=coin">Play coin toss <span>→</span></a></div>
             </article>
-            <article class="game-card dice-card premium-card" data-game-category="quick">
+            <article class="game-card dice-card premium-card" data-game="dice" data-game-category="quick">
               <div class="game-art dice-art" aria-hidden="true">
                 <div class="dice-face"><i></i><i></i><i></i><i></i><i></i></div>
                 <span class="art-kicker">ONE ROLL · ONE PICK</span>
@@ -215,11 +217,20 @@
           </div>
           <div class="destinations-grid">
             <article class="destination-card">
+              <img src="/src/assets/images/art_blackjack_felt_1796376654523.jpg" alt="Midnight cobalt felt table room with Blackjack, Baccarat, Poker, and Roulette" referrerPolicy="no-referrer">
+              <div class="destination-copy">
+                <p class="eyebrow">08 TABLES · LIVE PHASER ROOM</p>
+                <h3 class="font-display">Live Table Room</h3>
+                <p>Step straight into Blackjack, Baccarat, Video Poker, Three Card Poker, European Roulette, Craps, Coin Toss, and Dice Roll with full-screen table staging.</p>
+                <a class="play-button" href="/table-room">Enter Table Room <span>→</span></a>
+              </div>
+            </article>
+            <article class="destination-card">
               <img src="/src/assets/images/slots_lobby_banner_1796861337586.jpg" alt="Dedicated VIP Slots Club hall with glowing themed reel cabinets" referrerPolicy="no-referrer">
               <div class="destination-copy">
-                <p class="eyebrow">13 CABINETS · DEDICATED SLOTS LOBBY</p>
+                <p class="eyebrow">14 CABINETS · DEDICATED SLOTS LOBBY</p>
                 <h3 class="font-display">VIP Slots Club</h3>
-                <p>Enter a dedicated slots hall featuring 5×4 high-variance vaults (Roaring Forties, Aztec Sun Temple, Cyber Neon Vault, Neon Royale Jackpot), eight 5×3 themed cabinets, and Lucky Slots Original.</p>
+                <p>Enter a dedicated slots hall featuring 5×4 high-variance vaults (Roaring Forties, Aztec Sun Temple, Cyber Neon Vault, Neon Royale Jackpot, Lounge Vault 777), eight 5×3 themed cabinets, and Lucky Slots Original.</p>
                 <a class="play-button" href="/slots-club">Open Slots Club <span>→</span></a>
               </div>
             </article>
@@ -235,130 +246,154 @@
           </div>
         </section>
 
-        <section class="slot-showcase-section" aria-labelledby="slot-showcase-title">
+        <section class="slot-showcase-section" id="slots-floor" aria-labelledby="slot-showcase-title">
           <div class="section-heading">
-            <div><p class="eyebrow">DEDICATED SLOTS FLOOR</p><h2 class="font-display" id="slot-showcase-title">Thirteen Bespoke Slot Cabinets</h2></div>
-            <span class="table-count">5×4 VARIANCE · 5×3 SIGNATURE · LUCKY ORIGINAL</span>
+            <div><p class="eyebrow">DEDICATED SLOTS FLOOR</p><h2 class="font-display" id="slot-showcase-title">Fourteen Bespoke Slot Cabinets</h2></div>
+            <span id="slot-showcase-count" class="table-count">14 CABINETS OPEN · 5×4 &amp; 5×3</span>
+          </div>
+          <div class="slot-showcase-browser">
+            <label class="game-search slot-showcase-search">
+              <span class="visually-hidden">Search slot cabinets</span>
+              <span class="search-icon" aria-hidden="true">⌕</span>
+              <input id="slot-showcase-search" type="search" placeholder="Search 14 slot cabinets" autocomplete="off">
+            </label>
+            <div class="game-filters" role="group" aria-label="Filter slot cabinets by family">
+              <button class="game-filter active" type="button" data-slot-filter="all" aria-pressed="true">All Cabinets (14)</button>
+              <button class="game-filter" type="button" data-slot-filter="variance" aria-pressed="false">5×4 Variance (5)</button>
+              <button class="game-filter" type="button" data-slot-filter="signature" aria-pressed="false">5×3 Signature (8)</button>
+              <button class="game-filter" type="button" data-slot-filter="classic" aria-pressed="false">Classic Original (1)</button>
+            </div>
           </div>
           <div class="slot-showcase-grid">
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="classic" data-machine="lucky" data-play-id="slots">
               <img src="/src/assets/images/slot_cabinet_lucky_1796861336324.jpg" alt="Lucky Slots Classic Original cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">CLASSIC ORIGINAL · 5×3</p>
+                <div class="game-title-row"><p class="eyebrow">CLASSIC ORIGINAL · 5×3</p></div>
                 <h3 class="font-display">Lucky Slots</h3>
                 <p>5×3 reels · 10 paylines · Crossword 3×3 bonus &amp; Fortune Wheel.</p>
                 <a class="play-button" href="/slots-club?machine=lucky">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="variance" data-machine="roaring" data-play-id="roaring-forties">
               <img src="/src/assets/images/slot_cabinet_roaring_1796834631091.jpg" alt="Roaring Forties 5×4 slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">5×4 VARIANCE · 40 LINES</p>
+                <div class="game-title-row"><p class="eyebrow">5×4 VARIANCE · 40 LINES</p></div>
                 <h3 class="font-display">Roaring Forties</h3>
                 <p>5×4 reels · 40 paylines · Stacked Wilds on reels 2–4 &amp; 500× Scatters.</p>
                 <a class="play-button" href="/slots-club?machine=roaring">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="variance" data-machine="aztec" data-play-id="aztec-temple">
               <img src="/src/assets/images/slot_cabinet_aztec_1796834631869.jpg" alt="Aztec Sun Temple 5×4 slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">5×4 VARIANCE · SOLAR ×10</p>
+                <div class="game-title-row"><p class="eyebrow">5×4 VARIANCE · SOLAR ×10</p></div>
                 <h3 class="font-display">Aztec Sun Temple</h3>
                 <p>5×4 reels · 25 paylines · Expanding Solar Wild &amp; up to 10× bonus.</p>
                 <a class="play-button" href="/slots-club?machine=aztec">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="variance" data-machine="cybervault" data-play-id="cyber-vault">
               <img src="/src/assets/images/slot_cabinet_cybervault_1796834632084.jpg" alt="Cyber Neon Vault 5×4 slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">5×4 VARIANCE · HACK ×12</p>
+                <div class="game-title-row"><p class="eyebrow">5×4 VARIANCE · HACK ×12</p></div>
                 <h3 class="font-display">Cyber Neon Vault</h3>
                 <p>5×4 reels · 30 paylines · Vault Hack multipliers up to 12×.</p>
                 <a class="play-button" href="/slots-club?machine=cybervault">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="signature" data-machine="cosmic" data-play-id="cosmic-slots">
               <img src="/src/assets/images/slot_machine_cosmic_1796377263400.jpg" alt="Cosmic Fortune slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">STARLIGHT CROWN 2×</p>
+                <div class="game-title-row"><p class="eyebrow">STARLIGHT CROWN 2×</p></div>
                 <h3 class="font-display">Cosmic Fortune</h3>
                 <p>5×3 reels · 10 paylines · 2× Star Crown payline multiplier.</p>
-                <a class="play-button" href="/slots-club?theme=cosmic">Play Cabinet <span>→</span></a>
+                <a class="play-button" href="/slots-club?machine=cosmic">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="signature" data-machine="pharaoh" data-play-id="pharaoh-slots">
               <img src="/src/assets/images/slot_machine_pharaoh_1796377265325.jpg" alt="Pharaoh's Golden Tomb slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">TOMB RELIC 2×</p>
+                <div class="game-title-row"><p class="eyebrow">TOMB RELIC 2×</p></div>
                 <h3 class="font-display">Pharaoh's Golden Tomb</h3>
                 <p>5×3 reels · 10 paylines · Double 3×3 Tomb Relic pattern payouts.</p>
-                <a class="play-button" href="/slots-club?theme=pharaoh">Play Cabinet <span>→</span></a>
+                <a class="play-button" href="/slots-club?machine=pharaoh">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="signature" data-machine="dragon" data-play-id="dragon-slots">
               <img src="/src/assets/images/slot_machine_dragon_1796377264602.jpg" alt="Imperial Dragon Dynasty slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">DRAGON DYNASTY 3×</p>
+                <div class="game-title-row"><p class="eyebrow">DRAGON DYNASTY 3×</p></div>
                 <h3 class="font-display">Imperial Dragon Dynasty</h3>
                 <p>5×3 reels · 10 paylines · 3× Dragon paylines &amp; 1/18 Dynasty Wheel.</p>
-                <a class="play-button" href="/slots-club?theme=dragon">Play Cabinet <span>→</span></a>
+                <a class="play-button" href="/slots-club?machine=dragon">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="signature" data-machine="cyber" data-play-id="cyber-slots">
               <img src="/src/assets/images/slot_machine_cyber_1796377270648.jpg" alt="Cyber Vault 2099 slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">OVERCLOCK 1/10 WHEEL</p>
+                <div class="game-title-row"><p class="eyebrow">OVERCLOCK 1/10 WHEEL</p></div>
                 <h3 class="font-display">Cyber Vault 2099</h3>
                 <p>5×3 reels · 10 paylines · High-frequency 1-in-10 Vault Wheel.</p>
-                <a class="play-button" href="/slots-club?theme=cyber">Play Cabinet <span>→</span></a>
+                <a class="play-button" href="/slots-club?machine=cyber">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="signature" data-machine="pirate" data-play-id="pirate-slots">
               <img src="/src/assets/images/slot_machine_pirate_1796377265321.jpg" alt="Corsair Kraken Plunder slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">KRAKEN CHEST SCATTER</p>
+                <div class="game-title-row"><p class="eyebrow">KRAKEN CHEST SCATTER</p></div>
                 <h3 class="font-display">Corsair Kraken Plunder</h3>
                 <p>5×3 reels · 10 paylines · 3+ Treasure Chests anywhere pay +3×.</p>
-                <a class="play-button" href="/slots-club?theme=pirate">Play Cabinet <span>→</span></a>
+                <a class="play-button" href="/slots-club?machine=pirate">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="signature" data-machine="western" data-play-id="western-slots">
               <img src="/src/assets/images/slot_machine_western_1796377265438.jpg" alt="Outlaw Gold Rush slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">SHERIFF 2× · 1/12 BOUNTY</p>
+                <div class="game-title-row"><p class="eyebrow">SHERIFF 2× · 1/12 BOUNTY</p></div>
                 <h3 class="font-display">Outlaw Gold Rush</h3>
                 <p>5×3 reels · 10 paylines · 2× Sheriff lines &amp; 1/12 Bounty Wheel.</p>
-                <a class="play-button" href="/slots-club?theme=western">Play Cabinet <span>→</span></a>
+                <a class="play-button" href="/slots-club?machine=western">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="variance" data-machine="neon" data-play-id="neon-royale">
               <img src="/src/assets/images/slot_machine_neon_1797013645520.jpg" alt="Neon Royale Jackpot 5×4 slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">5×4 VARIANCE · 40 LINES</p>
+                <div class="game-title-row"><p class="eyebrow">5×4 VARIANCE · 40 LINES</p></div>
                 <h3 class="font-display">Neon Royale Jackpot</h3>
                 <p>5×4 reels · 40 paylines · Stacked Neon Wilds &amp; 500× Scatters.</p>
                 <a class="play-button" href="/slots-club?machine=neon">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="signature" data-machine="jungle" data-play-id="jungle-slots">
               <img src="/src/assets/images/slot_cabinet_jungle_1797013646763.jpg" alt="Jungle Temple Riches 5×3 slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">VINE WILDS 2× · SCATTER</p>
+                <div class="game-title-row"><p class="eyebrow">VINE WILDS 2× · SCATTER</p></div>
                 <h3 class="font-display">Jungle Temple Riches</h3>
                 <p>5×3 reels · 10 paylines · Vine Wild 2× multipliers &amp; Free Spins.</p>
                 <a class="play-button" href="/slots-club?machine=jungle">Play Cabinet <span>→</span></a>
               </div>
             </article>
-            <article class="slot-showcase-card">
+            <article class="slot-showcase-card" data-slot-category="signature" data-machine="norse" data-play-id="norse-slots">
               <img src="/src/assets/images/slot_cabinet_norse_1797013648097.jpg" alt="Asgard Thunder Reels 5×3 slot machine cabinet" referrerPolicy="no-referrer">
               <div class="slot-showcase-copy">
-                <p class="eyebrow">15 LINES · HAMMER STACK</p>
+                <div class="game-title-row"><p class="eyebrow">15 LINES · HAMMER STACK</p></div>
                 <h3 class="font-display">Asgard Thunder Reels</h3>
                 <p>5×3 reels · 15 paylines · Expanding Hammer Wild &amp; 1/14 Rune Wheel.</p>
                 <a class="play-button" href="/slots-club?machine=norse">Play Cabinet <span>→</span></a>
               </div>
             </article>
+            <article class="slot-showcase-card" data-slot-category="variance" data-machine="loungevault" data-play-id="lounge-vault-777">
+              <img src="/assets/aistudio/Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8.jpeg" alt="Lounge Vault 777 5×4 slot machine cabinet">
+              <div class="slot-showcase-copy">
+                <div class="game-title-row"><p class="eyebrow">5×4 DARK NEON · 40 LINES</p></div>
+                <h3 class="font-display">Lounge Vault 777</h3>
+                <p>5×4 reels · 40 paylines · Royal Cocktail Spins &amp; Midnight Wilds up to 10×.</p>
+                <a class="play-button" href="/slots-club?machine=loungevault">Play Cabinet <span>→</span></a>
+              </div>
+            </article>
           </div>
+          <p id="slot-showcase-empty" class="slot-showcase-empty" hidden>No slot cabinets match that filter. Clear search or choose All Cabinets.</p>
+          <p id="slot-showcase-status" class="visually-hidden" aria-live="polite"></p>
         </section>
 
         <section class="community-section" id="community" aria-labelledby="community-title">
@@ -421,7 +456,7 @@
           <button id="register-tab" class="auth-tab" type="button" aria-selected="false">Create account</button>
         </div>
         <form id="auth-form">
-          <label class="auth-field"><span>Email</span><input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+          <label class="auth-field"><span id="auth-identifier-label">Username or email</span><input id="auth-identifier" name="email" type="text" maxlength="254" autocomplete="username" placeholder="Username or email" required></label>
           <label id="display-name-field" class="auth-field" hidden><span>Display name (new accounts only)</span><input name="displayName" minlength="3" maxlength="20" autocomplete="nickname" disabled></label>
           <label class="auth-field"><span>Password</span><span class="password-input-row"><input name="password" type="password" maxlength="128" autocomplete="current-password" required><button id="toggle-auth-password" class="password-toggle-btn" type="button" aria-label="Show password" aria-pressed="false">Show</button></span><small id="auth-password-hint" class="privacy-note" hidden>New accounts require at least 12 characters.</small></label>
           <label id="auth-country-field" class="auth-field" hidden><span>Country</span>
@@ -433,13 +468,7 @@
             </select>
           </label>
           <label id="leaderboard-opt-in-field" class="checkbox-field" hidden><input name="leaderboardOptIn" type="checkbox" disabled><span>Show my display name on the public leaderboard</span></label>
-          <p id="auth-note" class="privacy-note">Email is unverified in this local demo. Password recovery is not available; use a unique password.</p>
-          <aside class="demo-credentials" aria-label="Demo player credentials">
-            <strong>Sample player account (non-admin)</strong>
-            <span>Email: <code>player@luckylounge.demo</code></span>
-            <span>Password: <code>DemoPlayer!2026</code></span>
-            <button id="fill-demo-account" type="button">Use demo credentials</button>
-          </aside>
+          <p id="auth-note" class="privacy-note">Account progress and virtual credits stay synced across every room.</p>
           <p id="auth-message" class="form-message" aria-live="polite"></p>
           <button id="auth-submit" class="submit-button" type="submit">Sign in</button>
           <p class="auth-page-switch"><a href="/login">Open full account page →</a></p>

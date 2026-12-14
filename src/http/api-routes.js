@@ -32,6 +32,7 @@ export function createApiRoutesHandler({
   playForSession,
   randomBytes,
   normalizeEmail,
+  normalizeIdentifier,
   validateCredentials,
   validDisplayName,
   hashPassword,
@@ -50,6 +51,13 @@ export function createApiRoutesHandler({
 }) {
   const readBody = readJsonBody || readJson;
   const getSlotConfiguration = getSlotConfigParam || getSlotConfigDefault;
+  const normalizeId =
+    typeof normalizeIdentifier === "function"
+      ? normalizeIdentifier
+      : (value) => (typeof value === "string" ? value.trim().toLowerCase() : "");
+  const DUMMY_PASSWORD_SALT = "2f32dbfe1c8f3f14a454bcda6a4fd405";
+  const DUMMY_PASSWORD_HASH =
+    "256ab2e58269eee66c7d4d98e179892f26ab52327d134a88e2c5dca20aeec038874e4f864b3dbbaadb2eb0a6aadddae52bec443adf11c38bf06570e12dae7f91";
 
   return async function handleApiRoutes(request, response, url, storeOverride = store) {
     const activeStore = storeOverride || store;
@@ -65,6 +73,59 @@ export function createApiRoutesHandler({
 
         if (request.method === "GET" && url.pathname === "/api/lobby-config") {
           sendJson(response, 200, getPublicLobbyConfig());
+          return true;
+        }
+
+        if (request.method === "GET" && url.pathname === "/api/games") {
+          const lobbyConfig = getPublicLobbyConfig();
+          const maintenance = Boolean(lobbyConfig?.maintenance?.enabled);
+          const disabledSet = new Set(lobbyConfig?.disabledGames || []);
+          const tables = [
+            { id: "blackjack", name: "Blackjack", category: "cards", route: "/table-room?game=blackjack", directRoute: "/games/blackjack", odds: "3:2 Natural" },
+            { id: "baccarat", name: "Baccarat", category: "cards", route: "/table-room?game=baccarat", directRoute: "/games/baccarat", odds: "8:1 Tie" },
+            { id: "poker", name: "Video Poker", category: "cards", route: "/table-room?game=poker", directRoute: "/games/poker", odds: "250x Royal" },
+            { id: "threecard", name: "Three Card Poker", category: "cards", route: "/table-room?game=threecard", directRoute: "/games/threecard", odds: "40:1 Pair Plus" },
+            { id: "roulette", name: "Roulette", category: "wheel-dice", route: "/table-room?game=roulette", directRoute: "/games/roulette", odds: "35:1 Straight" },
+            { id: "craps", name: "Craps", category: "wheel-dice", route: "/table-room?game=craps", directRoute: "/games/craps", odds: "30:1 Props" },
+            { id: "coin", name: "Coin Toss", category: "quick", route: "/table-room?game=coin", directRoute: "/games/coin", odds: "2x" },
+            { id: "dice", name: "Dice Roll", category: "quick", route: "/table-room?game=dice", directRoute: "/games/dice", odds: "5x" },
+          ].map((entry) => ({
+            ...entry,
+            enabled: !maintenance && !disabledSet.has(entry.id),
+          }));
+
+          const slots = [
+            { id: "loungevault", playId: "lounge-vault-777", name: "Lounge Vault 777", family: "variance", rows: 4, paylines: 40 },
+            { id: "roaring", playId: "roaring-forties", name: "Roaring Forties", family: "variance", rows: 4, paylines: 40 },
+            { id: "aztec", playId: "aztec-temple", name: "Aztec Sun Temple", family: "variance", rows: 4, paylines: 25 },
+            { id: "cybervault", playId: "cyber-vault", name: "Cyber Neon Vault", family: "variance", rows: 4, paylines: 30 },
+            { id: "neon", playId: "neon-royale", name: "Neon Royale Jackpot", family: "variance", rows: 4, paylines: 40 },
+            { id: "cosmic", playId: "cosmic-slots", name: "Cosmic Fortune", family: "signature", rows: 3, paylines: 10 },
+            { id: "pharaoh", playId: "pharaoh-slots", name: "Pharaoh's Golden Tomb", family: "signature", rows: 3, paylines: 10 },
+            { id: "dragon", playId: "dragon-slots", name: "Imperial Dragon Dynasty", family: "signature", rows: 3, paylines: 10 },
+            { id: "cyber", playId: "cyber-slots", name: "Cyber Vault 2099", family: "signature", rows: 3, paylines: 10 },
+            { id: "pirate", playId: "pirate-slots", name: "Corsair Kraken Plunder", family: "signature", rows: 3, paylines: 10 },
+            { id: "western", playId: "western-slots", name: "Outlaw Gold Rush", family: "signature", rows: 3, paylines: 10 },
+            { id: "jungle", playId: "jungle-slots", name: "Jungle Temple Riches", family: "signature", rows: 3, paylines: 10 },
+            { id: "norse", playId: "norse-slots", name: "Asgard Thunder Reels", family: "signature", rows: 3, paylines: 15 },
+            { id: "lucky", playId: "slots", name: "Lucky Slots", family: "classic", rows: 3, paylines: 10 },
+          ].map((entry) => ({
+            ...entry,
+            route: `/slots-club?machine=${entry.id}`,
+            directRoute: `/slots/${entry.id}`,
+            enabled: !maintenance && !disabledSet.has(entry.playId),
+          }));
+
+          sendJson(response, 200, {
+            routes: {
+              lounge: "/",
+              games: "/games",
+              tableRoom: "/table-room",
+              slotsClub: "/slots-club",
+            },
+            tables,
+            slots,
+          });
           return true;
         }
 
@@ -148,6 +209,8 @@ export function createApiRoutesHandler({
             if (session.account.displayName) {
               statePayload.displayName = session.account.displayName;
             }
+            statePayload.username = session.account.username ?? null;
+            statePayload.role = session.account.role || "user";
             statePayload.country = session.account.country || "US";
             statePayload.preferredCurrency = session.account.preferredCurrency ?? null;
             statePayload.currency = resolveAccountCurrency(session.account);
@@ -511,6 +574,10 @@ export function createApiRoutesHandler({
 
           const password = await hashPassword(input.password);
           const sessionId = randomBytes(32).toString("base64url");
+          const normalizedUsername =
+            typeof input.username === "string" && input.username.trim()
+              ? input.username.trim().toLowerCase()
+              : null;
           let session;
           try {
             session = activeStore.register({
@@ -518,6 +585,7 @@ export function createApiRoutesHandler({
               sessionId,
               userId: randomBytes(16).toString("hex"),
               email: normalizeEmail(input.email),
+              username: normalizedUsername,
               passwordSalt: password.salt,
               passwordHash: password.hash,
               displayName: input.displayName.trim(),
@@ -553,30 +621,45 @@ export function createApiRoutesHandler({
             return true;
           }
           const input = await readBody(request);
+          const rawIdentifier =
+            typeof input?.identifier === "string"
+              ? input.identifier
+              : typeof input?.email === "string"
+                ? input.email
+                : input?.username;
+          const normalizedId = normalizeId(rawIdentifier);
           if (
             !input ||
-            typeof input.email !== "string" ||
+            !normalizedId ||
+            normalizedId.length > 254 ||
             typeof input.password !== "string" ||
-            input.password.length > 128 ||
-            !normalizeEmail(input.email)
+            input.password.length < 1 ||
+            input.password.length > 128
           ) {
             sendJson(response, 400, {
-              error: "Enter your email and password.",
+              error: "Enter your username or email and password.",
             });
             return true;
           }
           const loginCountry = normalizeCountry(input.country, null);
-          const user = activeStore.getByEmail(normalizeEmail(input.email));
-          if (
-            !user ||
-            !(await verifyPassword(
-              input.password,
-              user.password_salt,
-              user.password_hash,
-            ))
-          ) {
+          const user =
+            typeof activeStore.getByIdentifier === "function"
+              ? activeStore.getByIdentifier(normalizedId)
+              : activeStore.getByEmail(normalizedId);
+          const verified = user
+            ? await verifyPassword(
+                input.password,
+                user.password_salt,
+                user.password_hash,
+              )
+            : await verifyPassword(
+                input.password,
+                DUMMY_PASSWORD_SALT,
+                DUMMY_PASSWORD_HASH,
+              ).then(() => false);
+          if (!user || !verified) {
             sendJson(response, 401, {
-              error: "Email or password is incorrect.",
+              error: "Invalid username/email or password.",
             });
             return true;
           }

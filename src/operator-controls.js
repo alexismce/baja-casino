@@ -52,6 +52,7 @@ const KNOWN_GAMES = [
   "aztec-temple",
   "cyber-vault",
   "neon-royale",
+  "lounge-vault-777",
   "jungle-slots",
   "norse-slots",
   "blackjack",

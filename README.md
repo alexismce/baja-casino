@@ -125,13 +125,9 @@ The landing page presents an original, responsive game catalog with CSS-drawn ga
 Account progress includes every supported mode—Slots, Blackjack, Roulette, Coin Toss, Dice Roll, and Video Poker—so all completed rounds contribute consistently to play counts and the three-game exploration achievement.
 Email is only used as a sign-in identifier. Passwords are securely hashed before being stored in the database; no plain-text passwords are saved. There is no email verification, password reset, or email delivery, so use a unique password and do not expose this demo to the public internet. The leaderboard only lists players who opted in, and displays their chosen name and best virtual-credit balance. The daily reward adds 100 virtual credits once per UTC day; it has no streak or wagering requirements. Achievements track play milestones and completing the Slots pattern puzzle, not wager volume. The puzzle's fixed demo-credit bonus is awarded only for a complete row or column. Sharing uses the browser's native share sheet when available, otherwise it copies a link.
 
-### Local demo account
+### Role-based accounts and login identification
 
-- Email: `admin@luckylounge.demo`
-- Password: `DemoAdmin!2026`
-- Display name: `Demo Admin`
-
-This seeded account is a normal local player account with 10,000 virtual credits. It is provided for testing and **does not grant access to the operator console**. Operator access still requires the separately configured `ADMIN_TOKEN`.
+Sign-in supports either a username or an email address (`POST /api/auth/login` with `identifier` or `email`). Accounts carry a database `role` (`'user'` or `'admin'`), and all login forms exclude hardcoded demo credential autofill buttons. Passwords are stored as `scrypt` salt/hash pairs in SQLite.
 
 ## Demo wallet integration
 
@@ -151,7 +147,7 @@ Sound is enabled by default unless the player previously turned it off; browsers
 
 ## Operator console
 
-The operator console is available at `/admin`. Configure `ADMIN_TOKEN` with a unique secret of at least 32 characters before using the protected APIs; without it, admin operations remain disabled. The token is entered into the dashboard and sent only in the `X-Admin-Token` header. Do not commit or share the token. An obscure route is not an access control; all admin API requests validate the token server-side.
+The operator console is available at `/admin`. All `/api/admin/*` endpoints require either an authenticated session whose account has `role === "admin"`, or a valid `ADMIN_TOKEN` (>= 32 characters) sent via the `X-Admin-Token` header. Unauthenticated requests return `401` and non-admin user sessions return `403`. Do not commit or share `ADMIN_TOKEN`.
 
 The console shows connected Socket.IO clients, current wallet credits, and estimated maximum unsettled Blackjack and Video Poker payouts. These are virtual-credit exposure metrics, not real-money liabilities. It can change slot reel weights from 1 to 100 per symbol for both slot games; changes take effect immediately and are persisted in SQLite so they survive server restarts. Each payline pays 1×, 2×, or 3× the per-line stake for a left-to-right match of three, four, or five symbols. A complete row or column in the bonus grid pays one additional per-line stake for that match. Fortune Wheel Slots additionally triggers an independent wheel on 1 in 20 spins; its six equally likely awards are 1×, 2×, 3×, 5×, 8× and 10× the line bet. The server selects and settles the award once with the spin. With default weights, theoretical RTP is about 13.18% for Lucky Slots and 15.60% for Fortune Wheel Slots, assuming independent symbols. The dashboard updates both estimates when weights change; they are not guarantees of results.
 

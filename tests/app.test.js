@@ -68,8 +68,7 @@ test("serves the separated lounge, table room, and slots club with virtual-credi
   const landingHtml = await page.text();
   assert.match(landingHtml, /Virtual credits only/);
   assert.match(landingHtml, /class="premium-theme auth-loading"/);
-  assert.match(landingHtml, /player@luckylounge\.demo/);
-  assert.match(landingHtml, /DemoPlayer!2026/);
+  assert.doesNotMatch(landingHtml, /player@luckylounge\.demo|DemoPlayer!2026|fill-demo-account/);
   assert.doesNotMatch(landingHtml, /id="account-open"|id="account-create"|id="account-menu"/);
   assert.match(landingHtml, /class="demo-badge">DEMO/);
   assert.doesNotMatch(
@@ -588,26 +587,47 @@ test("accounts transfer guest credits, claim one daily reward, and respect leade
   assert.equal((await login.json()).balance, balanceBeforeReward + 100);
 });
 
-test("the local demo admin account can sign in without registration fields", async () => {
-  const state = await fetch(`${baseUrl}/api/state`);
-  const cookie = state.headers.get("set-cookie").split(";")[0];
-  const login = await fetch(`${baseUrl}/api/auth/login`, {
-    method: "POST",
-    headers: {
-      Cookie: cookie,
-      Origin: baseUrl,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      email: "admin@luckylounge.demo",
-      password: "DemoAdmin!2026",
-    }),
-  });
-  assert.equal(login.status, 200);
-  const data = await login.json();
-  assert.equal(data.authenticated, true);
-  assert.equal(data.account.displayName, "Demo Admin");
-  assert.equal(data.balance, 10000);
+test("seeded admin, rios, and test accounts can sign in by username without registration fields", async () => {
+  const loginWith = async (identifier, password) => {
+    const state = await fetch(`${baseUrl}/api/state`);
+    const cookie = state.headers.get("set-cookie").split(";")[0];
+    const response = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: baseUrl,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ identifier, password }),
+    });
+    return { response, data: await response.json() };
+  };
+
+  const badLogin = await loginWith("admin", "wrong-password");
+  assert.equal(badLogin.response.status, 401);
+
+  const adminLogin = await loginWith("admin", "TJ 1 2 3 4 5 6 678");
+  assert.equal(adminLogin.response.status, 200);
+  assert.equal(adminLogin.data.authenticated, true);
+  assert.equal(adminLogin.data.account.username, "admin");
+  assert.equal(adminLogin.data.account.role, "admin");
+  assert.equal(adminLogin.data.account.displayName, "Admin");
+
+  const riosLogin = await loginWith("rios", "12345678");
+  assert.equal(riosLogin.response.status, 200);
+  assert.equal(riosLogin.data.authenticated, true);
+  assert.equal(riosLogin.data.account.username, "rios");
+  assert.equal(riosLogin.data.account.role, "admin");
+  assert.equal(riosLogin.data.account.displayName, "Rios");
+
+  const testLogin = await loginWith("test", "test");
+  assert.equal(testLogin.response.status, 200);
+  assert.equal(testLogin.data.authenticated, true);
+  assert.equal(testLogin.data.account.username, "test");
+  assert.equal(testLogin.data.account.role, "user");
+  assert.equal(testLogin.data.account.displayName, "Test User");
+  assert.equal(testLogin.data.balance, 4000);
+  assert.equal(testLogin.data.currency, "USD");
 });
 
 test("demo wallet simulates account-only transfers with idempotent retries and private history", async () => {
@@ -1174,15 +1194,45 @@ test("plays video poker through server-authoritative deal and draw events", asyn
   }
 });
 
-test("admin metrics and slot controls enforce ADMIN_TOKEN when set and open directly when unset", async () => {
+test("admin metrics and slot controls enforce role-based authentication and ADMIN_TOKEN", async () => {
   const priorToken = process.env.ADMIN_TOKEN;
   const token = "local-admin-token-that-is-at-least-32-characters";
   const endpoint = `${baseUrl}/api/admin/metrics`;
   try {
     delete process.env.ADMIN_TOKEN;
-    const direct = await fetch(endpoint, { headers: { Origin: baseUrl } });
-    assert.equal(direct.status, 200);
-    const directData = await direct.json();
+    const unauthDirect = await fetch(endpoint, { headers: { Origin: baseUrl } });
+    assert.equal(unauthDirect.status, 401);
+
+    const playerState = await fetch(`${baseUrl}/api/state`);
+    let playerCookie = playerState.headers.get("set-cookie").split(";")[0];
+    const playerLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { Cookie: playerCookie, Origin: baseUrl, "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier: "test", password: "test" }),
+    });
+    assert.equal(playerLogin.status, 200);
+    playerCookie = playerLogin.headers.get("set-cookie").split(";")[0];
+
+    const forbidden = await fetch(endpoint, {
+      headers: { Origin: baseUrl, Cookie: playerCookie },
+    });
+    assert.equal(forbidden.status, 403);
+
+    const adminState = await fetch(`${baseUrl}/api/state`);
+    let adminCookie = adminState.headers.get("set-cookie").split(";")[0];
+    const adminLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { Cookie: adminCookie, Origin: baseUrl, "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier: "admin", password: "TJ 1 2 3 4 5 6 678" }),
+    });
+    assert.equal(adminLogin.status, 200);
+    adminCookie = adminLogin.headers.get("set-cookie").split(";")[0];
+
+    const directAdmin = await fetch(endpoint, {
+      headers: { Origin: baseUrl, Cookie: adminCookie },
+    });
+    assert.equal(directAdmin.status, 200);
+    const directData = await directAdmin.json();
     assert.ok(directData.stats && typeof directData.stats.totalGamesPlayed === "number");
     assert.ok(directData.stats.byGame && typeof directData.stats.byGame.blackjack === "number");
 
@@ -1213,14 +1263,12 @@ test("admin metrics and slot controls enforce ADMIN_TOKEN when set and open dire
     assert.equal(health.database.integrity, "ok");
 
     const usersResponse = await fetch(
-      `${baseUrl}/api/admin/users?search=admin@luckylounge.demo`,
+      `${baseUrl}/api/admin/users?search=admin`,
       { headers },
     );
     assert.equal(usersResponse.status, 200);
-    assert.equal(
-      (await usersResponse.json()).users[0].email,
-      "admin@luckylounge.demo",
-    );
+    const foundUsers = (await usersResponse.json()).users;
+    assert.ok(foundUsers.some((u) => u.username === "admin" && u.email === "admin@baja.local"));
 
     const changedWeights = {
       SEVEN: 1,
@@ -1254,11 +1302,11 @@ test("admin metrics and slot controls enforce ADMIN_TOKEN when set and open dire
     const invalidCredit = await fetch(`${baseUrl}/api/admin/credits`, {
       method: "POST",
       headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: "admin@luckylounge.demo", amount: 0 }),
+      body: JSON.stringify({ identifier: "admin", amount: 0 }),
     });
     assert.equal(invalidCredit.status, 400);
     const beforeCredit = await fetch(
-      `${baseUrl}/api/admin/users?search=admin@luckylounge.demo`,
+      `${baseUrl}/api/admin/users?search=admin@baja.local`,
       { headers },
     );
     const beforeBalance = (await beforeCredit.json()).users[0].balance;
@@ -1266,7 +1314,7 @@ test("admin metrics and slot controls enforce ADMIN_TOKEN when set and open dire
       method: "POST",
       headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "admin@luckylounge.demo",
+        identifier: "admin",
         amount: 25,
         note: "Automated test",
       }),
@@ -1667,7 +1715,8 @@ test("serves dedicated /login page, fixes auth minlength, and uses polling-first
   const loginHtml = await loginPage.text();
   assert.match(loginHtml, /id="login-form"/);
   assert.match(loginHtml, /id="toggle-password"/);
-  assert.match(loginHtml, /id="fill-demo-btn"/);
+  assert.match(loginHtml, /id="profile-admin-link"/);
+  assert.doesNotMatch(loginHtml, /id="fill-demo-btn"|player@luckylounge\.demo/);
 
   const accountAlias = await fetch(`${baseUrl}/account`);
   assert.equal(accountAlias.status, 200);
@@ -1691,18 +1740,34 @@ test("serves dedicated /login page, fixes auth minlength, and uses polling-first
   assert.match(adminScript, /"craps"/);
 });
 
-test("operator console opens directly without admin login to add credits, inspect stats, and shut down games", async () => {
+test("operator console requires admin authentication (admin or rios) to add credits, inspect stats, and shut down games", async () => {
   const priorToken = process.env.ADMIN_TOKEN;
   delete process.env.ADMIN_TOKEN;
   try {
     const adminPage = await fetch(`${baseUrl}/admin`);
     assert.equal(adminPage.status, 200);
     const adminHtml = await adminPage.text();
-    assert.match(adminHtml, /<section id="dashboard" class="workspace">/);
+    assert.match(adminHtml, /<section id="dashboard" class="workspace" hidden>/);
+    assert.match(adminHtml, /id="admin-login-form"/);
     assert.doesNotMatch(adminHtml, /id="bootstrap-form"/);
 
-    const metricsRes = await fetch(`${baseUrl}/api/admin/metrics`, {
+    const unauthMetrics = await fetch(`${baseUrl}/api/admin/metrics`, {
       headers: { Origin: baseUrl },
+    });
+    assert.equal(unauthMetrics.status, 401);
+
+    const guestInit = await fetch(`${baseUrl}/api/state`);
+    let riosCookie = guestInit.headers.get("set-cookie").split(";")[0];
+    const riosLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { Cookie: riosCookie, Origin: baseUrl, "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier: "rios", password: "12345678" }),
+    });
+    assert.equal(riosLogin.status, 200);
+    riosCookie = riosLogin.headers.get("set-cookie").split(";")[0];
+
+    const metricsRes = await fetch(`${baseUrl}/api/admin/metrics`, {
+      headers: { Origin: baseUrl, Cookie: riosCookie },
     });
     assert.equal(metricsRes.status, 200);
     const metricsData = await metricsRes.json();
@@ -1711,9 +1776,9 @@ test("operator console opens directly without admin login to add credits, inspec
 
     const addCreditRes = await fetch(`${baseUrl}/api/admin/credits`, {
       method: "POST",
-      headers: { Origin: baseUrl, "Content-Type": "application/json" },
+      headers: { Origin: baseUrl, Cookie: riosCookie, "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "admin@luckylounge.demo",
+        identifier: "rios",
         amount: 100,
         note: "Direct operator grant",
       }),
@@ -1724,7 +1789,7 @@ test("operator console opens directly without admin login to add credits, inspec
 
     const shutdownRes = await fetch(`${baseUrl}/api/admin/game-toggle`, {
       method: "PUT",
-      headers: { Origin: baseUrl, "Content-Type": "application/json" },
+      headers: { Origin: baseUrl, Cookie: riosCookie, "Content-Type": "application/json" },
       body: JSON.stringify({ game: "craps", disabled: true }),
     });
     assert.equal(shutdownRes.status, 200);
@@ -1732,17 +1797,17 @@ test("operator console opens directly without admin login to add credits, inspec
 
     const reopenRes = await fetch(`${baseUrl}/api/admin/game-toggle`, {
       method: "PUT",
-      headers: { Origin: baseUrl, "Content-Type": "application/json" },
+      headers: { Origin: baseUrl, Cookie: riosCookie, "Content-Type": "application/json" },
       body: JSON.stringify({ game: "craps", disabled: false }),
     });
     assert.equal(reopenRes.status, 200);
 
     const usersRes = await fetch(`${baseUrl}/api/admin/users`, {
-      headers: { Origin: baseUrl },
+      headers: { Origin: baseUrl, Cookie: riosCookie },
     });
     assert.equal(usersRes.status, 200);
     const usersData = await usersRes.json();
-    assert.ok(Array.isArray(usersData.users) && usersData.users.length >= 1);
+    assert.ok(Array.isArray(usersData.users) && usersData.users.length >= 3);
     assert.ok(Array.isArray(usersData.adjustments) && usersData.adjustments.length >= 1);
   } finally {
     if (priorToken === undefined) delete process.env.ADMIN_TOKEN;
@@ -1886,7 +1951,7 @@ test("cashier wallet serves /wallet, saves masked cards and banks per user, appl
   assert.equal(crossUse.status, 404);
 });
 
-test("state-aware menu hides Operator from player routes while separating guest play, Demo Player auth, and standalone Operator Console", async () => {
+test("state-aware menu hides Operator from player routes while separating guest play, user auth, and Operator Console", async () => {
   for (const route of ["/", "/slots-club", "/table-room", "/wallet", "/login"]) {
     const html = await (await fetch(`${baseUrl}${route}`)).text();
     const navMatch = html.match(/<nav class="lounge-route-nav"[\s\S]*?<\/nav>/);
@@ -1896,9 +1961,12 @@ test("state-aware menu hides Operator from player routes while separating guest 
     assert.match(navMatch[0], /data-nav-account/);
   }
 
-  // Operator Console opens without player login and omits player bankroll/wallet controls
+  const walletHtml = await (await fetch(`${baseUrl}/wallet`)).text();
+  assert.doesNotMatch(walletHtml, /id="guest-fill-demo"|player@luckylounge\.demo/);
+
+  // Operator Console requires admin sign-in and omits player bankroll/wallet controls
   const adminHtml = await (await fetch(`${baseUrl}/admin`)).text();
-  assert.match(adminHtml, /Standalone Operator Mode/);
+  assert.match(adminHtml, /Administrator Access/);
   assert.doesNotMatch(adminHtml, /href="\/wallet"/);
   assert.doesNotMatch(adminHtml, /data-global-balance/);
 
@@ -1931,19 +1999,23 @@ test("state-aware menu hides Operator from player routes while separating guest 
   });
   assert.equal(guestPlayRes.status, 200);
 
-  // Sign in as seeded non-admin Demo Player
+  // Sign in as seeded non-admin Test User with 4,000 credits ($1,000.00 USD / DLL)
   const loginRes = await guestCall("/api/auth/login", {
-    email: "player@luckylounge.demo",
-    password: "DemoPlayer!2026",
+    identifier: "test",
+    password: "test",
   });
   assert.equal(loginRes.status, 200);
   const loginData = await loginRes.json();
-  assert.equal(loginData.account.displayName, "Demo Player");
+  assert.equal(loginData.account.displayName, "Test User");
+  assert.equal(loginData.account.role, "user");
+  assert.equal(loginData.balance, 4000);
+  assert.equal(loginData.currency, "USD");
   cookie = loginRes.headers.get("set-cookie").split(";")[0];
 
   const authedState = await (await guestCall("/api/state")).json();
   assert.equal(authedState.authenticated, true);
-  assert.equal(authedState.displayName, "Demo Player");
+  assert.equal(authedState.displayName, "Test User");
+  assert.equal(authedState.role, "user");
   assert.equal((await guestCall("/api/wallet")).status, 200);
   assert.equal((await guestCall("/api/rewards/daily", {})).status, 200);
 
@@ -2286,24 +2358,26 @@ test("Slots Club serves full-screen arcade mode, dropdown widgets, and responsiv
   assert.match(js, /syncTurboAndWheelUi/);
 });
 
-test("supports Jungle, Norse, and Neon Royale slot machines, particle engine, and 13-cabinet Slots Club UI", async () => {
+test("supports Jungle, Norse, Neon Royale, and Lounge Vault 777 slot machines, particle engine, and 14-cabinet Slots Club UI", async () => {
   const clubHtml = await (await fetch(`${baseUrl}/slots-club`)).text();
-  assert.match(clubHtml, /All Slots \(13\)/);
-  assert.match(clubHtml, /5×4 Variance \(4\)/);
+  assert.match(clubHtml, /All Slots \(14\)/);
+  assert.match(clubHtml, /5×4 Variance \(5\)/);
   assert.match(clubHtml, /5×3 Signature \(8\)/);
   assert.match(clubHtml, /data-gallery-machine="jungle"/);
   assert.match(clubHtml, /data-gallery-machine="norse"/);
   assert.match(clubHtml, /data-gallery-machine="neon"/);
+  assert.match(clubHtml, /data-gallery-machine="loungevault"/);
   assert.match(clubHtml, /slot_machine_neon_1797013645520\.jpg/);
   assert.match(clubHtml, /slot_cabinet_jungle_1797013646763\.jpg/);
   assert.match(clubHtml, /slot_cabinet_norse_1797013648097\.jpg/);
   assert.match(clubHtml, /id="slots-particle-canvas"/);
 
   const indexHtml = await (await fetch(`${baseUrl}/`)).text();
-  assert.match(indexHtml, /13 CABINETS · DEDICATED SLOTS LOBBY/);
+  assert.match(indexHtml, /14 CABINETS · DEDICATED SLOTS LOBBY/);
   assert.match(indexHtml, /Neon Royale Jackpot/);
   assert.match(indexHtml, /Jungle Temple Riches/);
   assert.match(indexHtml, /Asgard Thunder Reels/);
+  assert.match(indexHtml, /Lounge Vault 777/);
   assert.match(indexHtml, /slot_machine_neon_1797013645520\.jpg/);
 
   for (const svgPath of [
@@ -2785,4 +2859,167 @@ test("Guest HTTP /api/play succeeds cleanly across slots and table games without
   }
 });
 
+test("Lounge Vault 777 serves VIP Host artwork, Dark Neon Lounge styling, redirect, and 5x4 API play", async () => {
+  const [
+    clubHtml,
+    indexHtml,
+    themesCss,
+    clubCss,
+    particlesJs,
+    sfxJs,
+    clubJs,
+    cabinetAssetRes,
+    hostAssetRes,
+    crestAssetRes,
+    coverAssetRes,
+    hostIdleAssetRes,
+    vaultSymAssetRes,
+    megaWinAssetRes,
+    redirectRes,
+    stateRes,
+  ] = await Promise.all([
+    fetch(`${baseUrl}/slots-club`).then((r) => r.text()),
+    fetch(`${baseUrl}/`).then((r) => r.text()),
+    fetch(`${baseUrl}/slots-themes.css`).then((r) => r.text()),
+    fetch(`${baseUrl}/slots-club.css`).then((r) => r.text()),
+    fetch(`${baseUrl}/slots-particles.js`).then((r) => r.text()),
+    fetch(`${baseUrl}/slots-sfx.js`).then((r) => r.text()),
+    fetch(`${baseUrl}/slots-club.js`).then((r) => r.text()),
+    fetch(`${baseUrl}/assets/aistudio/Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8.jpeg`),
+    fetch(`${baseUrl}/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp`),
+    fetch(`${baseUrl}/assets/aistudio/lv/crest.webp`),
+    fetch(`${baseUrl}/assets/aistudio/lv/cover.webp`),
+    fetch(`${baseUrl}/assets/aistudio/lv/host-idle.webp`),
+    fetch(`${baseUrl}/assets/aistudio/lv/sym-vault.webp`),
+    fetch(`${baseUrl}/assets/aistudio/lv/banner-megawin.webp`),
+    fetch(`${baseUrl}/table-room?game=lounge-vault-777`, { redirect: "manual" }),
+    fetch(`${baseUrl}/api/slots/progress`),
+  ]);
 
+  assert.equal(cabinetAssetRes.status, 200);
+  assert.equal(hostAssetRes.status, 200);
+  assert.equal(crestAssetRes.status, 200);
+  assert.equal(coverAssetRes.status, 200);
+  assert.equal(hostIdleAssetRes.status, 200);
+  assert.equal(vaultSymAssetRes.status, 200);
+  assert.equal(megaWinAssetRes.status, 200);
+  assert.equal(redirectRes.status, 302);
+  assert.equal(redirectRes.headers.get("location"), "/slots-club?machine=loungevault");
+
+  assert.match(clubHtml, /data-gallery-machine="loungevault"/);
+  assert.match(clubHtml, /id="lounge-vault-vip-strip"/);
+  assert.match(clubHtml, /id="lounge-vault-win-banner"/);
+  assert.match(clubHtml, /id="lv-jackpot-strip"/);
+  assert.match(clubHtml, /id="lv-side-panel"/);
+  assert.match(clubHtml, /id="variance-maxbet-btn"/);
+  assert.match(clubHtml, /id="variance-turbo-btn"/);
+  assert.match(clubHtml, /Royal Cocktail Spins/);
+  assert.match(clubHtml, /Midnight Wilds/);
+  assert.match(clubHtml, /Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8\.jpeg/);
+  assert.match(clubHtml, /f475adcd-7494-443f-9048-59da0e39622c_69392d8f\.webp/);
+  assert.match(clubHtml, /\/assets\/aistudio\/lv\/cover\.webp/);
+
+  assert.match(indexHtml, /Lounge Vault 777/);
+  assert.match(indexHtml, /Fourteen Bespoke Slot Cabinets/);
+
+  assert.match(themesCss, /\[data-realm="loungevault"\]/);
+  assert.match(clubCss, /body\[data-realm="loungevault"\]/);
+  assert.match(clubCss, /\.lounge-vault-vip-strip/);
+  assert.match(clubCss, /\.lv-jackpot-strip/);
+  assert.match(clubCss, /\.lv-side-panel/);
+  assert.match(particlesJs, /loungevault:/);
+  assert.match(sfxJs, /loungevault:/);
+  assert.match(clubJs, /LOUNGE_VAULT_SYMBOLS/);
+  assert.match(clubJs, /LOUNGE_VAULT_SPRITES/);
+  assert.match(clubJs, /lounge-vault-777/);
+
+  const cookie = stateRes.headers.get("set-cookie").split(";")[0];
+  const playRes = await fetch(`${baseUrl}/api/play`, {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: baseUrl,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      game: "lounge-vault-777",
+      bet: 1,
+      requestId: `lounge-vault-${Date.now()}`,
+    }),
+  });
+  assert.equal(playRes.status, 200);
+  const payload = await playRes.json();
+  assert.equal(payload.bet, 40);
+  assert.equal(payload.result.machine, "lounge-vault-777");
+  assert.equal(payload.result.paylineCount, 40);
+  assert.equal(payload.result.reels.length, 5);
+  for (const col of payload.result.reels) {
+    assert.equal(col.length, 4);
+    assert.equal(col.includes("CHERRY"), false);
+  }
+  assert.ok([1, 2, 3, 5, 10].includes(payload.result.hostMultiplier));
+  assert.ok(["idle", "win", "bigwin"].includes(payload.result.vipHostState));
+});
+
+test("exposes direct game routes, /api/games catalog, and enhanced lounge/club card access", async () => {
+  const catalogRes = await fetch(`${baseUrl}/api/games`);
+  assert.equal(catalogRes.status, 200);
+  const catalog = await catalogRes.json();
+  assert.equal(catalog.routes.games, "/games");
+  assert.equal(catalog.routes.tableRoom, "/table-room");
+  assert.equal(catalog.routes.slotsClub, "/slots-club");
+  assert.equal(catalog.tables.length, 8);
+  assert.equal(catalog.slots.length, 14);
+  for (const table of catalog.tables) {
+    assert.equal(typeof table.enabled, "boolean");
+    assert.match(table.route, /^\/table-room\?game=/);
+    assert.match(table.directRoute, /^\/games\//);
+  }
+  for (const slot of catalog.slots) {
+    assert.equal(typeof slot.enabled, "boolean");
+    assert.match(slot.route, /^\/slots-club\?machine=/);
+    assert.match(slot.directRoute, /^\/slots\//);
+  }
+
+  const gamesRes = await fetch(`${baseUrl}/games`);
+  assert.equal(gamesRes.status, 200);
+  const gamesHtml = await gamesRes.text();
+  assert.match(gamesHtml, /id="game-grid"/);
+  assert.match(gamesHtml, /class="slot-showcase-browser"/);
+  assert.match(gamesHtml, /data-slot-filter="variance"/);
+  assert.match(gamesHtml, /data-machine="loungevault"/);
+  assert.equal((gamesHtml.match(/<article class="destination-card">/g) ?? []).length, 3);
+  assert.match(gamesHtml, /href="\/table-room">Enter Table Room/);
+
+  const expectedRedirects = [
+    ["/games/blackjack", "/table-room?game=blackjack"],
+    ["/table-room/roulette", "/table-room?game=roulette"],
+    ["/tables/poker", "/table-room?game=poker"],
+    ["/blackjack", "/table-room?game=blackjack"],
+    ["/slots/loungevault", "/slots-club?machine=loungevault"],
+    ["/slots-club/roaring", "/slots-club?machine=roaring"],
+    ["/arcade/neon", "/slots-club?machine=neon"],
+    ["/games/lounge-vault-777", "/slots-club?machine=loungevault"],
+    ["/lounge-vault-777", "/slots-club?machine=loungevault"],
+    ["/games/blackjack?fullscreen=1", "/table-room?game=blackjack&fullscreen=1"],
+    ["/slots/loungevault?fs=1", "/slots-club?machine=loungevault&fullscreen=1"],
+  ];
+
+  for (const [route, expectedLocation] of expectedRedirects) {
+    const res = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
+    assert.equal(res.status, 302, `${route} should redirect`);
+    assert.equal(res.headers.get("location"), expectedLocation);
+  }
+
+  const [clubHtml, welcomeHtml, appJs] = await Promise.all([
+    fetch(`${baseUrl}/slots-club`).then((r) => r.text()),
+    fetch(`${baseUrl}/welcome`).then((r) => r.text()),
+    fetch(`${baseUrl}/app.js`).then((r) => r.text()),
+  ]);
+
+  assert.match(clubHtml, /href="\/table-room">Switch to Table Room/);
+  assert.match(welcomeHtml, /14 Signature Cabinets/);
+  assert.match(welcomeHtml, /href="\/slots-club">Try 14 Slots Cabinets/);
+  assert.match(appJs, /function filterSlotShowcase\s*\(/);
+  assert.match(appJs, /\.game-card, \.destination-card, \.slot-showcase-card/);
+});

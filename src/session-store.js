@@ -69,6 +69,9 @@ export function createSessionStore(database = openDatabase()) {
   if (!userColumns.has("threecard_played")) database.exec("ALTER TABLE users ADD COLUMN threecard_played INTEGER NOT NULL DEFAULT 0");
   if (!userColumns.has("country")) database.exec("ALTER TABLE users ADD COLUMN country TEXT NOT NULL DEFAULT 'US'");
   if (!userColumns.has("preferred_currency")) database.exec("ALTER TABLE users ADD COLUMN preferred_currency TEXT");
+  if (!userColumns.has("username")) database.exec("ALTER TABLE users ADD COLUMN username TEXT");
+  if (!userColumns.has("role")) database.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'");
+  database.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_username_nocase_idx ON users (LOWER(username)) WHERE username IS NOT NULL");
   database.exec("CREATE INDEX IF NOT EXISTS users_leaderboard_idx ON users (leaderboard_opt_in, best_balance DESC)");
   database.exec(`
     CREATE TABLE IF NOT EXISTS user_achievements (
@@ -161,6 +164,8 @@ export function createSessionStore(database = openDatabase()) {
       s.poker_state AS session_poker_state,
       s.user_id,
       u.email,
+      u.username,
+      u.role,
       u.display_name,
       u.balance AS user_balance,
       u.best_balance,
@@ -195,42 +200,99 @@ export function createSessionStore(database = openDatabase()) {
   `);
   const deleteSession = database.prepare("DELETE FROM sessions WHERE id = ?");
   const getUserByEmail = database.prepare(`
-    SELECT id, email, password_salt, password_hash, country, preferred_currency
+    SELECT id, email, username, role, password_salt, password_hash, country, preferred_currency
     FROM users
-    WHERE email = ?
+    WHERE LOWER(email) = LOWER(?)
+  `);
+  const getUserByIdentifier = database.prepare(`
+    SELECT id, email, username, role, password_salt, password_hash, country, preferred_currency
+    FROM users
+    WHERE LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)
   `);
   const insertUser = database.prepare(`
-    INSERT INTO users (id, email, password_salt, password_hash, display_name, balance, best_balance, leaderboard_opt_in, country, preferred_currency, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO users (id, email, username, role, password_salt, password_hash, display_name, balance, best_balance, leaderboard_opt_in, country, preferred_currency, created_at)
+    VALUES (?, ?, ?, 'user', ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  const insertDemoAdmin = database.prepare(`
-    INSERT OR IGNORE INTO users (
-      id, email, password_salt, password_hash, display_name,
-      balance, best_balance, leaderboard_opt_in, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  insertDemoAdmin.run(
-    "demo-admin-user",
-    "admin@luckylounge.demo",
-    "24d226fc4de24dbcc6e954e4a9f01463",
-    "46fb472b7d416fc99c83c928c4b55a66e194affb108c3c5fecc9c927750f9f4ea43f566ad871da4dc2e634125d1017d950a4e5ba1e1792d2345af8c4d3a69d23",
-    "Demo Admin",
-    10000,
-    10000,
-    0,
-    Date.now(),
-  );
-  insertDemoAdmin.run(
-    "demo-player-user",
-    "player@luckylounge.demo",
-    "ca3fe6688d86818b7e1c88afda33d328",
-    "c8ea48a441e831b39c4db0f139bd09e94bc68be8db169e6ee541106a6b514f4e3faf8b607714e6704b97de65a36d50305e29e5abdf640eca3e8f2d0d4e4c7747",
-    "Demo Player",
-    1500,
-    1500,
-    0,
-    Date.now(),
-  );
+
+  database.transaction(() => {
+    const legacyUsers = database.prepare(`
+      SELECT id FROM users
+      WHERE id IN ('demo-admin-user', 'demo-player-user')
+         OR LOWER(email) IN ('admin@luckylounge.demo', 'player@luckylounge.demo')
+    `).all();
+    for (const row of legacyUsers) {
+      database.prepare("DELETE FROM sessions WHERE user_id = ?").run(row.id);
+      database.prepare("DELETE FROM user_achievements WHERE user_id = ?").run(row.id);
+      database.prepare("DELETE FROM demo_wallet_transactions WHERE user_id = ?").run(row.id);
+      database.prepare("DELETE FROM admin_credit_adjustments WHERE user_id = ?").run(row.id);
+      database.prepare("DELETE FROM wallet_payment_methods WHERE user_id = ?").run(row.id);
+      database.prepare("DELETE FROM wallet_ledger WHERE user_id = ?").run(row.id);
+      database.prepare("DELETE FROM game_receipts WHERE scope_id = ?").run(`user:${row.id}`);
+      database.prepare("DELETE FROM users WHERE id = ?").run(row.id);
+    }
+
+    const seedAccountStmt = database.prepare(`
+      INSERT OR IGNORE INTO users (
+        id, email, username, password_salt, password_hash, display_name, role,
+        balance, best_balance, leaderboard_opt_in, country, preferred_currency, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const now = Date.now();
+    const seededAccounts = [
+      {
+        id: "user-admin",
+        email: "admin@baja.local",
+        username: "admin",
+        salt: "1ee345e4e467d3a2668db3835d1966ee",
+        hash: "127473dd0a535a50ec565c9f991e98ef7d2844ad8667179823533bc45c77a849781e46622ae4f19b32b724ff963536131bb49825820ff9ab94897d9d2fa6326e",
+        displayName: "Admin",
+        role: "admin",
+        balance: 4000,
+      },
+      {
+        id: "user-rios",
+        email: "rios@baja.local",
+        username: "rios",
+        salt: "9f16a1bec690daf7da56189faeb62722",
+        hash: "321e228328e8f2fc93574d1ff73123af4b70897f03c4bcc4b59ca8d88ae26c150b2d704628300812fb58adcc04f14731e8ac5f0ac47d5152f5f4548828ce4849",
+        displayName: "Rios",
+        role: "admin",
+        balance: 4000,
+      },
+      {
+        id: "user-test",
+        email: "test@baja.local",
+        username: "test",
+        salt: "75afe348d8a21c88d5be6d93e33340e6",
+        hash: "3cd2345e633b97ac0a89c38e4f95ad6bb45bdf42d1acbf43d6a86a7861d320d1a2a97770a85a652251d04cf92dc42aa4312b79098a5e118e676ae48f9b1d442e",
+        displayName: "Test User",
+        role: "user",
+        balance: 4000,
+      },
+    ];
+    for (const acct of seededAccounts) {
+      const existing = database
+        .prepare("SELECT id FROM users WHERE id = ? OR LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)")
+        .get(acct.id, acct.username, acct.email);
+      if (!existing) {
+        seedAccountStmt.run(
+          acct.id,
+          acct.email,
+          acct.username,
+          acct.salt,
+          acct.hash,
+          acct.displayName,
+          acct.role,
+          acct.balance,
+          acct.balance,
+          0,
+          "US",
+          "USD",
+          now,
+        );
+      }
+    }
+  })();
   const updateGuest = database.prepare(`
     UPDATE sessions
     SET balance = ?, blackjack_state = ?, poker_state = ?
@@ -374,6 +436,8 @@ export function createSessionStore(database = openDatabase()) {
     SELECT
       id,
       email,
+      username,
+      role,
       display_name AS displayName,
       balance,
       best_balance AS bestBalance,
@@ -382,14 +446,16 @@ export function createSessionStore(database = openDatabase()) {
       leaderboard_opt_in AS leaderboardOptIn,
       created_at AS createdAt
     FROM users
-    WHERE email LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\'
+    WHERE LOWER(email) LIKE ? ESCAPE '\\'
+       OR LOWER(COALESCE(username, '')) LIKE ? ESCAPE '\\'
+       OR display_name LIKE ? ESCAPE '\\'
     ORDER BY display_name COLLATE NOCASE ASC
     LIMIT 50
   `);
   const adminFindUser = database.prepare(`
-    SELECT id, email, display_name AS displayName, balance
+    SELECT id, email, username, role, display_name AS displayName, balance
     FROM users
-    WHERE email = ?
+    WHERE LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)
   `);
   const adminAddCredits = database.prepare(`
     UPDATE users
@@ -405,6 +471,7 @@ export function createSessionStore(database = openDatabase()) {
     SELECT
       a.id,
       u.email,
+      u.username,
       u.display_name AS displayName,
       a.amount,
       a.balance_before AS balanceBefore,
@@ -477,6 +544,8 @@ export function createSessionStore(database = openDatabase()) {
       ),
       account: row.user_id ? {
         email: row.email,
+        username: row.username ?? null,
+        role: row.role || "user",
         displayName: row.display_name,
         bestBalance: row.best_balance,
         gamesPlayed: row.games_played,
@@ -503,6 +572,10 @@ export function createSessionStore(database = openDatabase()) {
 
   function getByEmail(email) {
     return getUserByEmail.get(email);
+  }
+
+  function getByIdentifier(identifier) {
+    return getUserByIdentifier.get(identifier, identifier);
   }
 
   function persist(session, changes) {
@@ -573,15 +646,16 @@ export function createSessionStore(database = openDatabase()) {
   return {
     get,
     getByEmail,
+    getByIdentifier,
     create(id, balance, createdAt) {
       insertSession.run(id, balance, createdAt);
       return get(id);
     },
-    register({ anonymousSessionId, sessionId, userId, email, passwordSalt, passwordHash, displayName, leaderboardOptIn, country = "US", preferredCurrency = null, createdAt }) {
+    register({ anonymousSessionId, sessionId, userId, email, username = null, passwordSalt, passwordHash, displayName, leaderboardOptIn, country = "US", preferredCurrency = null, createdAt }) {
       return database.transaction(() => {
         const anonymous = get(anonymousSessionId);
         if (!anonymous || anonymous.userId) throw new Error("A guest session is required to create an account.");
-        insertUser.run(userId, email, passwordSalt, passwordHash, displayName, anonymous.balance, anonymous.balance, leaderboardOptIn ? 1 : 0, country, preferredCurrency, createdAt);
+        insertUser.run(userId, email, username || null, passwordSalt, passwordHash, displayName, anonymous.balance, anonymous.balance, leaderboardOptIn ? 1 : 0, country, preferredCurrency, createdAt);
         insertAccountSession.run(sessionId, createdAt, userId);
         database.prepare(`
           INSERT OR IGNORE INTO game_receipts (
@@ -901,9 +975,9 @@ export function createSessionStore(database = openDatabase()) {
       return selectLeaderboard.all(limit);
     },
     adminUsers(search = "") {
-      const normalized = String(search).trim().replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
+      const normalized = String(search).trim().toLowerCase().replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
       const pattern = `%${normalized}%`;
-      return adminListUsers.all(pattern, pattern);
+      return adminListUsers.all(pattern, pattern, pattern);
     },
     listAdminCreditAdjustments(limit = 25) {
       return selectAdminCreditAdjustments.all(limit);
@@ -930,10 +1004,17 @@ export function createSessionStore(database = openDatabase()) {
         },
       };
     },
-    adminAddUserCredits({ email, amount, note = null }) {
+    adminAddUserCredits({ email, identifier, amount, note = null }) {
       return database.transaction(() => {
-        const user = adminFindUser.get(email);
-        if (!user) return { error: "No user account matches that email." };
+        const lookup = String(identifier ?? email ?? "").trim().toLowerCase();
+        const user = adminFindUser.get(lookup, lookup);
+        if (!user) {
+          return {
+            error: identifier !== undefined
+              ? "No user account matches that username or email."
+              : "No user account matches that email.",
+          };
+        }
         const balanceAfter = user.balance + amount;
         if (!Number.isSafeInteger(balanceAfter) || balanceAfter > 9_000_000_000_000_000) {
           return { error: "The resulting balance is too large." };

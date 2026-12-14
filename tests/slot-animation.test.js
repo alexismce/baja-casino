@@ -18,6 +18,7 @@ const ALL_SLOT_REALMS = [
   "roaring",
   "aztec",
   "cybervault",
+  "loungevault",
   "cosmic",
   "pharaoh",
   "dragon",
@@ -62,6 +63,12 @@ test("Table Room supports only board and table games and redirects legacy slot q
       "blackjack",
       "gallery",
       "/slots-club?machine=roaring&fullscreen=1",
+    ],
+    [
+      "?game=lounge-vault-777",
+      "blackjack",
+      "gallery",
+      "/slots-club?machine=loungevault",
     ],
   ]) {
     const redirects = [];
@@ -225,7 +232,7 @@ test("Slots SFX engine configures distinct sound profiles and theme FX cues for 
       engine.playWinFanfare(25);
     });
   }
-  assert.equal(waveforms.size, 10);
+  assert.equal(waveforms.size, ALL_SLOT_REALMS.length);
 
   for (const realm of ALL_SLOT_REALMS) {
     assert.match(slotsSfxSource, new RegExp(`\\b${realm}:\\s*\\{`));
@@ -243,17 +250,40 @@ test("Slots Club gallery opens without auto-starting any machine unless selected
   assert.match(slotsClubSource, /const hideWheel = key === "roaring";[\s\S]*clubCheckWrapEl\.hidden = hideWheel/);
 });
 
-test("Roaring Forties, Aztec Temple, and Cyber Vault variance RNG compute post-respin scatters accurately", () => {
-  for (const game of ["roaring-forties", "aztec-temple", "cyber-vault"]) {
+test("Roaring Forties, Aztec Temple, Cyber Vault, and Lounge Vault 777 variance RNG compute post-respin scatters accurately", () => {
+  for (const game of ["roaring-forties", "aztec-temple", "cyber-vault", "lounge-vault-777"]) {
     const outcome = playGame({ game, bet: 5 });
     const result = outcome.result;
     assert.equal(result.rows, 4);
     assert.equal(result.reels.length, 5);
     for (const column of result.reels) {
       assert.equal(column.length, 4);
+      if (game === "lounge-vault-777") {
+        assert.equal(column.includes("CHERRY"), false);
+      }
     }
     assert.ok(Number.isInteger(result.scatterCount));
     assert.ok(result.scatterCount >= 0 && result.scatterCount <= 20);
     assert.ok(outcome.payout >= 0);
+    if (game === "lounge-vault-777") {
+      assert.equal(result.paylineCount, 40);
+      assert.ok([1, 2, 3, 5, 10].includes(result.hostMultiplier));
+      assert.ok(["idle", "win", "bigwin"].includes(result.vipHostState));
+    }
+  }
+});
+
+test("Lounge Vault 777 renders bespoke Dark Neon Lounge SVG icons for every cabinet symbol", () => {
+  const fnStart = slotsClubSource.indexOf("function symbolSvgMarkup(realm, symbol)");
+  const fnEnd = slotsClubSource.indexOf("\n  function createSymbolSvg", fnStart);
+  const symbolSvgMarkup = vm.runInNewContext(
+    `(${slotsClubSource.slice(fnStart, fnEnd)})`,
+    {},
+  );
+  const lvSymbols = ["VAULT", "CROWN", "777", "COCKTAIL", "DICE", "A", "K", "Q", "J", "10", "WILD", "SCATTER"];
+  const rendered = new Set(lvSymbols.map((sym) => symbolSvgMarkup("loungevault", sym)));
+  assert.equal(rendered.size, lvSymbols.length);
+  for (const markup of rendered) {
+    assert.ok(markup.length > 30);
   }
 });

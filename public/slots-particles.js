@@ -141,6 +141,16 @@
       size: [1.6, 3.0],
       twinkle: true,
     },
+    loungevault: {
+      count: 56,
+      colors: ["#2ee6ff", "#ff3b7f", "#f5c869", "#e6f4ff"],
+      shape: "diamond",
+      mode: "rise",
+      vx: [-0.25, 0.25],
+      vy: [-0.72, -0.2],
+      size: [1.8, 4.2],
+      twinkle: true,
+    },
   };
 
   function rand(min, max) {

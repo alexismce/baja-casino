@@ -9,9 +9,9 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/lounge-theme.css">
     <link rel="stylesheet" href="/shared-nav.css">
-    <link rel="stylesheet" href="/admin.css">
+    <link rel="stylesheet" href="/admin.css?v=prod-auth-1">
     <script src="/lounge-shell.js" defer></script>
-    <script src="/admin.js" defer></script>
+    <script src="/admin.js?v=lounge-vault-1" defer></script>
   </head>
   <body class="ll-theme auth-loading">
     <header class="route-topbar admin-topbar">
@@ -26,30 +26,43 @@
         <a class="lounge-route-link" href="/admin" aria-current="page">Operator</a>
       </nav>
       <div class="route-action-zone">
-        <span class="route-operator-mode">Standalone Operator Mode</span>
+        <span class="route-operator-mode">Administrator Access</span>
+        <button id="admin-sign-out" type="button" class="secondary small-btn" hidden>Sign out</button>
         <a class="route-balance-action" href="/">Back to Lounge →</a>
       </div>
     </header>
 
     <main class="admin-shell">
-      <section id="admin-auth-gate" class="auth-gate" hidden>
+      <section id="admin-auth-gate" class="auth-gate">
         <div class="auth-gate-header">
-          <p class="eyebrow">ENVIRONMENT TOKEN REQUIRED</p>
+          <p class="eyebrow">ADMINISTRATOR AUTHENTICATION REQUIRED</p>
           <h1 class="font-display">Operator console</h1>
-          <p class="notice">This server has <code>ADMIN_TOKEN</code> configured. Enter the server token below to access operator controls.</p>
+          <p class="notice">Sign in with an administrator account to access live telemetry, player credits, and table controls.</p>
         </div>
-        <form id="access-form" class="auth-panel">
-          <label for="admin-token">Admin token</label>
-          <div class="row">
-            <input id="admin-token" type="password" autocomplete="off" minlength="32" required>
-            <button id="unlock-dashboard" type="submit">Unlock dashboard</button>
-          </div>
+        <form id="admin-login-form" class="auth-panel">
+          <label>Username or email
+            <input id="admin-username" name="identifier" type="text" maxlength="254" autocomplete="username" placeholder="Username or email" required>
+          </label>
+          <label>Password
+            <input id="admin-password" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="Enter your password" required>
+          </label>
+          <button id="admin-login-submit" type="submit">Sign in to Operator Console</button>
         </form>
+        <details class="auth-token-details">
+          <summary>Or unlock with server ADMIN_TOKEN</summary>
+          <form id="access-form" class="auth-panel">
+            <label for="admin-token">Admin token</label>
+            <div class="row">
+              <input id="admin-token" type="password" autocomplete="off" minlength="32" required>
+              <button id="unlock-dashboard" type="submit">Unlock dashboard</button>
+            </div>
+          </form>
+        </details>
       </section>
 
       <p id="message" role="status" aria-live="polite" aria-atomic="true"></p>
 
-      <section id="dashboard" class="workspace">
+      <section id="dashboard" class="workspace" hidden>
         <aside class="workspace-sidebar" aria-label="Operator navigation">
           <div class="sidebar-brand">
             <p class="eyebrow">LUCKY LOUNGE</p>
@@ -136,7 +149,7 @@
               </div>
               <form id="credits-form">
                 <div class="credit-fields-3">
-                  <label>Player email<input id="credit-email" name="email" type="email" required autocomplete="off" placeholder="player@luckylounge.demo"></label>
+                  <label>Player username or email<input id="credit-email" name="email" type="text" required autocomplete="off" placeholder="test or user@example.com"></label>
                   <label>Credits to add<input id="credit-amount" name="amount" type="number" min="1" max="100000" step="1" required value="500"></label>
                   <label>Audit note <span class="muted">(optional)</span><input id="credit-note" name="note" type="text" maxlength="120" placeholder="Reason for adjustment"></label>
                 </div>

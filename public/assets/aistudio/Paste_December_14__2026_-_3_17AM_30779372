@@ -1,0 +1,714 @@
+
+Conversation with Gemini
+fantasypros ?
+
+FantasyPros is a fantasy sports analytics and advice platform (most prominent in NFL and MLB, with NBA coverage as well) that aggregates projections, accuracy ratings, and rankings from 100+ analysts into Expert Consensus Rankings (ECR).   
+FantasyPros
+
+Because you're on the Perplexity Patents page where FantasyPros shows up under installed plugins in the viewport, it's worth looking at it from both angles: what the platform actually does, and how it plugs into AI workflows.   
+Perplexity
+
+Core Platform & Tools
+Draft & Rankings: ECR, ADP, dynasty/keeper values, mock drafts, and Draft Wizard workflows.   
+FantasyPros
+
+In-Season Management (My Playbook): League syncing across major hosts (e.g., Yahoo, Sleeper, ESPN, CBS, NFL.com), Start/Sit assistants, Trade Analyzers, and waiver/FAAB guidance.   
+Google Play
++ 1
+
+Manager Profiling: A 50–100 Fantasy Rating that grades past draft, waiver, trade, and lineup calls relative to league strength.   
+FantasyPros
+
+Sister Apps: Companion tools like FantasyPros Mobile Apps and BettingPros for props/odds.   
+FantasyPros
+
+AI & MCP Integration
+Connector / Plugin Side: On Perplexity, Plugins bundles connectors with skills so agents can pull external context without manual copy-paste.   
+Perplexity
+
+MCP Server: FantasyPros also exposes an official MCP endpoint ([https://api.fantasypros.com/mcp](https://api.fantasypros.com/mcp)) using OAuth sign-in, splitting basic read/research tools (rankings, stats, injuries, depth charts) from premium roster/trade/waiver engines.
+
+Practical Catch: Watch auth and scope limits—some clients or tiers gate lineup/trade/waiver tools behind a paid FantasyPros plan, and read-only league connectors won't execute roster mutations on their own.   
+Perplexity
+
+what is best for artwork for y casino page speacialy for slot games theames and charecterisacion and branded
+
+For a slot-heavy casino lobby and game catalog, the best artwork strategy is high-contrast, silhouette-first 2D/3D vector-painted hybrids anchored by a single recognizable brand mascot across every tile. In a lobby grid, players read shapes and color temperatures before details—so cluttered backgrounds and inconsistent lighting kill click-through rates fast.
+
+High-contrast neon slot iconography, AI generated
+High-contrast neon slot iconography. Source: arthobbit / Getty Images
+1. Slot Game Themes That Convert in Lobbies
+High-Contrast Neon & Synth: Deep obsidian/indigo backdrops with magenta, cyan, and gold rim lighting. Reads well in dark-mode lobbies and mobile portrait cards.
+
+Mythology & Treasure (Gold-on-Teal/Crimson): Warm metallic highlights against cool shadow tones create instant value hierarchy without blowing out UI text.
+
+Regional / Cultural Identity: Grounded visual motifs tied to your brand's story (for example, desert/coastal night palettes, street-lounge lighting, or folklore emblems) perform better than generic "777 Vegas" clones—as long as symbols stay readable at 128×128 px.
+
+Arcade / Comic-Inked: Bold outlines and halftone accents pair naturally with WebGL/Phaser particle bursts and win-line callouts.
+
+2. Characterization (Mascots & Symbol Casts)
+One Hero Mascot, Multiple States: Design a flagship character (dealer, lucky charm, outlaw, or synth-bot) with 3–5 reusable expressions (idle, anticipation, big-win, near-miss) rather than inventing a brand-new cast for every slot.
+
+Exaggerated Proportions & Silhouettes: Keep heads, hats, glasses, or weapons distinct so a character is identifiable even when cropped into a square avatar or badge.
+
+Tiered Symbol Readability:
+
+High-pay symbols: Character portraits or framed relics with strong inner glow.
+
+Royals / low-pay: Stylized A–10 or suit emblems beveled to match the theme's material (brushed brass, frosted glass, carved stone).
+
+Specials (Wild/Scatter): Unique shape language (octagon, crown, prism) + color lock so players spot bonus triggers immediately.
+
+3. Branded Lobby & Tile System
+Locked Lighting Direction: Pick one light source (e.g., top-left key light + rim light) and enforce it across banners, frames, and WebGL sprites so games feel like one property.
+
+Safe Zones for UI Overlays: Keep the bottom 20–25% and top corners free of critical face/text details so NEW, RTP, JACKPOT, and play buttons never collide with art.
+
+Asset Pipeline & Formats:
+
+Lobby thumbnails: Export WebP/AVIF at 2x retina ratios with consistent aspect ratios (e.g., 3:4 portrait or 1:1 square).
+
+In-game reels & characters: Use atlas spritesheets (TexturePacker/JSON) or skeletal rigs (Spine/Rive) for smooth 60 FPS spin/win transitions instead of heavy frame-by-frame PNGs.
+
+Legal & IP hygiene: Avoid unauthorized likenesses, trademarked logos, or copyrighted characters; build original silhouettes and custom typography.
+
+4. Practical Production Workflow
+Style Bible First: Lock color tokens, stroke weights, camera angle (orthographic front vs. slight 3/4 tilt), and material shaders before generating any game tiles.
+
+Batch Prompting + Cleanup: Generate base concepts in batches, then paint over in Photoshop/Krita/Figma to unify edge sharpness, remove AI noise, and align reel frames.
+
+Thumbnail Stress Test: Shrink every candidate tile to mobile grid size and squint—if the focal subject and title lose separation, simplify the background.
+
+Create a concise art style bible and color/lighting spec for a dark-mode neon and lounge-themed slot lobby.
+
+Art Style Bible: Dark-Mode Neon & Lounge Slot Lobby
+Core Vibe: Late-night velvet VIP lounge meets crisp arcade neon—warm brass and cocktail-glass reflections layered over deep obsidian spaces, engineered so every tile pops without eye fatigue.
+
+1. Color Tokens & Hierarchy
+Keep background surfaces cool/dark and reserve high-chroma neon strictly for focal subjects, active states, and payout tiers.
+
+Role	Hex	Usage
+Void Canvas	#090B12	Primary lobby background, modal backdrops
+Lounge Surface	#141928	Card bases, rail trays, inactive drawers
+Elevated Trim	#232B42	Hairline borders, card bevels, hover plates
+Champagne Gold	#F5C869	Brand crests, VIP badges, jackpot labels
+Lounge Coral / Neon	#FF3B7F	Primary CTA glow, NEW / HOT tags, wild accents
+Electric Cyan	#2EE6FF	Secondary rims, bonus meters, active focus rings
+Ink Primary	#F7F9FC	Titles, balance readouts, high-contrast copy
+Ink Muted	#9AA5BE	Metadata, RTP tags, secondary captions
+Rule of 70/20/10: ~70% dark navy/obsidian surfaces, ~20% brushed metal/glass midtones, ≤10% saturated neon at any moment.
+
+2. Lighting & Material Spec
+Key Light: Top-left softbox (-35° azimuth, 45° elevation) for natural card and mascot separation.
+
+Rim Light: Dual-tone edge catch—Cyan on left/upper edges, Coral/Magenta on right/lower edges for depth over dark grids.
+
+Materials:
+
+Glass & Neon Tubes: Inner white core (#FFFFFF / #FFF4FA), tight bloom (2–4 px), soft outer aura (12–24 px at low opacity).
+
+Brushed Brass: Anisotropic highlights, warm #C8963E shadows, crisp specular ticks.
+
+Velvet / Felt: Subtle noise grain (3–5%) with soft radial falloff; never flat #000000 fills.
+
+Shadow Discipline: Avoid muddy black drop shadows; use deep indigo (#05070E) multiplied at 55–70%.
+
+3. Character & Tile Rules
+Mascot Consistency: One signature lounge host/icon across promos and avatars; keep silhouette readable at 64×64 px.
+
+Stroke & Edge: Clean painted edges or 1.5–2 px dark-indigo ink lock on high-pay symbols; avoid raw unedited AI texture noise.
+
+Safe Zones: Reserve bottom 22% of every slot card for title/play affordances and top corners for compact status pills.
+
+Motion Language: Snappy ease-out hovers (120–160 ms), subtle breathing idle loops, and restrained additive glow pulses on jackpots.
+
+4. Export & QA Checklist
+Formats: WebP/AVIF (2x retina) for lobby cards; packed sprite atlases + skeletal rigs for reel/character states.
+
+Contrast Check: Verify text/badge contrast against worst-case artwork (brightest reel frame) before shipping.
+
+Squint Test: Blur a full grid to 10%—if individual game silhouettes and CTAs still separate cleanly, the pass is approved.
+
+Convert this neon lounge art style bible into CSS custom properties and Tailwind v4 theme tokens.
+
+Here is the dark-mode neon and lounge style bible translated into CSS custom properties and Tailwind v4 @theme tokens, plus a small utility layer for the dual-tone rim lighting, bloom, and card safe zones.
+
+CSS
+@import "tailwindcss";
+
+@theme {
+  /* Color Palette */
+  --color-lounge-void: #090b12;
+  --color-lounge-surface: #141928;
+  --color-lounge-trim: #232b42;
+  --color-lounge-gold: #f5c869;
+  --color-lounge-brass-shadow: #c8963e;
+  --color-lounge-coral: #ff3b7f;
+  --color-lounge-cyan: #2ee6ff;
+  --color-lounge-ink: #f7f9fc;
+  --color-lounge-muted: #9aa5be;
+  --color-lounge-shadow-indigo: #05070e;
+
+  /* Typography & Radii */
+  --radius-card: 1rem;
+  --radius-badge: 9999px;
+
+  /* Motion */
+  --ease-lounge-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-hover: 140ms;
+}
+
+:root {
+  /* Semantic Surface & Text Tokens */
+  --bg-void: var(--color-lounge-void);
+  --bg-surface: var(--color-lounge-surface);
+  --bg-trim: var(--color-lounge-trim);
+  --text-primary: var(--color-lounge-ink);
+  --text-muted: var(--color-lounge-muted);
+
+  /* Lighting & Rim Accents */
+  --accent-gold: var(--color-lounge-gold);
+  --accent-coral: var(--color-lounge-coral);
+  --accent-cyan: var(--color-lounge-cyan);
+
+  /* Key (-35 deg / 45 deg) + Dual Rim Shadows */
+  --shadow-lounge-card:
+    inset 1.5px 1.5px 0 rgba(46, 230, 255, 0.28),
+    inset -1.5px -1.5px 0 rgba(255, 59, 127, 0.24),
+    0 18px 40px -12px rgba(5, 7, 14, 0.72);
+
+  --glow-coral:
+    0 0 4px rgba(255, 244, 250, 0.75),
+    0 0 14px rgba(255, 59, 127, 0.45);
+
+  --glow-cyan:
+    0 0 4px rgba(255, 255, 255, 0.75),
+    0 0 14px rgba(46, 230, 255, 0.42);
+
+  /* Lobby Tile Safe Zones */
+  --slot-safe-bottom: 22%;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-void);
+    color: var(--text-primary);
+  }
+}
+
+@layer utilities {
+  .lounge-card {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--bg-trim);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-lounge-card);
+    transition:
+      transform var(--duration-hover) var(--ease-lounge-snap),
+      border-color var(--duration-hover) var(--ease-lounge-snap),
+      box-shadow var(--duration-hover) var(--ease-lounge-snap);
+  }
+
+  .lounge-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--accent-gold) 55%, var(--bg-trim));
+  }
+
+  /* Protects bottom 22% for title, RTP/jackpot pills, and play controls */
+  .lounge-card-scrim::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to top,
+      rgba(5, 7, 14, 0.94) 0%,
+      rgba(9, 11, 18, 0.72) var(--slot-safe-bottom),
+      transparent 58%
+    );
+  }
+
+  .neon-glow-coral {
+    box-shadow: var(--glow-coral);
+  }
+
+  .neon-glow-cyan {
+    box-shadow: var(--glow-cyan);
+  }
+
+  .lounge-velvet-field {
+    background:
+      radial-gradient(circle at 18% 12%, rgba(46, 230, 255, 0.08), transparent 42%),
+      radial-gradient(circle at 82% 88%, rgba(255, 59, 127, 0.08), transparent 45%),
+      var(--bg-void);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lounge-card {
+    transition: none;
+  }
+
+  .lounge-card:hover {
+    transform: none;
+  }
+}
+Usage Notes
+Tailwind v4 classes: You get bg-lounge-void, bg-lounge-surface, border-lounge-trim, text-lounge-gold, text-lounge-coral, text-lounge-cyan, and ease-lounge-snap automatically from @theme.
+
+Canvas / Phaser sync: Read getComputedStyle(document.documentElement) for --accent-gold, --accent-coral, and --accent-cyan at boot so WebGL particles and UI chrome stay locked to one palette.
+
+Reduced motion: Hover lift is suppressed under prefers-reduced-motion: reduce while keeping border/contrast feedback intact.
+
+Write 5 consistent image generation prompts for dark-mode neon lounge slot thumbnails using this style bible.
+
+Here are 5 consistent image generation prompts locked to your Dark-Mode Neon & Lounge style bible (top-left key light, cyan/coral dual rim lights, champagne gold brass accents, 3:4 portrait framing, and a clean bottom 22% safe zone).
+
+Shared Prefix & Suffix (Optional Lock)
+Prefix: Casino slot lobby thumbnail art, 3:4 portrait, hybrid 2D painted vector with 1.5px dark indigo ink edge, top-left softbox key light, dual rim lighting (electric cyan left/top, lounge coral/magenta right/bottom), champagne gold #F5C869 brass highlights, deep obsidian #090B12 and velvet #141928 background, clean bottom 22% dark vignette safe zone with no text or logos,
+
+Suffix: crisp silhouette readability, subtle 3% velvet grain, tight neon tube bloom, commercial game UI asset, no watermarks, no clutter.
+
+1. Flagship Host / Mascot Tile
+Casino slot lobby thumbnail art, 3:4 portrait, hybrid 2D painted vector with 1.5px dark indigo ink edge, top-left softbox key light, dual rim lighting (electric cyan left/top, lounge coral/magenta right/bottom), champagne gold #F5C869 brass highlights, deep obsidian #090B12 and velvet #141928 background, clean bottom 22% dark vignette safe zone with no text or logos. Charismatic lounge host wearing a sleek tilted fedora, smoked aviators, and a brushed-brass lapel pin, holding a glowing coupe glass with a subtle smirk. Crisp silhouette readability, subtle 3% velvet grain, tight neon tube bloom, commercial game UI asset, no watermarks, no clutter.
+
+2. High-Roller Vault / Multiplier Slot
+Casino slot lobby thumbnail art, 3:4 portrait, hybrid 2D painted vector with 1.5px dark indigo ink edge, top-left softbox key light, dual rim lighting (electric cyan left/top, lounge coral/magenta right/bottom), champagne gold #F5C869 brass highlights, deep obsidian #090B12 and velvet #141928 background, clean bottom 22% dark vignette safe zone with no text or logos. Heavy circular brushed-brass vault door slightly ajar revealing stacked gold bullion bars and a floating cyan prism core. Crisp silhouette readability, subtle 3% velvet grain, tight neon tube bloom, commercial game UI asset, no watermarks, no clutter.
+
+3. Midnight Roulette & Cocktail Slot
+Casino slot lobby thumbnail art, 3:4 portrait, hybrid 2D painted vector with 1.5px dark indigo ink edge, top-left softbox key light, dual rim lighting (electric cyan left/top, lounge coral/magenta right/bottom), champagne gold #F5C869 brass highlights, deep obsidian #090B12 and velvet #141928 background, clean bottom 22% dark vignette safe zone with no text or logos. Tilted luxury roulette wheel inlaid with champagne gold frets beside a faceted crystal rocks glass and a coral-lit ivory ball in mid-orbit. Crisp silhouette readability, subtle 3% velvet grain, tight neon tube bloom, commercial game UI asset, no watermarks, no clutter.
+
+4. Synthwave VIP Dice / Wilds Slot
+Casino slot lobby thumbnail art, 3:4 portrait, hybrid 2D painted vector with 1.5px dark indigo ink edge, top-left softbox key light, dual rim lighting (electric cyan left/top, lounge coral/magenta right/bottom), champagne gold #F5C869 brass highlights, deep obsidian #090B12 and velvet #141928 background, clean bottom 22% dark vignette safe zone with no text or logos. Pair of oversized beveled obsidian dice with glowing coral pips and gold corner inlay tumbling over a sleek velvet card tray. Crisp silhouette readability, subtle 3% velvet grain, tight neon tube bloom, commercial game UI asset, no watermarks, no clutter.
+
+5. Penthouse Crown / Jackpot Slot
+Casino slot lobby thumbnail art, 3:4 portrait, hybrid 2D painted vector with 1.5px dark indigo ink edge, top-left softbox key light, dual rim lighting (electric cyan left/top, lounge coral/magenta right/bottom), champagne gold #F5C869 brass highlights, deep obsidian #090B12 and velvet #141928 background, clean bottom 22% dark vignette safe zone with no text or logos. Sculpted champagne-gold VIP crown perched above a glowing neon-coral and cyan diamond crest, framed by subtle architectural lounge arches. Crisp silhouette readability, subtle 3% velvet grain, tight neon tube bloom, commercial game UI asset, no watermarks, no clutter.
+
+Batch Consistency Tip
+Keep the same seed (if your generator supports it) across all 5 tiles, and run a quick 2x downscale + .lounge-card-scrim overlay check so your NEW, RTP, and PLAY elements never collide with the main focal object.
+
+What sprite atlas sizes, compression settings, and skeletal animation formats work best for Phaser and WebGL slots?
+
+For Phaser and WebGL slot games, the best pipeline is 2048×2048 px atlases (capped at 4096×4096 on desktop), GPU-native textures (KTX2 / Basis Universal) with WebP/AVIF fallbacks for UI thumbnails, and Spine (JSON/binary) or Rive for skeletal/state animations.
+
+Slots punish heavy memory footprints more than raw polygon counts: spin loops, win-line overlays, particle bursts, and mobile WebGL contexts all compete for VRAM at once.
+
+1. Sprite Atlas Sizes & Layout
+Target size: 2048×2048 px as the baseline across mobile and desktop; allow 4096×4096 px only for high-DPI desktop feature layers or dedicated bonus scenes.
+
+Why not giant single sheets? A single 4096×4096 RGBA8888 texture uses 64 MB uncompressed in VRAM (before mipmaps). Splitting by lifecycle—base-symbols, ui-chrome, win-fx, bonus-stage—lets you evict scenes cleanly.
+
+Packing hygiene:
+
+Trim transparent borders and preserve pivot/source-size metadata in the JSON/atlas descriptor.
+
+Keep 2 px extrusion/padding around frames so mipmapping and fractional sub-pixel reel scrolling do not bleed adjacent symbols.
+
+Pack normal/high-pay symbols at the exact display scale (or up to 1.5–2× for zoom/anticipation states) rather than downscaling huge renders at runtime.
+
+2. Texture Compression Settings
+Best runtime format: KTX2 with Basis Universal (ETC1S for tight file size on flat UI/symbols, UASTC for gradients, metallic bevels, and character faces where banding shows).
+
+Fallback ladder:
+
+KTX2/Basis (transcodes on the fly to ASTC/ETC2/BC7/DXT depending on GPU).
+
+WebP / AVIF for lobby thumbnails and non-atlas DOM overlays.
+
+PNG-8 / indexed PNG only for tiny crisp badges if you aren't using a transcoding pipeline.
+
+Mipmaps & filtering: Enable mipmaps on zoomed/scaled reel art; use linear/trilinear filtering for smooth motion, and verify premultiplied alpha so glow/bloom edges don't get dark halos.
+
+3. Skeletal & State Animation Formats
+Spine (.json / .skel + atlas): The industry workhorse for slot reels, mascot anticipation, win-frame pops, and IK/mesh deformation. Binary (.skel) trims parse overhead; keep draw calls low by grouping attachments on one atlas page.
+
+Rive: Great for interactive UI widgets, button states, meters, and state-machine-driven badges where designer-authored transitions matter—verify your exact Phaser/WebGL runtime bridge version before committing core reel loops to it.
+
+When NOT to use skeletal rigs: Frame-by-frame sparks, shockwaves, and volumetric smoke. Those belong in small sprite sheets or WebGL shaders/particles.
+
+4. Phaser & WebGL Slot Pitfalls to Avoid
+Texture thrashing on spin: Avoid swapping atlases mid-spin; keep all active reel symbols and blur states resident during the round.
+
+Over-baking glow into PNGs: Additive WebGL blend modes + thin rim sprites scale far cheaper than huge blurred full-card textures.
+
+Unbounded DPR on mobile: Clamp renderer resolution (for example, Math.min(window.devicePixelRatio, 2)) so high-density phones don't burn fill rate on particle overdraw.
+
+Draft a JSON asset manifest and preloader structure for Phaser 3 slot reels, KTX2 textures, and Spine animations.
+
+A practical Phaser 3 slot manifest separates core resident assets (base symbols, UI chrome, spin audio) from scene-scoped bundles (free-spins stage, bonus pickers, mascot rigs) so you can load lazily, avoid mid-spin texture thrashing, and cleanly evict bonus VRAM on exit.
+
+1. JSON Asset Manifest (slot-manifest.json)
+JSON
+{
+  "version": "1.0.0",
+  "gameId": "lounge-vault-777",
+  "defaults": {
+    "ktx2Format": "ETC1S",
+    "fallbackExt": "webp",
+    "atlasPadding": 2,
+    "premultipliedAlpha": true
+  },
+  "bundles": {
+    "boot": {
+      "priority": 0,
+      "evictOnExit": false,
+      "ktx2": [
+        { "key": "ui-chrome", "url": "/assets/lounge-vault-777/ktx2/ui-chrome.ktx2" }
+      ],
+      "atlases": [
+        {
+          "key": "ui-chrome-atlas",
+          "textureKey": "ui-chrome",
+          "atlasUrl": "/assets/lounge-vault-777/atlases/ui-chrome.json"
+        }
+      ],
+      "audio": []
+    },
+    "base-game": {
+      "priority": 1,
+      "evictOnExit": false,
+      "ktx2": [
+        { "key": "symbols-base", "url": "/assets/lounge-vault-777/ktx2/symbols-base.ktx2" },
+        { "key": "win-fx", "url": "/assets/lounge-vault-777/ktx2/win-fx.ktx2" }
+      ],
+      "atlases": [
+        {
+          "key": "symbols-base-atlas",
+          "textureKey": "symbols-base",
+          "atlasUrl": "/assets/lounge-vault-777/atlases/symbols-base.json"
+        },
+        {
+          "key": "win-fx-atlas",
+          "textureKey": "win-fx",
+          "atlasUrl": "/assets/lounge-vault-777/atlases/win-fx.json"
+        }
+      ],
+      "spines": [
+        {
+          "key": "host-mascot",
+          "jsonUrl": "/assets/lounge-vault-777/spine/host-mascot.skel",
+          "atlasUrl": "/assets/lounge-vault-777/spine/host-mascot.atlas",
+          "binary": true,
+          "premultipliedAlpha": true
+        }
+      ],
+      "audio": [
+        { "key": "spin-tick", "urls": ["/assets/lounge-vault-777/audio/spin-tick.ogg", "/assets/lounge-vault-777/audio/spin-tick.mp3"] },
+        { "key": "win-chime", "urls": ["/assets/lounge-vault-777/audio/win-chime.ogg", "/assets/lounge-vault-777/audio/win-chime.mp3"] }
+      ]
+    },
+    "bonus-vault": {
+      "priority": 2,
+      "evictOnExit": true,
+      "ktx2": [
+        { "key": "bonus-vault-bg", "url": "/assets/lounge-vault-777/ktx2/bonus-vault-bg.ktx2" }
+      ],
+      "atlases": [
+        {
+          "key": "bonus-vault-atlas",
+          "textureKey": "bonus-vault-bg",
+          "atlasUrl": "/assets/lounge-vault-777/atlases/bonus-vault-bg.json"
+        }
+      ],
+      "spines": [
+        {
+          "key": "vault-door",
+          "jsonUrl": "/assets/lounge-vault-777/spine/vault-door.json",
+          "atlasUrl": "/assets/lounge-vault-777/spine/vault-door.atlas",
+          "binary": false
+        }
+      ],
+      "audio": []
+    }
+  }
+}
+2. Preloader & Bundle Eviction Architecture
+Capability Gate First: Probe WebGL/KTX2 transcoder support once before queuing bundle textures; if unavailable, fall back to a parallel fallbackExt (.webp/.png) manifest map rather than failing mid-spin.
+
+Single-Flight Bundle Queue: Key in-flight promises by bundleName so rapid scene transitions or double-taps reuse the active load instead of spawning duplicate XHR/decode work.
+
+Spine Runtime Wiring: Register Spine JSON/binary + atlas entries through your installed Phaser 3 Spine plugin loader (note that Phaser 3 Spine APIs differ across v3.60/v3.80+ and Spine 3.8 vs. 4.x runtimes—keep loader calls isolated in one adapter).
+
+Ref-Counted Eviction: Track which scenes reference a bundle (activeScenes.size === 0 && bundle.evictOnExit). Remove textures, atlases, Spine data, and audio tags only after a round/transition finishes so you never pull a texture out from under an active tween.
+
+TypeScript
+// BundleLoader.ts — adapter sketch for Phaser 3 scenes
+export interface ManifestBundle {
+  evictOnExit: boolean;
+  ktx2: { key: string; url: string }[];
+  atlases: { key: string; textureKey: string; atlasUrl: string }[];
+  spines: { key: string; jsonUrl: string; atlasUrl: string; binary?: boolean }[];
+  audio: { key: string; urls: string[] }[];
+}
+
+export class SlotBundleManager {
+  private inflight = new Map<string, Promise<void>>();
+  private sceneRefs = new Map<string, Set<string>>();
+
+  constructor(
+    private scene: Phaser.Scene,
+    private bundles: Record<string, ManifestBundle>,
+    private supportsKtx2: boolean,
+  ) {}
+
+  async acquire(bundleName: string, ownerSceneKey: string): Promise<void> {
+    const bundle = this.bundles[bundleName];
+    if (!bundle) throw new Error(`Unknown bundle: ${bundleName}`);
+
+    const owners = this.sceneRefs.get(bundleName) ?? new Set<string>();
+    owners.add(ownerSceneKey);
+    this.sceneRefs.set(bundleName, owners);
+
+    if (this.isLoaded(bundle)) return;
+    if (this.inflight.has(bundleName)) return this.inflight.get(bundleName)!;
+
+    const task = this.loadBundle(bundle).finally(() => {
+      this.inflight.delete(bundleName);
+    });
+    this.inflight.set(bundleName, task);
+    return task;
+  }
+
+  release(bundleName: string, ownerSceneKey: string): void {
+    const bundle = this.bundles[bundleName];
+    const owners = this.sceneRefs.get(bundleName);
+    if (!bundle || !owners) return;
+
+    owners.delete(ownerSceneKey);
+    if (owners.size > 0 || !bundle.evictOnExit) return;
+
+    for (const a of bundle.atlases) this.scene.textures.remove(a.key);
+    for (const t of bundle.ktx2) this.scene.textures.remove(t.key);
+    for (const s of bundle.audio) this.scene.cache.audio.remove(s.key);
+    // Spine cache removal goes here via your Spine plugin's dispose/unload hook
+  }
+
+  private isLoaded(bundle: ManifestBundle): boolean {
+    return bundle.ktx2.every((t) => this.scene.textures.exists(t.key));
+  }
+
+  private loadBundle(bundle: ManifestBundle): Promise<void> {
+    const { load, cache } = this.scene;
+
+    for (const tex of bundle.ktx2) {
+      const url = this.supportsKtx2 ? tex.url : tex.url.replace(/\.ktx2$/i, ".webp").replace("/ktx2/", "/webp/");
+      if (this.supportsKtx2 && typeof (load as unknown as Record<string, unknown>).ktx2 === "function") {
+        (load as unknown as { ktx2: (k: string, u: string) => void }).ktx2(tex.key, url);
+      } else {
+        load.image(tex.key, url);
+      }
+    }
+
+    for (const atlas of bundle.atlases) {
+      load.json(atlas.key, atlas.atlasUrl);
+    }
+
+    for (const spine of bundle.spines) {
+      // Wire to your Spine plugin loader (e.g., spineBinary / spineJson + spineAtlas)
+      cache.json.add(`${spine.key}:meta`, spine);
+    }
+
+    for (const clip of bundle.audio) {
+      load.audio(clip.key, clip.urls);
+    }
+
+    return new Promise<void>((resolve, reject) => {
+      const onComplete = () => {
+        cleanup();
+        for (const atlas of bundle.atlases) {
+          const data = cache.json.get(atlas.key);
+          if (data && !this.scene.textures.exists(atlas.key)) {
+            this.scene.textures.addAtlas(atlas.key, this.scene.textures.get(atlas.textureKey).getSourceImage() as HTMLImageElement, data);
+          }
+        }
+        resolve();
+      };
+      const onError = (file: Phaser.Loader.File) => {
+        cleanup();
+        reject(new Error(`Failed loading ${file.key} (${file.src})`));
+      };
+      const cleanup = () => {
+        load.off(Phaser.Loader.Events.COMPLETE, onComplete);
+        load.off(Phaser.Loader.Events.LOAD_ERROR, onError);
+      };
+      load.once(Phaser.Loader.Events.COMPLETE, onComplete);
+      load.once(Phaser.Loader.Events.LOAD_ERROR, onError);
+      load.start();
+    });
+  }
+}
+3. Preloader Scene Flow
+Boot Scene: Load boot bundle + detect WebGL KTX2/Basis transcoder support; transition to PreloadScene.
+
+Preload Scene: Subscribe to progress for the lounge progress bar, call acquire("base-game", "PreloadScene"), and keep base-game pinned across spins.
+
+Bonus Trigger: Before entering BonusVaultScene, call acquire("bonus-vault", "BonusVaultScene") while showing a lightweight transition overlay; on return, call release("bonus-vault", "BonusVaultScene").
+
+Show how to map TexturePacker Hash/Array atlas JSON frames into Phaser 3 reel symbol pools with extrusion padding.
+
+To wire TexturePacker Hash/Array atlas JSON frames into a Phaser 3 reel symbol pool without bleed or mid-spin GC spikes, you need three things:
+
+Extrusion-safe atlas frames (Phaser's Atlas parser already reads frame and spriteSourceSize from both TexturePacker JSON Hash and JSON Array formats; your job is to preserve extrude padding during export and avoid sampling outside the trimmed frame).
+
+A normalized symbol registry (mapping logical symbol IDs like "wild" or "777" to atlas frame keys plus optional blur/win variants).
+
+A pre-allocated object pool (Phaser.GameObjects.Image instances) that swaps setTexture(atlasKey, frameName) instead of instantiating or destroying sprites on every spin.
+
+1. TexturePacker Export Settings (Extrusion & Padding)
+Data Format: JSON (Hash) or JSON (Array) — Phaser 3's addAtlasJSONHash / addAtlasJSONArray handles both.
+
+Trim Mode: Trim or CropKeepPos (keeps original reel cell bounds in spriteSourceSize so centered alignment stays intact).
+
+Extrude: 2 px (matches the atlasPadding: 2 in your manifest). Prevents adjacent reel symbols from bleeding into edges during mipmapping or fractional y scrolling.
+
+Premultiplied Alpha: Match your KTX2/WebGL pipeline so neon rims and additive blooms don't get dark fringes.
+
+2. Frame Resolver (Hash & Array Compatible)
+Phaser's textures.get(atlasKey).getFrameNames() gives you the parsed frame keys regardless of whether the source JSON used an object map (Hash) or frames: [...] array (Array). Wrap that in a small resolver that handles prefixing, blur variants, and missing-frame guards:
+
+TypeScript
+// symbolAtlas.ts
+export interface SymbolFrameSet {
+  id: string;
+  idle: string;
+  blur?: string;
+  win?: string;
+}
+
+export interface ResolvedSymbolPoolConfig {
+  atlasKey: string;
+  /** Optional prefix if frames are packed as "sym/wild_idle.png" */
+  prefix?: string;
+  /** Suffix convention used by TexturePacker if frame names omit extensions */
+  ext?: string;
+  symbolIds: string[];
+}
+
+export function buildSymbolFrameMap(
+  scene: Phaser.Scene,
+  cfg: ResolvedSymbolPoolConfig,
+): Map<string, SymbolFrameSet> {
+  const texture = scene.textures.get(cfg.atlasKey);
+  const available = new Set(texture.getFrameNames());
+  const prefix = cfg.prefix ?? "";
+  const ext = cfg.ext ?? "";
+  const map = new Map<string, SymbolFrameSet>();
+
+  for (const id of cfg.symbolIds) {
+    const base = `${prefix}${id}`;
+    const idleKey = pickFrame(available, [`${base}_idle${ext}`, `${base}${ext}`, id]);
+    if (!idleKey) {
+      throw new Error(`Missing idle frame for symbol "${id}" in atlas "${cfg.atlasKey}"`);
+    }
+
+    const blurKey = pickFrame(available, [`${base}_blur${ext}`, `${base}-blur${ext}`]);
+    const winKey = pickFrame(available, [`${base}_win${ext}`, `${base}-win${ext}`]);
+
+    map.set(id, { id, idle: idleKey, blur: blurKey, win: winKey });
+  }
+
+  return map;
+}
+
+function pickFrame(available: Set<string>, candidates: string[]): string | undefined {
+  return candidates.find((name) => available.has(name));
+}
+3. Phaser 3 Reel Symbol Pool
+Keep one pooled Image per visible + buffer cell (for example, 3 visible rows + 1 top/bottom buffer = 5 sprites per reel). When a reel wraps, snap y to integer/half-pixel-safe coordinates (or round in the renderer) and switch between idle and blur frames without allocating textures.
+
+TypeScript
+// ReelSymbolPool.ts
+import type { SymbolFrameSet } from "./symbolAtlas";
+
+export type SymbolVisualState = "idle" | "blur" | "win";
+
+export class ReelSymbolPool {
+  private pool: Phaser.GameObjects.Image[] = [];
+  private cursor = 0;
+
+  constructor(
+    private scene: Phaser.Scene,
+    private atlasKey: string,
+    private frames: Map<string, SymbolFrameSet>,
+    capacity: number,
+    private cellWidth: number,
+    private cellHeight: number,
+  ) {
+    const first = frames.values().next().value;
+    if (!first) throw new Error("Symbol frame map is empty");
+
+    for (let i = 0; i < capacity; i++) {
+      const img = scene.add.image(0, 0, atlasKey, first.idle);
+      img.setOrigin(0.5, 0.5);
+      img.setDisplaySize(cellWidth, cellHeight);
+      img.setActive(false).setVisible(false);
+      this.pool.push(img);
+    }
+  }
+
+  acquire(symbolId: string, state: SymbolVisualState = "idle"): Phaser.GameObjects.Image {
+    const entry = this.frames.get(symbolId) ?? this.frames.values().next().value!;
+    const frameName = this.resolveStateFrame(entry, state);
+
+    for (let i = 0; i < this.pool.length; i++) {
+      const idx = (this.cursor + i) % this.pool.length;
+      const sprite = this.pool[idx];
+      if (!sprite.active) {
+        this.cursor = (idx + 1) % this.pool.length;
+        this.applyFrame(sprite, frameName);
+        sprite.setActive(true).setVisible(true);
+        return sprite;
+      }
+    }
+
+    // Fallback recycle if a burst temporarily exceeds capacity
+    const sprite = this.pool[this.cursor];
+    this.cursor = (this.cursor + 1) % this.pool.length;
+    this.applyFrame(sprite, frameName);
+    sprite.setActive(true).setVisible(true);
+    return sprite;
+  }
+
+  setState(sprite: Phaser.GameObjects.Image, symbolId: string, state: SymbolVisualState): void {
+    const entry = this.frames.get(symbolId);
+    if (!entry) return;
+    this.applyFrame(sprite, this.resolveStateFrame(entry, state));
+  }
+
+  release(sprite: Phaser.GameObjects.Image): void {
+    sprite.setActive(false).setVisible(false);
+    sprite.setScale(1);
+    sprite.setAlpha(1);
+  }
+
+  releaseAll(): void {
+    for (const sprite of this.pool) this.release(sprite);
+  }
+
+  destroy(): void {
+    for (const sprite of this.pool) sprite.destroy();
+    this.pool = [];
+  }
+
+  private resolveStateFrame(entry: SymbolFrameSet, state: SymbolVisualState): string {
+    if (state === "blur" && entry.blur) return entry.blur;
+    if (state === "win" && entry.win) return entry.win;
+    return entry.idle;
+  }
+
+  private applyFrame(sprite: Phaser.GameObjects.Image, frameName: string): void {
+    if (sprite.frame.name !== frameName) {
+      sprite.setTexture(this.atlasKey, frameName);
+    }
+    // Re-assert display size if trimmed source dimensions differ across symbols
+    sprite.setDisplaySize(this.cellWidth, this.cellHeight);
+  }
+}
+4. Wiring It Into a Reel Strip
+Pool sizing: reels * (visibleRows + 2) (or one ReelSymbolPool per reel column if you want per-column Z-order containers).
+
+Spin transition: At spin start, flip active sprites to "blur" (or keep "idle" if you only use directional motion blur shaders); on stop settle, swap back to "idle", then "win" on payline highlights.
+
+Extrusion check: If you still see a 1 px seam on diagonal/scaled symbols, confirm roundPixels: true or antialiasGL matches your game.config and verify the exported PNG/KTX2 actually has 2 px extruded borders around each frame.

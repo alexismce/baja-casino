@@ -9,10 +9,34 @@ export function normalizeEmail(email) {
   return typeof email === "string" ? email.trim().toLowerCase() : "";
 }
 
-export function validateCredentials({ email, password, displayName }) {
+export function normalizeIdentifier(value) {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+export function validateUsername(username) {
+  if (typeof username !== "string") {
+    return "Enter a valid username.";
+  }
+  const trimmed = username.trim();
+  if (
+    trimmed.length < 3 ||
+    trimmed.length > 32 ||
+    trimmed.includes("@") ||
+    !/^[A-Za-z0-9_.-]+$/.test(trimmed)
+  ) {
+    return "Username must be 3–32 characters using letters, numbers, ., _, or -.";
+  }
+  return null;
+}
+
+export function validateCredentials({ email, username, password, displayName }) {
   const normalizedEmail = normalizeEmail(email);
   if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     return "Enter a valid email address.";
+  }
+  if (username !== undefined && username !== null && String(username).trim() !== "") {
+    const usernameError = validateUsername(String(username));
+    if (usernameError) return usernameError;
   }
   if (typeof password !== "string" || password.length < 12 || password.length > 128) {
     return "Password must be 12–128 characters long.";

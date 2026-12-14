@@ -336,6 +336,38 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
     maxFeatureMultiplier: 10,
     crownBoost: 1,
   }),
+  "lounge-vault-777": Object.freeze({
+    id: "lounge-vault-777",
+    theme: "loungevault",
+    name: "Lounge Vault 777",
+    category: "NEON",
+    subtitle: "5×4 Dark Neon Lounge · 40 Lines · Royal Cocktail Spins & Midnight Wilds",
+    featureName: "ROYAL COCKTAIL SPINS · MIDNIGHT WILDS",
+    featureRule: "Midnight Wilds expand across reels 2–4 with VIP Host multipliers up to 10×; 3+ Scatters trigger Royal Cocktail Spins.",
+    rows: 4,
+    paylineCount: 40,
+    isVariance: true,
+    weights: Object.freeze({
+      VAULT: 2,
+      CROWN: 2,
+      "777": 3,
+      COCKTAIL: 3,
+      DICE: 4,
+      A: 5,
+      K: 5,
+      Q: 6,
+      J: 6,
+      10: 7,
+      WILD: 2,
+      SCATTER: 2,
+    }),
+    wheelOdds: 10,
+    bonusMultiplier: 1,
+    scatterSymbol: "SCATTER",
+    stackedWildCols: Object.freeze([1, 2, 3]),
+    maxFeatureMultiplier: 10,
+    crownBoost: 1,
+  }),
 });
 
 export const THEMED_SLOT_IDS = Object.freeze(Object.keys(THEMED_SLOT_MACHINES));
@@ -344,6 +376,7 @@ export const VARIANCE_SLOT_IDS = Object.freeze([
   "aztec-temple",
   "cyber-vault",
   "neon-royale",
+  "lounge-vault-777",
 ]);
 
 // 40 distinct 5-column x 4-row paylines (rows 0..3)
@@ -418,6 +451,18 @@ const VARIANCE_PAYTABLES = Object.freeze({
     WATERMELON: Object.freeze({ 3: 15, 4: 50, 5: 200 }),
     GRAPES: Object.freeze({ 3: 15, 4: 50, 5: 200 }),
     CHERRY: Object.freeze({ 3: 10, 4: 24, 5: 100 }),
+  }),
+  "lounge-vault-777": Object.freeze({
+    VAULT: Object.freeze({ 3: 45, 4: 220, 5: 1000 }),
+    CROWN: Object.freeze({ 3: 35, 4: 160, 5: 650 }),
+    "777": Object.freeze({ 3: 28, 4: 110, 5: 420 }),
+    COCKTAIL: Object.freeze({ 3: 22, 4: 80, 5: 300 }),
+    DICE: Object.freeze({ 3: 18, 4: 60, 5: 220 }),
+    A: Object.freeze({ 3: 14, 4: 45, 5: 150 }),
+    K: Object.freeze({ 3: 12, 4: 40, 5: 130 }),
+    Q: Object.freeze({ 3: 10, 4: 32, 5: 110 }),
+    J: Object.freeze({ 3: 9, 4: 28, 5: 95 }),
+    10: Object.freeze({ 3: 8, 4: 24, 5: 80 }),
   }),
 });
 
@@ -601,7 +646,7 @@ function evaluateVariancePaylines(grid, lineBet, paylineCount, paytable) {
       }
     }
     if (!targetSymbol) {
-      targetSymbol = "SEVEN";
+      targetSymbol = paytable.VAULT ? "VAULT" : "SEVEN";
     }
 
     let matchingCount = 0;
@@ -717,6 +762,9 @@ function spinVarianceMachine(machine, lineBet, { fortune = false, streak = 0 }, 
   const strip = createReelStrip(machine.weights);
   const grid = createGrid(strip, rows, SLOT_COUNT, nextRandomInt);
 
+  const isLoungeVault = machine.id === "lounge-vault-777";
+  const nonWildFallback = isLoungeVault ? "10" : "CHERRY";
+
   // Restrict WILD to middle reels (2, 3, 4 -> indices 1, 2, 3) and expand stacked wild columns when triggered
   const expandedWildCols = [];
   for (let c = 0; c < SLOT_COUNT; c += 1) {
@@ -725,7 +773,7 @@ function spinVarianceMachine(machine, lineBet, { fortune = false, streak = 0 }, 
     for (let r = 0; r < rows; r += 1) {
       if (grid[r][c] === "WILD") {
         if (!allowedWild) {
-          grid[r][c] = "CHERRY";
+          grid[r][c] = nonWildFallback;
         } else {
           hasWild = true;
         }
@@ -754,11 +802,16 @@ function spinVarianceMachine(machine, lineBet, { fortune = false, streak = 0 }, 
   else if (scatterCount === 4) scatterPayout = totalBet * 20;
   else if (scatterCount === 3) scatterPayout = totalBet * 3;
 
-  // Solar Bonus (up to 10x) / Vault Hack (up to 12x) multiplier on wins
+  // Solar Bonus (up to 10x) / Vault Hack (up to 12x) / Midnight Wilds VIP Host multiplier on wins
   let varianceMultiplier = 1;
-  if (machine.maxFeatureMultiplier > 1 && paylines.payout > 0 && nextRandomInt(4) === 0) {
-    const tiers = machine.id === "cyber-vault" ? [2, 3, 5, 8, 12] : [2, 3, 5, 10];
-    varianceMultiplier = tiers[nextRandomInt(tiers.length)];
+  if (machine.maxFeatureMultiplier > 1 && paylines.payout > 0) {
+    const triggerMult = isLoungeVault
+      ? (expandedWildCols.length > 0 || nextRandomInt(3) === 0)
+      : nextRandomInt(4) === 0;
+    if (triggerMult) {
+      const tiers = machine.id === "cyber-vault" ? [2, 3, 5, 8, 12] : [2, 3, 5, 10];
+      varianceMultiplier = tiers[nextRandomInt(tiers.length)];
+    }
   }
   const boostedLinePayout = paylines.payout * varianceMultiplier;
 
@@ -787,26 +840,46 @@ function spinVarianceMachine(machine, lineBet, { fortune = false, streak = 0 }, 
     : 0;
 
   let freeSpinsAwarded = 0;
-  if (scatterCount >= 3 || jackpot.tier || paylines.wins.length >= 6) {
+  if (isLoungeVault) {
+    if (scatterCount >= 4) freeSpinsAwarded = 5;
+    else if (scatterCount === 3) freeSpinsAwarded = 3;
+    else if (jackpot.tier || paylines.wins.length >= 6) freeSpinsAwarded = 2;
+  } else if (scatterCount >= 3 || jackpot.tier || paylines.wins.length >= 6) {
     freeSpinsAwarded = 2;
   }
 
   const totalPayout = baseLineAndScatter + heatBonusPayout + wheelPayout + jackpot.payout;
+  const vipHostState = jackpot.tier
+    ? "jackpot"
+    : totalPayout >= lineBet * 15 || varianceMultiplier >= 5
+      ? "bigwin"
+      : totalPayout > 0
+        ? "win"
+        : "idle";
   const messages = [];
   if (expandedWildCols.length > 0) {
-    messages.push(`Stacked WILD covered reel${expandedWildCols.length > 1 ? "s" : ""} ${expandedWildCols.map((c) => c + 1).join(", ")}.`);
+    messages.push(
+      isLoungeVault
+        ? `Midnight Wilds expanded on reel${expandedWildCols.length > 1 ? "s" : ""} ${expandedWildCols.map((c) => c + 1).join(", ")}.`
+        : `Stacked WILD covered reel${expandedWildCols.length > 1 ? "s" : ""} ${expandedWildCols.map((c) => c + 1).join(", ")}.`,
+    );
   }
   if (paylines.wins.length) {
-    messages.push(`${paylines.wins.length} winning line${paylines.wins.length === 1 ? "" : "s"} paid ${boostedLinePayout} credits${varianceMultiplier > 1 ? ` (${varianceMultiplier}× Bonus)` : ""}.`);
+    const multLabel = isLoungeVault ? `${varianceMultiplier}× Midnight Wilds` : `${varianceMultiplier}× Bonus`;
+    messages.push(`${paylines.wins.length} winning line${paylines.wins.length === 1 ? "" : "s"} paid ${boostedLinePayout} credits${varianceMultiplier > 1 ? ` (${multLabel})` : ""}.`);
   }
   if (scatterPayout > 0) {
-    messages.push(`${scatterCount}× Golden Scatter paid ${scatterPayout} credits.`);
+    messages.push(`${scatterCount}× ${isLoungeVault ? "Royal Scatter" : "Golden Scatter"} paid ${scatterPayout} credits.`);
   }
   if (jackpot.tier) {
     messages.push(`${jackpot.tier} JACKPOT! +${jackpot.payout} credits.`);
   }
   if (freeSpinsAwarded > 0) {
-    messages.push(`+${freeSpinsAwarded} Free Bonus Spins unlocked!`);
+    messages.push(
+      isLoungeVault
+        ? `+${freeSpinsAwarded} Royal Cocktail Spins unlocked!`
+        : `+${freeSpinsAwarded} Free Bonus Spins unlocked!`,
+    );
   }
 
   const primaryReels = Array.from({ length: SLOT_COUNT }, (_, column) => (
@@ -826,6 +899,8 @@ function spinVarianceMachine(machine, lineBet, { fortune = false, streak = 0 }, 
       initialReels: primaryReels,
       expandedWildCols,
       varianceMultiplier,
+      hostMultiplier: varianceMultiplier,
+      vipHostState,
       paylines: paylines.wins,
       linePayout: boostedLinePayout,
       bonusGrid: [],
@@ -839,7 +914,7 @@ function spinVarianceMachine(machine, lineBet, { fortune = false, streak = 0 }, 
       jackpot,
       freeSpinsAwarded,
       fortuneWheel: { triggered, index, multiplier: wheelMultiplier, payout: wheelPayout },
-      message: messages.join(" ") || "GOOD LUCK · Spin again to trigger Stacked WILDs!",
+      message: messages.join(" ") || (isLoungeVault ? "GOOD LUCK · Unlock Royal Cocktail Spins & Midnight Wilds!" : "GOOD LUCK · Spin again to trigger Stacked WILDs!"),
     },
   };
 }

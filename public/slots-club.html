@@ -6,24 +6,25 @@
     <meta name="theme-color" content="#050b18" />
     <meta
       name="description"
-      content="Lucky Lounge Dedicated Slots Club Lobby featuring 13 unique machines: 5×4 high-variance cabinets, 5×3 themed cabinets, and Lucky Slots Original with USD and MXN (Pesos) rewards."
+      content="Lucky Lounge Dedicated Slots Club Lobby featuring 14 unique machines: 5×4 high-variance cabinets including Lounge Vault 777, 5×3 themed cabinets, and Lucky Slots Original with USD and MXN (Pesos) rewards."
     />
     <title>Lucky Lounge — Slots Club Lobby</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" as="image" href="/assets/aistudio/baja-casino-bg_0c940577.jpg" />
+    <link rel="preload" as="image" href="/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp" />
     <link rel="stylesheet" href="/lounge-theme.css" />
     <link rel="stylesheet" href="/shared-nav.css" />
-    <link rel="stylesheet" href="/slots-club.css" />
+    <link rel="stylesheet" href="/slots-club.css?v=lv-cinema-1" />
     <link rel="stylesheet" href="/client/styles.css?v=slots-immersive-1" />
     <link rel="stylesheet" href="/client/slots-layout.css?v=slots-immersive-1" />
     <script src="/lounge-shell.js" defer></script>
     <script src="/soundtracks.js" defer></script>
     <script src="/lobby-ambience.js" defer></script>
     <script src="/client/fx-controller.js" defer></script>
-    <script src="/slots-sfx.js" defer></script>
-    <script src="/slots-club.js" defer></script>
-    <link rel="stylesheet" href="/slots-themes.css" />
-  <script src="/slots-particles.js" defer></script>
+    <script src="/slots-sfx.js?v=lounge-vault-1" defer></script>
+    <script src="/slots-club.js?v=lv-cinema-1" defer></script>
+    <link rel="stylesheet" href="/slots-themes.css?v=lv-cinema-1" />
+  <script src="/slots-particles.js?v=lounge-vault-1" defer></script>
 </head>
   <body class="ll-theme auth-loading" data-realm="cosmic" data-slots-view="gallery">
     <div id="coin-shower" class="coin-shower" aria-hidden="true"></div>
@@ -85,11 +86,15 @@
       <section id="slots-gallery-view" class="slots-gallery-view" aria-labelledby="slots-gallery-heading">
         <header class="slots-gallery-header">
           <div class="slots-gallery-copy">
-            <p class="club-kicker">DEDICATED VIP SLOTS CLUB · 13 SIGNATURE CABINETS</p>
+            <p class="club-kicker">DEDICATED VIP SLOTS CLUB · 14 SIGNATURE CABINETS</p>
             <h1 id="slots-gallery-heading" class="font-display">Slots Lobby Gallery</h1>
             <p class="club-subtitle">
-              Browse all thirteen reel cabinets in one dedicated slots floor—from 40-line 5×4 high-variance vaults to 5×3 themed cabinets and Lucky Slots Original, with payouts formatted in USD or MXN (Pesos).
+              Browse all fourteen reel cabinets in one dedicated slots floor—from 40-line 5×4 high-variance vaults including Lounge Vault 777 to 5×3 themed cabinets and Lucky Slots Original, with payouts formatted in USD or MXN (Pesos).
             </p>
+            <div class="slots-gallery-quick-links">
+              <a class="slots-gallery-tables-link" href="/table-room">Switch to Table Room (8 Games) →</a>
+              <a class="slots-gallery-tables-link" href="/">Back to Lounge Floor →</a>
+            </div>
           </div>
           <figure class="slots-gallery-banner">
             <img src="/src/assets/images/slots_lobby_banner_1796861337586.jpg" alt="Lucky Lounge VIP Slots Club arcade floor banner" referrerPolicy="no-referrer" />
@@ -98,8 +103,8 @@
 
         <div class="slots-gallery-toolbar">
           <div class="slots-filter-group" role="tablist" aria-label="Filter slot machines by family">
-            <button type="button" class="slots-filter-tab active" data-slots-filter="all" role="tab" aria-selected="true">All Slots (13)</button>
-            <button type="button" class="slots-filter-tab" data-slots-filter="variance" role="tab" aria-selected="false">5×4 Variance (4)</button>
+            <button type="button" class="slots-filter-tab active" data-slots-filter="all" role="tab" aria-selected="true">All Slots (14)</button>
+            <button type="button" class="slots-filter-tab" data-slots-filter="variance" role="tab" aria-selected="false">5×4 Variance (5)</button>
             <button type="button" class="slots-filter-tab" data-slots-filter="signature" role="tab" aria-selected="false">5×3 Signature (8)</button>
             <button type="button" class="slots-filter-tab" data-slots-filter="classic" role="tab" aria-selected="false">Classic Original (1)</button>
           </div>
@@ -110,7 +115,7 @@
         </div>
 
         <p id="slots-gallery-status" class="slots-gallery-status" aria-live="polite">
-          13 slot cabinets open · Mystery Jackpots &amp; USD / MXN (Pesos) payouts active
+          14 slot cabinets open · Mystery Jackpots &amp; USD / MXN (Pesos) payouts active
         </p>
 
         <div id="slots-gallery-grid" class="slots-gallery-grid">
@@ -181,6 +186,24 @@
               <p>High-voltage neon 5×4 cabinet with Locked Multiplier Wilds and Neon Overdrive spins.</p>
               <div class="slots-card-footer">
                 <span class="slots-card-specs">40 Paylines · Neon Wilds</span>
+                <span class="slots-card-cta">Play Cabinet →</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="slots-gallery-card" data-gallery-machine="loungevault" data-machine-category="variance">
+            <div class="slots-card-art">
+              <img src="/assets/aistudio/lv/cover.webp" alt="Lounge Vault 777 5×4 Dark Neon Lounge slot machine cabinet" />
+            </div>
+            <div class="slots-card-body">
+              <span class="slots-card-kicker">5×4 DARK NEON · 40 LINES</span>
+              <div class="slots-card-heading">
+                <h2 class="font-display">Lounge Vault 777</h2>
+                <span class="slots-card-top">Midnight 10×</span>
+              </div>
+              <p>VIP suite cabinet featuring Royal Cocktail Spins, Midnight Wilds up to 10×, and 500× Scatters.</p>
+              <div class="slots-card-footer">
+                <span class="slots-card-specs">40 Paylines · Royal Cocktail Spins</span>
                 <span class="slots-card-cta">Play Cabinet →</span>
               </div>
             </div>
@@ -354,9 +377,9 @@
       <section class="club-stage-header" aria-labelledby="club-heading">
         <div class="club-title-block">
           <p class="club-kicker">UNIFIED VIP SLOTS CLUB · 5×4 VARIANCE, 5×3 SIGNATURE &amp; LUCKY ORIGINAL</p>
-          <h1 id="club-heading">Thirteen Signature Machines. Tap-to-Stop Reels.</h1>
+          <h1 id="club-heading">Fourteen Signature Machines. Tap-to-Stop Reels.</h1>
           <p class="club-subtitle">
-            Play 40-line 5×4 high-variance cabinets with Stacked Wilds, eight signature 5×3 themed machines, and Lucky Slots Original—with payouts formatted automatically in USD or MXN (Pesos).
+            Play 40-line 5×4 high-variance cabinets including Lounge Vault 777 with Midnight Wilds &amp; Royal Cocktail Spins, eight signature 5×3 themed machines, and Lucky Slots Original—with payouts formatted automatically in USD or MXN (Pesos).
           </p>
           <div class="club-quick-actions" role="toolbar" aria-label="Cabinet presentation and widget menus">
             <button id="back-to-slots-lobby-btn" type="button" class="club-widget-trigger club-lobby-back-btn">
@@ -366,7 +389,7 @@
               <span aria-hidden="true">⛶</span> Full Screen Arcade
             </button>
             <button id="club-inline-machines-btn" type="button" class="club-widget-trigger" data-panel-toggle="machines" aria-expanded="false" aria-controls="club-machines-dropdown">
-              Machines (13) <span aria-hidden="true">▾</span>
+              Machines (14) <span aria-hidden="true">▾</span>
             </button>
             <button id="club-inline-widgets-btn" type="button" class="club-widget-trigger" data-panel-toggle="widgets" aria-expanded="false" aria-controls="club-sidebar-drawer">
               Paytable &amp; Widgets <span aria-hidden="true">▾</span>
@@ -440,7 +463,7 @@
 
       <div id="club-machines-dropdown" class="club-dropdown-sheet" role="dialog" aria-label="Select slot machine" hidden>
         <div class="panel-popover-head">
-          <strong>Select Machine (13)</strong>
+          <strong>Select Machine (14)</strong>
           <button type="button" class="panel-close-btn" data-panel-close aria-label="Close machine selector">✕</button>
         </div>
         <div class="dropdown-section-label">5×4 Variance Cabinets</div>
@@ -449,6 +472,7 @@
           <button type="button" class="dd-machine-btn" data-dd-realm="aztec"><strong>Aztec Sun Temple</strong><span>25 Lines · Solar ×10</span></button>
           <button type="button" class="dd-machine-btn" data-dd-realm="cybervault"><strong>Cyber Neon Vault</strong><span>30 Lines · Hack ×12</span></button>
           <button type="button" class="dd-machine-btn" data-dd-realm="neon"><strong>Neon Royale Jackpot</strong><span>40 Lines · Neon Wilds</span></button>
+          <button type="button" class="dd-machine-btn" data-dd-realm="loungevault"><strong>Lounge Vault 777</strong><span>40 Lines · Royal Cocktail</span></button>
         </div>
         <div class="dropdown-section-label">5×3 Signature Cabinets</div>
         <div class="dropdown-machine-grid" id="dropdown-classic-list">
@@ -500,6 +524,13 @@
           <div class="machine-card-meta">
             <strong>Neon Royale Jackpot</strong>
             <span>40 Lines · Neon Wilds</span>
+          </div>
+        </button>
+        <button type="button" class="club-machine-card loungevault-card" data-realm-btn="loungevault" aria-pressed="false">
+          <img src="/assets/aistudio/Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8.jpeg" alt="Lounge Vault 777 slot machine" />
+          <div class="machine-card-meta">
+            <strong>Lounge Vault 777</strong>
+            <span>Royal Cocktail Spins</span>
           </div>
         </button>
       </section>
@@ -585,6 +616,54 @@
             <div id="variance-feature-cards" class="variance-feature-cards"></div>
           </div>
 
+          <div id="lounge-vault-vip-strip" class="lounge-vault-vip-strip" hidden>
+            <div class="lv-crest-wrap">
+              <img class="lv-crest-logo" src="/assets/aistudio/lv/crest.webp" alt="Lounge Vault 777" />
+            </div>
+            <div class="lv-host-frame">
+              <img id="lv-host-img" src="/assets/aistudio/lv/host-idle.webp" alt="Lounge Vault 777 VIP Host" />
+            </div>
+            <div class="lv-host-ribbon-wrap">
+              <span id="lv-mult-badge" class="lv-mult-badge">MIDNIGHT WILDS · 1×</span>
+            </div>
+            <div class="lv-host-copy">
+              <span class="lv-host-kicker">VIP HOST · MIDNIGHT WILDS</span>
+              <strong id="lv-host-status">Midnight Wilds Ready</strong>
+              <span id="lv-host-sub">Stacked Wilds on reels 2–4 boost lines up to 10×</span>
+            </div>
+            <div class="lv-bonus-meter-box">
+              <div class="lv-bonus-meter-head">
+                <span>VAULT BONUS METER</span>
+                <strong id="lv-bonus-meter-val">0 / 3 SCATTERS</strong>
+              </div>
+              <div class="lv-bonus-meter-track" aria-hidden="true">
+                <div id="lv-bonus-meter-fill" class="lv-bonus-meter-fill" style="width: 18%"></div>
+              </div>
+            </div>
+            <div class="lv-host-badges">
+              <span id="lv-suite-badge" class="lv-suite-badge">ROYAL COCKTAIL SPINS · 0 FREE</span>
+            </div>
+          </div>
+
+          <section id="lv-jackpot-strip" class="lv-jackpot-strip" aria-label="Lounge Vault 777 Jackpot Tiers" hidden>
+            <div class="lv-jp-pill lv-jp-mini">
+              <span>MINI · 15×</span>
+              <strong id="lv-jp-mini">$3.75</strong>
+            </div>
+            <div class="lv-jp-pill lv-jp-minor">
+              <span>MINOR · 25×</span>
+              <strong id="lv-jp-minor">$6.25</strong>
+            </div>
+            <div class="lv-jp-pill lv-jp-major">
+              <span>MAJOR · 40×</span>
+              <strong id="lv-jp-major">$10.00</strong>
+            </div>
+            <div class="lv-jp-pill lv-jp-grand">
+              <span>GRAND · 100×</span>
+              <strong id="lv-jp-grand">$25.00</strong>
+            </div>
+          </section>
+
           <div class="cabinet-crown">
             <div class="crown-lights" aria-hidden="true">
               <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
@@ -627,6 +706,9 @@
           </div>
 
           <div class="reel-stage-frame">
+            <div id="lv-top-pill" class="lv-frame-pill lv-frame-pill-top" hidden>LOUNGE VAULT 777 · 40 LINES</div>
+            <span class="lv-side-arrow lv-side-arrow-left" aria-hidden="true"></span>
+            <span class="lv-side-arrow lv-side-arrow-right" aria-hidden="true"></span>
             <div class="payline-column payline-left" aria-hidden="true">
               <span data-line-pin="1">1</span>
               <span data-line-pin="2">2</span>
@@ -639,6 +721,11 @@
               <div id="club-reel-grid" class="club-reel-grid" role="region" aria-label="5 by 3 slot machine reels"></div>
               <svg id="club-payline-svg" class="club-payline-svg" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"></svg>
               <div id="fever-banner" class="fever-banner" hidden>FEVER LOCK RESPIN · REELS 1 &amp; 2 LOCKED!</div>
+              <div id="lounge-vault-win-banner" class="lounge-vault-win-banner" hidden>
+                <img id="lv-win-crest" class="lv-win-crest" src="/assets/aistudio/lv/banner-megawin.webp" alt="" aria-hidden="true" />
+                <strong id="lv-win-title">BIG WIN!</strong>
+                <span id="lv-win-detail">5× Midnight Wilds Active</span>
+              </div>
             </div>
 
             <div class="payline-column payline-right" aria-hidden="true">
@@ -648,7 +735,31 @@
               <span data-line-pin="9">9</span>
               <span data-line-pin="10">10</span>
             </div>
+            <div id="lv-bottom-pill" class="lv-frame-pill lv-frame-pill-bottom" hidden>MIDNIGHT WILDS ACTIVE · REELS 2–4 STACKED WILDS</div>
           </div>
+
+          <aside id="lv-side-panel" class="lv-side-panel" aria-label="Lounge Vault 777 Quick Reference" hidden>
+            <div class="lv-side-card">
+              <span class="lv-side-heading">PAYTABLE QUICK REF</span>
+              <ul class="lv-quick-paytable">
+                <li><img src="/assets/aistudio/lv/sym-vault.webp" alt="" aria-hidden="true" /><span>Vault Door</span><strong>1000×</strong></li>
+                <li><img src="/assets/aistudio/lv/sym-crown.webp" alt="" aria-hidden="true" /><span>Golden Crown</span><strong>650×</strong></li>
+                <li><img src="/assets/aistudio/lv/sym-777.webp" alt="" aria-hidden="true" /><span>Lucky 777</span><strong>420×</strong></li>
+                <li><img src="/assets/aistudio/lv/sym-cocktail.webp" alt="" aria-hidden="true" /><span>Cocktail</span><strong>300×</strong></li>
+                <li><img src="/assets/aistudio/lv/sym-wild.webp" alt="" aria-hidden="true" /><span>Midnight Wild</span><strong>2×–10×</strong></li>
+              </ul>
+            </div>
+            <div class="lv-side-card">
+              <span class="lv-side-heading">SESSION STATS</span>
+              <dl class="lv-session-stats">
+                <div><dt>Last Win</dt><dd id="lv-stat-lastwin">$0.00</dd></div>
+                <div><dt>Session Net</dt><dd id="lv-stat-net">$0.00</dd></div>
+                <div><dt>Spins</dt><dd id="lv-stat-spins">0</dd></div>
+                <div><dt>Total Bet</dt><dd id="lv-stat-bet">$10.00</dd></div>
+              </dl>
+              <button id="lv-rules-btn" type="button" class="lv-rules-btn">Paytable &amp; Rules</button>
+            </div>
+          </aside>
 
           <div class="stop-row" role="group" aria-label="Early reel brakes">
             <button type="button" class="stop-btn" data-stop-col="0" disabled>Stop 1</button>
@@ -700,20 +811,23 @@
               </div>
             </div>
             <div class="variance-controls-row">
+              <button id="variance-info-btn" class="lv-only-ctrl variance-info-btn" type="button" title="Paytable &amp; Rules" aria-label="Open Paytable and Rules">ⓘ</button>
               <div class="variance-stepper" role="group" aria-label="Line bet stepper">
                 <button id="variance-bet-minus" type="button" aria-label="Decrease line bet">−</button>
                 <strong id="variance-line-bet">1</strong>
                 <button id="variance-bet-plus" type="button" aria-label="Increase line bet">+</button>
               </div>
+              <button id="variance-maxbet-btn" class="lv-only-ctrl variance-maxbet-btn" type="button">MAX BET</button>
               <button id="variance-free-spin-btn" class="free-spin-btn" type="button" hidden>
                 FREE (<span id="variance-free-count">0</span>)
               </button>
               <button id="variance-guest-refill" class="club-guest-refill-btn variance-guest-refill" type="button" hidden>
                 Reset Demo
               </button>
-              <button id="variance-spin-btn" class="variance-spin-btn" type="button">SPIN</button>
               <button id="variance-auto-btn" class="variance-auto-btn" type="button" aria-pressed="false">AUTO</button>
+              <button id="variance-turbo-btn" class="lv-only-ctrl variance-turbo-btn" type="button" aria-pressed="false">⚡ TURBO</button>
               <button id="variance-mute-btn" class="variance-mute-btn" type="button" aria-label="Toggle sound effects" aria-pressed="false">🔊</button>
+              <button id="variance-spin-btn" class="variance-spin-btn" type="button">SPIN</button>
             </div>
           </div>
           <p class="club-play-note">Virtual credits only · Demo play with no real-money risk.</p>

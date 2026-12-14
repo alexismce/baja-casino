@@ -251,6 +251,9 @@ const SLOT_REDIRECT_MAP = {
   "pirate-gold": "pirate",
   western: "western",
   "western-gold": "western",
+  loungevault: "loungevault",
+  "lounge-vault": "loungevault",
+  "lounge-vault-777": "loungevault",
 };
 const requestedParams = new URLSearchParams(window.location.search);
 const requestedMode = requestedParams.get("game");

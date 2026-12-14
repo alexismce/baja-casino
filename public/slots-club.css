@@ -105,6 +105,15 @@ body[data-realm="neon"] {
     radial-gradient(circle at 80% 78%, rgba(59, 130, 246, 0.28), transparent 54%),
     repeating-linear-gradient(90deg, rgba(34, 211, 238, 0.06) 0 1px, transparent 1px 28px);
 }
+body[data-realm="loungevault"] {
+  --realm-accent: #2ee6ff;
+  --realm-trim: #ff3b7f;
+  --realm-aura: rgba(46, 230, 255, 0.24);
+  --realm-backdrop-img:
+    radial-gradient(circle at 22% 20%, rgba(46, 230, 255, 0.28), transparent 52%),
+    radial-gradient(circle at 80% 78%, rgba(255, 59, 127, 0.22), transparent 54%),
+    linear-gradient(180deg, rgba(9, 11, 18, 0.92), rgba(14, 20, 36, 0.96));
+}
 
 /* Gallery vs Stage View Visibility */
 body[data-slots-view="gallery"]:not(.club-fullscreen) .club-stage-header,
@@ -157,6 +166,33 @@ body.club-fullscreen .slots-gallery-view {
   letter-spacing: -0.025em;
   color: var(--ll-cream);
   text-wrap: balance;
+}
+
+.slots-gallery-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.slots-gallery-tables-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--ll-border-brass);
+  border-radius: 9px;
+  background: rgba(10, 22, 45, 0.88);
+  color: var(--ll-brass);
+  font: 700 12.5px/1 var(--ll-font-body);
+  text-decoration: none;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
+.slots-gallery-tables-link:hover {
+  border-color: var(--ll-brass-bright);
+  color: #e6f4ff;
+  background: rgba(34, 211, 238, 0.14);
 }
 
 .slots-gallery-toolbar {
@@ -2916,6 +2952,11 @@ body.club-fullscreen .variance-status-strip {
   border-color: rgba(34, 211, 238, 0.52);
   background: linear-gradient(180deg, rgba(20, 32, 74, 0.96), rgba(5, 11, 24, 0.98));
 }
+.slots-gallery-card[data-gallery-machine="loungevault"] {
+  border-color: rgba(46, 230, 255, 0.58);
+  background: linear-gradient(180deg, rgba(20, 25, 40, 0.97), rgba(9, 11, 18, 0.99));
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 22px rgba(46, 230, 255, 0.16);
+}
 
 /* Distinct 5×4 Variance Cabinet Skins */
 body[data-realm="roaring"] .club-cabinet.is-variance-cabinet {
@@ -3069,6 +3110,1026 @@ body[data-realm="neon"] .variance-sym-mult {
   color: #bae6fd;
 }
 
+/* 14. Lounge Vault 777 — Dark Neon Lounge Cinema Cabinet, VIP Host & Arcade Dock */
+.lv-only-ctrl,
+.lv-jackpot-strip,
+.lv-frame-pill,
+.lv-side-arrow,
+.lv-side-panel {
+  display: none;
+}
+
+body[data-realm="loungevault"] .lv-only-ctrl {
+  display: inline-flex;
+}
+
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr) 216px;
+  grid-template-areas:
+    "marquee marquee marquee"
+    "host jackpots side"
+    "host reels side"
+    "readout readout readout"
+    "hud hud hud"
+    "note note note";
+  align-items: stretch;
+  column-gap: 14px;
+  row-gap: 10px;
+  padding: 14px 16px;
+  border: 2px solid rgba(46, 230, 255, 0.72);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 14% 12%, rgba(46, 230, 255, 0.2), transparent 28rem),
+    radial-gradient(circle at 86% 18%, rgba(255, 59, 127, 0.18), transparent 28rem),
+    radial-gradient(circle at 50% 60%, rgba(245, 200, 105, 0.08), transparent 36rem),
+    linear-gradient(180deg, #10172b 0%, #0b1020 52%, #070a14 100%);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.78),
+    0 0 42px rgba(46, 230, 255, 0.18),
+    inset 0 1px 0 rgba(245, 200, 105, 0.48);
+}
+
+body[data-realm="loungevault"] .variance-marquee {
+  grid-area: marquee;
+  margin-bottom: 0;
+  padding: 9px 14px;
+  border-radius: 13px;
+  border-color: rgba(46, 230, 255, 0.5);
+  background: linear-gradient(135deg, rgba(16, 23, 42, 0.96) 0%, rgba(13, 18, 34, 0.98) 60%, rgba(34, 15, 38, 0.95) 100%);
+  color: #f7f9fc;
+  box-shadow: inset 0 1px 0 rgba(245, 200, 105, 0.32);
+}
+
+body[data-realm="loungevault"] .variance-marquee-head {
+  margin-bottom: 0;
+}
+
+body[data-realm="loungevault"] .variance-feature-cards {
+  display: none;
+}
+
+body[data-realm="loungevault"] .variance-marquee-head h2 {
+  background: linear-gradient(135deg, #fde68a 0%, #f5c869 42%, #2ee6ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 18px;
+}
+
+body[data-realm="loungevault"] .variance-bonus-pill {
+  background: linear-gradient(135deg, #ff3b7f, #be185d);
+  color: #fff1f5;
+  border: 1px solid rgba(245, 200, 105, 0.65);
+}
+
+body[data-realm="loungevault"] .variance-marquee .club-fs-inline-btn {
+  border-color: rgba(46, 230, 255, 0.4);
+  background: rgba(9, 14, 28, 0.9);
+  color: #e6f4ff;
+}
+
+/* Left VIP Host Column */
+body[data-realm="loungevault"] .lounge-vault-vip-strip {
+  grid-area: host;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 0;
+  padding: 10px 10px 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(46, 230, 255, 0.45);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 59, 127, 0.16), transparent 60%),
+    linear-gradient(180deg, rgba(16, 22, 40, 0.97), rgba(8, 12, 22, 0.98));
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(245, 200, 105, 0.35);
+}
+
+.lounge-vault-vip-strip[hidden],
+.lv-jackpot-strip[hidden],
+.lv-frame-pill[hidden],
+.lv-side-panel[hidden] {
+  display: none !important;
+}
+
+.lv-crest-wrap {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  margin-top: -2px;
+}
+
+.lv-crest-logo {
+  width: min(172px, 100%);
+  height: auto;
+  display: block;
+  border-radius: 10px;
+  filter: drop-shadow(0 6px 14px rgba(245, 200, 105, 0.35));
+}
+
+.lv-host-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 4.2;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #2ee6ff;
+  background: radial-gradient(circle at 50% 30%, #1c243c, #0a0e19);
+  box-shadow:
+    0 0 0 2px rgba(245, 200, 105, 0.65),
+    0 0 22px rgba(46, 230, 255, 0.32),
+    inset 0 0 18px rgba(0, 0, 0, 0.65);
+  flex-shrink: 0;
+}
+
+.lv-host-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  transition: transform 0.28s ease;
+}
+
+.lv-host-frame img[data-host-state="bigwin"] {
+  transform: scale(1.04);
+}
+
+.lv-host-ribbon-wrap {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  margin-top: -16px;
+  position: relative;
+  z-index: 3;
+}
+
+.lv-mult-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 88%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #fde68a;
+  background: linear-gradient(180deg, #f7d478 0%, #d49b35 100%);
+  color: #1f1103;
+  font-family: var(--ll-font-mono);
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), 0 0 14px rgba(245, 200, 105, 0.4);
+  text-align: center;
+}
+
+.lv-mult-badge.is-active {
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  color: #140b01;
+  box-shadow: 0 0 22px rgba(245, 200, 105, 0.72), 0 0 10px rgba(46, 230, 255, 0.45);
+}
+
+.lv-host-copy {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: center;
+}
+
+.lv-host-kicker {
+  font-family: var(--ll-font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #2ee6ff;
+  text-transform: uppercase;
+}
+
+.lv-host-copy strong {
+  font-family: var(--ll-font-display);
+  font-size: 13.5px;
+  color: #f7f9fc;
+  line-height: 1.2;
+}
+
+.lv-host-copy span {
+  font-size: 11px;
+  line-height: 1.3;
+  color: #9aa7c7;
+}
+
+.lv-bonus-meter-box {
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(46, 230, 255, 0.28);
+  background: rgba(6, 10, 20, 0.85);
+  display: grid;
+  gap: 5px;
+}
+
+.lv-bonus-meter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--ll-font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #9aa7c7;
+}
+
+.lv-bonus-meter-head strong {
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-bonus-meter-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lv-bonus-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff3b7f 0%, #f5c869 52%, #2ee6ff 100%);
+  box-shadow: 0 0 12px rgba(46, 230, 255, 0.55);
+  transition: width 0.25s ease;
+}
+
+.lv-host-badges {
+  width: 100%;
+  display: grid;
+}
+
+.lv-suite-badge {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 59, 127, 0.5);
+  background: rgba(255, 59, 127, 0.14);
+  color: #ffadd0;
+  font-family: var(--ll-font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-suite-badge.is-active {
+  background: linear-gradient(135deg, #ff3b7f, #be185d);
+  color: #ffffff;
+  border-color: #fde68a;
+  box-shadow: 0 0 18px rgba(255, 59, 127, 0.5);
+}
+
+/* 4-Tier Jackpot Bar Centered Above 5x4 Reels */
+body[data-realm="loungevault"] .lv-jackpot-strip {
+  grid-area: jackpots;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  align-items: center;
+  padding: 2px 6px 0;
+}
+
+.lv-jp-pill {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(16, 22, 40, 0.96), rgba(7, 10, 18, 0.98));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.lv-jp-pill span {
+  font-family: var(--ll-font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.lv-jp-pill strong {
+  font-family: var(--ll-font-mono);
+  font-size: 14px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.lv-jp-mini {
+  border: 1.5px solid #f5c869;
+  box-shadow: 0 0 14px rgba(245, 200, 105, 0.26);
+}
+.lv-jp-mini span { color: #fde68a; }
+
+.lv-jp-minor {
+  border: 1.5px solid #2ee6ff;
+  box-shadow: 0 0 14px rgba(46, 230, 255, 0.28);
+}
+.lv-jp-minor span { color: #67e8f9; }
+
+.lv-jp-major {
+  border: 1.5px solid #ff3b7f;
+  box-shadow: 0 0 14px rgba(255, 59, 127, 0.28);
+}
+.lv-jp-major span { color: #ff85b3; }
+
+.lv-jp-grand {
+  border: 1.5px solid #fb7185;
+  box-shadow: 0 0 18px rgba(251, 113, 133, 0.34);
+}
+.lv-jp-grand span { color: #fda4af; }
+
+/* Neon-Gold 5x4 Reel Cabinet Frame + Bezel Pills + Arrows */
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-stage-frame {
+  grid-area: reels;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  padding: 14px 14px 16px;
+  margin-top: 8px;
+  margin-bottom: 6px;
+  border-radius: 18px;
+  border: 2.5px solid #e5b85c;
+  background: linear-gradient(180deg, #1b2238 0%, #0a0f1e 50%, #14192d 100%);
+  box-shadow:
+    0 0 0 2px rgba(46, 230, 255, 0.72),
+    0 0 0 4px rgba(255, 59, 127, 0.42),
+    0 18px 46px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(254, 240, 138, 0.7);
+}
+
+body[data-realm="loungevault"] .lv-frame-pill {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 18px;
+  border-radius: 999px;
+  font-family: var(--ll-font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  max-width: calc(100% - 36px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-realm="loungevault"] .lv-frame-pill-top {
+  top: -13px;
+  border: 1.5px solid #f5c869;
+  background: linear-gradient(180deg, #1f273f 0%, #0d1222 100%);
+  color: #fde68a;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7), 0 0 14px rgba(245, 200, 105, 0.35);
+}
+
+body[data-realm="loungevault"] .lv-frame-pill-bottom {
+  bottom: -13px;
+  border: 1.5px solid #2ee6ff;
+  background: linear-gradient(180deg, #101930 0%, #080d1a 100%);
+  color: #bae6fd;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7), 0 0 14px rgba(46, 230, 255, 0.32);
+}
+
+body[data-realm="loungevault"] .lv-side-arrow {
+  display: block;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  z-index: 4;
+  filter: drop-shadow(0 0 6px rgba(245, 200, 105, 0.75));
+}
+
+body[data-realm="loungevault"] .lv-side-arrow-left {
+  left: 3px;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  border-left: 10px solid #f5c869;
+}
+
+body[data-realm="loungevault"] .lv-side-arrow-right {
+  right: 3px;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  border-right: 10px solid #f5c869;
+}
+
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-glass {
+  position: relative;
+  border-radius: 12px;
+  border: 1.5px solid rgba(245, 200, 105, 0.55);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(28, 38, 66, 0.35), rgba(6, 9, 17, 0.96)),
+    #070a13;
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.85);
+}
+
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .club-reel-grid {
+  gap: 8px;
+  padding: 8px;
+}
+
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-col {
+  grid-template-rows: repeat(4, minmax(76px, 1fr));
+  gap: 6px;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgba(5, 8, 16, 0.55);
+  border-right: 1px solid rgba(245, 200, 105, 0.14);
+}
+
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-col:last-child {
+  border-right: none;
+}
+
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-col.stacked-wild {
+  box-shadow: 0 0 0 2px #ff3b7f, 0 0 22px rgba(255, 59, 127, 0.55);
+  background: linear-gradient(180deg, rgba(76, 5, 25, 0.55), rgba(30, 27, 75, 0.55));
+}
+
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-cell {
+  position: relative;
+  aspect-ratio: 1.15 / 1;
+  min-height: 74px;
+  padding: 5px;
+  gap: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(46, 230, 255, 0.22);
+  background: radial-gradient(circle at 50% 42%, rgba(22, 29, 50, 0.96), rgba(9, 12, 22, 0.98));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-cell.sym-WILD {
+  background: radial-gradient(circle at 50% 45%, rgba(92, 14, 48, 0.92), rgba(20, 14, 42, 0.98));
+  border-color: rgba(255, 59, 127, 0.72);
+  box-shadow: inset 0 0 16px rgba(255, 59, 127, 0.34);
+}
+
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-cell.sym-SCATTER {
+  background: radial-gradient(circle at 50% 45%, rgba(18, 52, 74, 0.92), rgba(14, 14, 34, 0.98));
+  border-color: rgba(245, 200, 105, 0.72);
+  box-shadow: inset 0 0 16px rgba(245, 200, 105, 0.32);
+}
+
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-cell.win {
+  border-color: #2ee6ff;
+  box-shadow: 0 0 0 2px #f5c869, 0 0 22px rgba(46, 230, 255, 0.55);
+  transform: scale(1.03);
+}
+
+body[data-realm="loungevault"] .reel-symbol-img {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+}
+
+body[data-realm="loungevault"] .variance-sym-mult {
+  display: none;
+}
+
+body[data-realm="loungevault"] .club-payline-svg polyline {
+  filter: drop-shadow(0 0 7px rgba(46, 230, 255, 0.9));
+}
+
+/* Centered BIG WIN! / MEGA WIN! / FREE SPINS Celebration Overlay */
+body[data-realm="loungevault"] .lounge-vault-win-banner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: min(320px, calc(100% - 32px));
+  padding: 12px 22px 14px;
+  border-radius: 16px;
+  border: 2px solid #f5c869;
+  background: radial-gradient(circle at 50% 40%, rgba(28, 22, 46, 0.95), rgba(8, 11, 22, 0.96));
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.86),
+    0 0 36px rgba(46, 230, 255, 0.45),
+    0 0 24px rgba(245, 200, 105, 0.38);
+  text-align: center;
+  pointer-events: none;
+}
+
+.lv-win-crest {
+  width: 196px;
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.75));
+}
+
+body[data-realm="loungevault"] .lounge-vault-win-banner strong {
+  font-family: var(--ll-font-display);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  background: linear-gradient(180deg, #fef9c3 0%, #f5c869 60%, #d97706 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+}
+
+body[data-realm="loungevault"] .lounge-vault-win-banner span {
+  padding: 5px 16px;
+  border-radius: 999px;
+  border: 1.5px solid #f5c869;
+  background: rgba(7, 10, 18, 0.94);
+  font-family: var(--ll-font-mono);
+  font-size: 15px;
+  font-weight: 900;
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Right Quick Reference & Live Session Stats Column */
+body[data-realm="loungevault"] .lv-side-panel {
+  grid-area: side;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.lv-side-card {
+  padding: 10px 11px;
+  border-radius: 14px;
+  border: 1px solid rgba(46, 230, 255, 0.34);
+  background: linear-gradient(180deg, rgba(16, 22, 40, 0.95), rgba(8, 12, 22, 0.97));
+  display: grid;
+  gap: 8px;
+}
+
+.lv-side-heading {
+  font-family: var(--ll-font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: #2ee6ff;
+}
+
+.lv-quick-paytable {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.lv-quick-paytable li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #e6f4ff;
+}
+
+.lv-quick-paytable img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: rgba(9, 12, 22, 0.9);
+  padding: 2px;
+}
+
+.lv-quick-paytable strong {
+  font-family: var(--ll-font-mono);
+  font-size: 11px;
+  color: #f5c869;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-session-stats {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.lv-session-stats > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.lv-session-stats dt {
+  color: #9aa7c7;
+}
+
+.lv-session-stats dd {
+  margin: 0;
+  font-family: var(--ll-font-mono);
+  font-weight: 800;
+  color: #f7f9fc;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-rules-btn {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(245, 200, 105, 0.45);
+  background: rgba(245, 200, 105, 0.1);
+  color: #fde68a;
+  font: 700 11.5px/1 var(--ll-font-body);
+  cursor: pointer;
+}
+
+.lv-rules-btn:hover {
+  background: rgba(245, 200, 105, 0.22);
+  color: #ffffff;
+}
+
+/* Whisper Result Line + Play Note */
+body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .club-win-readout {
+  grid-area: readout;
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(46, 230, 255, 0.16);
+  background: rgba(8, 12, 22, 0.72);
+  font-size: 12px;
+}
+
+body[data-realm="loungevault"] .club-play-note {
+  grid-area: note;
+  margin: 0;
+}
+
+/* Sleek Bottom Arcade Control Deck + Circular Glowing SPIN Orb */
+body[data-realm="loungevault"] .variance-hud {
+  grid-area: hud;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 0;
+  padding: 8px 14px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(46, 230, 255, 0.34);
+  background: linear-gradient(180deg, rgba(16, 22, 40, 0.96) 0%, rgba(7, 10, 19, 0.98) 100%);
+  box-shadow: inset 0 1px 0 rgba(245, 200, 105, 0.3);
+}
+
+body[data-realm="loungevault"] .variance-status-strip {
+  display: contents;
+}
+
+body[data-realm="loungevault"] .variance-stat-block {
+  order: 2;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(6, 10, 20, 0.72);
+}
+
+body[data-realm="loungevault"] .variance-stat-block.right {
+  order: 3;
+  text-align: left;
+}
+
+body[data-realm="loungevault"] .variance-stat-block strong {
+  font-size: 14px;
+}
+
+body[data-realm="loungevault"] .variance-luck-msg {
+  order: 4;
+  min-width: 190px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(245, 200, 105, 0.78);
+  background: radial-gradient(circle at 50% 35%, rgba(42, 32, 16, 0.9), rgba(10, 13, 24, 0.96));
+  color: #fde68a;
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 18px rgba(245, 200, 105, 0.25);
+  font-variant-numeric: tabular-nums;
+}
+
+body[data-realm="loungevault"] .variance-luck-msg.is-win {
+  border-color: #fde047;
+  color: #fef08a;
+  box-shadow: 0 0 26px rgba(245, 200, 105, 0.55);
+}
+
+body[data-realm="loungevault"] .variance-controls-row {
+  order: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+body[data-realm="loungevault"] .variance-stepper {
+  background: rgba(7, 10, 19, 0.92);
+  border-color: rgba(46, 230, 255, 0.32);
+}
+
+body[data-realm="loungevault"] .variance-stepper button {
+  width: 34px;
+  height: 34px;
+  background: #141c30;
+}
+
+body[data-realm="loungevault"] .variance-info-btn,
+body[data-realm="loungevault"] .variance-maxbet-btn,
+body[data-realm="loungevault"] .variance-turbo-btn,
+body[data-realm="loungevault"] .variance-auto-btn,
+body[data-realm="loungevault"] .variance-mute-btn {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 230, 255, 0.36);
+  background: rgba(12, 18, 34, 0.94);
+  color: #e6f4ff;
+  font: 800 11.5px/1 var(--ll-font-mono);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body[data-realm="loungevault"] .variance-turbo-btn.active {
+  border-color: #2ee6ff;
+  background: rgba(46, 230, 255, 0.2);
+  color: #67e8f9;
+  box-shadow: 0 0 14px rgba(46, 230, 255, 0.35);
+}
+
+body[data-realm="loungevault"] .variance-maxbet-btn:hover,
+body[data-realm="loungevault"] .variance-info-btn:hover,
+body[data-realm="loungevault"] .variance-turbo-btn:hover {
+  border-color: #f5c869;
+  color: #fde68a;
+}
+
+/* Iconic Circular Glowing SPIN Orb */
+body[data-realm="loungevault"] .variance-spin-btn {
+  width: 68px;
+  height: 68px;
+  min-height: 68px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #2ee6ff;
+  background:
+    radial-gradient(circle at 38% 30%, #243b6b 0%, #0d162d 62%, #060a14 100%);
+  color: #fde68a;
+  font: 900 14px/1 var(--ll-font-display);
+  letter-spacing: 0.08em;
+  box-shadow:
+    0 0 0 2px rgba(245, 200, 105, 0.78),
+    0 0 26px rgba(46, 230, 255, 0.52),
+    inset 0 2px 10px rgba(46, 230, 255, 0.35);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+body[data-realm="loungevault"] .variance-spin-btn:hover:not(:disabled) {
+  transform: scale(1.05);
+  box-shadow:
+    0 0 0 2px #fde68a,
+    0 0 34px rgba(46, 230, 255, 0.75),
+    inset 0 2px 12px rgba(245, 200, 105, 0.45);
+}
+
+body[data-realm="loungevault"] .variance-spin-btn.is-stop-ready {
+  border-color: #ff3b7f;
+  color: #ffffff;
+  background: radial-gradient(circle at 50% 40%, #9d174d 0%, #3b0764 70%, #090b12 100%);
+  box-shadow:
+    0 0 0 2px #f5c869,
+    0 0 26px rgba(255, 59, 127, 0.65);
+}
+
+/* Full Screen Adaptation for Lounge Vault 777 (fits cleanly inside 100dvh) */
+body.club-fullscreen[data-realm="loungevault"] .variance-marquee {
+  display: none;
+}
+
+body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    "host jackpots side"
+    "host reels side"
+    "readout readout readout"
+    "hud hud hud"
+    "note note note";
+  padding: 8px 14px;
+  row-gap: 6px;
+  column-gap: 12px;
+}
+
+body.club-fullscreen[data-realm="loungevault"] .lv-crest-logo {
+  width: 142px;
+}
+
+body.club-fullscreen[data-realm="loungevault"] .lv-host-frame {
+  aspect-ratio: 4 / 3.7;
+}
+
+body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-stage-frame {
+  min-height: 0;
+  max-height: none;
+  padding: 12px 12px 14px;
+  margin-top: 6px;
+  margin-bottom: 4px;
+}
+
+body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-col {
+  grid-template-rows: repeat(4, minmax(56px, 1fr));
+  gap: 5px;
+}
+
+body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-cell {
+  min-height: 54px;
+  aspect-ratio: auto;
+  padding: 4px;
+}
+
+body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .club-win-readout {
+  padding: 3px 10px;
+  font-size: 11.5px;
+}
+
+@media (max-height: 820px) {
+  body.club-fullscreen[data-realm="loungevault"] .lv-crest-logo {
+    width: 132px;
+  }
+  body.club-fullscreen[data-realm="loungevault"] .lv-host-frame {
+    aspect-ratio: 4 / 3.4;
+  }
+  body.club-fullscreen[data-realm="loungevault"] .lv-host-copy span,
+  body.club-fullscreen[data-realm="loungevault"] .lv-side-panel {
+    display: none;
+  }
+  body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet {
+    grid-template-columns: 204px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "host jackpots"
+      "host reels"
+      "readout readout"
+      "hud hud"
+      "note note";
+  }
+  body.club-fullscreen[data-realm="loungevault"] .variance-spin-btn {
+    width: 56px;
+    height: 56px;
+    min-height: 56px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 1180px) {
+  body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet {
+    grid-template-columns: 210px minmax(0, 1fr);
+    grid-template-areas:
+      "marquee marquee"
+      "host jackpots"
+      "host reels"
+      "readout readout"
+      "hud hud"
+      "note note";
+  }
+  body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet {
+    grid-template-columns: 210px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "host jackpots"
+      "host reels"
+      "readout readout"
+      "hud hud"
+      "note note";
+  }
+  body[data-realm="loungevault"] .lv-side-panel {
+    display: none;
+  }
+}
+
+@media (max-width: 820px) {
+  body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "marquee"
+      "jackpots"
+      "host"
+      "reels"
+      "readout"
+      "hud"
+      "note";
+    padding: 10px;
+    gap: 8px;
+  }
+  body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "jackpots"
+      "host"
+      "reels"
+      "readout"
+      "hud"
+      "note";
+  }
+  body[data-realm="loungevault"] .lounge-vault-vip-strip {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    grid-template-areas:
+      "portrait copy"
+      "portrait meter"
+      "ribbon badges";
+    align-items: center;
+    text-align: left;
+    padding: 8px 10px;
+  }
+  body[data-realm="loungevault"] .lv-crest-wrap {
+    display: none;
+  }
+  body[data-realm="loungevault"] .lv-host-frame {
+    grid-area: portrait;
+    width: 72px;
+    aspect-ratio: 1 / 1.1;
+  }
+  body[data-realm="loungevault"] .lv-host-copy {
+    grid-area: copy;
+    text-align: left;
+  }
+  body[data-realm="loungevault"] .lv-bonus-meter-box {
+    grid-area: meter;
+  }
+  body[data-realm="loungevault"] .lv-host-ribbon-wrap {
+    grid-area: ribbon;
+    margin-top: 0;
+  }
+  body[data-realm="loungevault"] .lv-host-badges {
+    grid-area: badges;
+  }
+  body[data-realm="loungevault"] .lv-jackpot-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-col {
+    grid-template-rows: repeat(4, 64px);
+    gap: 4px;
+  }
+  body[data-realm="loungevault"] .club-cabinet.is-variance-cabinet .reel-cell {
+    min-height: 60px;
+    aspect-ratio: auto;
+    padding: 3px;
+  }
+  body[data-realm="loungevault"] .variance-controls-row {
+    width: 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+  body[data-realm="loungevault"] .variance-luck-msg {
+    order: 1;
+    width: 100%;
+  }
+  body[data-realm="loungevault"] .variance-spin-btn {
+    width: 58px;
+    height: 58px;
+    min-height: 58px;
+  }
+}
+
 /* Theme-Responsive Win, Wild Surge, Scatter Burst & Multiplier FX */
 @keyframes realm-wild-surge {
   0%, 100% { box-shadow: 0 0 0 2px var(--realm-accent), 0 0 18px var(--realm-aura); }
@@ -3098,6 +4159,18 @@ body[data-realm="neon"] .variance-sym-mult {
   animation: realm-mult-flash 850ms ease-in-out 2;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .club-cabinet.has-wild-surge .reel-col.stacked-wild,
+  .club-cabinet.has-scatter-burst .reel-cell.scatter,
+  .club-cabinet.has-mult-surge,
+  .lv-host-frame img,
+  .lv-bonus-meter-fill,
+  body[data-realm="loungevault"] .variance-spin-btn {
+    animation: none;
+    transition: none;
+  }
+}
+
 @media (prefers-contrast: more) {
   .slots-gallery-card,
   .club-machine-card,
@@ -3108,7 +4181,10 @@ body[data-realm="neon"] .variance-sym-mult {
   .reel-col,
   .reel-cell,
   .control-console,
-  .bonus-modal {
+  .bonus-modal,
+  .lounge-vault-vip-strip,
+  .lv-jp-pill,
+  .lv-side-card {
     border-color: #67e8f9 !important;
     box-shadow: none !important;
   }

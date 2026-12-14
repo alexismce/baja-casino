@@ -11,7 +11,7 @@ import {
   setWarningBanner,
   toggleDeal,
 } from "../operator-controls.js";
-import { normalizeEmail } from "../auth.js";
+import { normalizeIdentifier } from "../auth.js";
 
 /**
  * Handles /api/admin/* routes.
@@ -20,6 +20,8 @@ import { normalizeEmail } from "../auth.js";
 export function createAdminHandler({
   store,
   isSameOrigin,
+  cookieValue,
+  sessionCookie = "lucky_session",
   checkAdminRateLimit,
   checkRateLimit: checkRateLimitRaw,
   clientIpKey,
@@ -65,12 +67,49 @@ export function createAdminHandler({
       });
       return true;
     }
-    if (isAdminTokenEnvValid() && !validAdminToken(request)) {
+
+    const tokenConfigured = isAdminTokenEnvValid();
+    const suppliedTokenHeader = request.headers["x-admin-token"];
+    const hasValidToken = tokenConfigured && validAdminToken(request);
+    const sessionId =
+      typeof cookieValue === "function" ? cookieValue(request, sessionCookie) : null;
+    const session = sessionId && typeof store?.get === "function" ? store.get(sessionId) : null;
+    const isAdminSession = Boolean(session?.account && session.account.role === "admin");
+
+    if (tokenConfigured && suppliedTokenHeader !== undefined && !hasValidToken) {
       sendJson(response, 401, {
         error: "Admin token is missing or invalid.",
       });
       return true;
     }
+
+    if (!hasValidToken && !isAdminSession) {
+      if (session?.account) {
+        sendJson(response, 403, {
+          error: "Administrator privileges are required.",
+        });
+      } else {
+        sendJson(response, 401, {
+          error: tokenConfigured
+            ? "Sign in as an administrator or provide a valid admin token."
+            : "Sign in with an administrator account to access operator controls.",
+        });
+      }
+      return true;
+    }
+
+    if (
+      !hasValidToken &&
+      !["GET", "HEAD"].includes(request.method) &&
+      typeof isSameOrigin === "function" &&
+      !isSameOrigin(request)
+    ) {
+      sendJson(response, 403, {
+        error: "Cross-origin requests are not allowed.",
+      });
+      return true;
+    }
+
     if (!rateLimit(request)) {
       sendJson(response, 429, {
         error: "Too many admin requests. Please wait a moment.",
@@ -127,9 +166,10 @@ export function createAdminHandler({
     if (request.method === "POST" && url.pathname === "/api/admin/credits") {
       const input = await readBody(request);
       const note = typeof input?.note === "string" ? input.note.trim() : "";
+      const rawLookup = typeof input?.identifier === "string" ? input.identifier : input?.email;
+      const normalizedLookup = normalizeIdentifier(rawLookup);
       if (
-        typeof input?.email !== "string" ||
-        !normalizeEmail(input.email) ||
+        !normalizedLookup ||
         !Number.isSafeInteger(input?.amount) ||
         input.amount < 1 ||
         input.amount > 100000 ||
@@ -137,12 +177,12 @@ export function createAdminHandler({
       ) {
         sendJson(response, 400, {
           error:
-            "Provide a valid account email, 1–100,000 whole credits, and an optional note of up to 120 characters.",
+            "Provide a valid player username or email, 1–100,000 whole credits, and an optional note of up to 120 characters.",
         });
         return true;
       }
       const result = store.adminAddUserCredits({
-        email: normalizeEmail(input.email),
+        identifier: normalizedLookup,
         amount: input.amount,
         note: note || null,
       });

@@ -1,6 +1,26 @@
 (() => {
   const SYMBOLS = ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"];
   const VARIANCE_SYMBOLS = ["SEVEN", "BELL", "WATERMELON", "GRAPES", "CHERRY", "WILD", "SCATTER"];
+  const LOUNGE_VAULT_SYMBOLS = ["VAULT", "CROWN", "777", "COCKTAIL", "DICE", "A", "K", "Q", "J", "10", "WILD", "SCATTER"];
+  const LOUNGE_VAULT_SPRITES = {
+    VAULT: "/assets/aistudio/lv/sym-vault.webp",
+    CROWN: "/assets/aistudio/lv/sym-crown.webp",
+    "777": "/assets/aistudio/lv/sym-777.webp",
+    COCKTAIL: "/assets/aistudio/lv/sym-cocktail.webp",
+    DICE: "/assets/aistudio/lv/sym-dice.webp",
+    A: "/assets/aistudio/lv/sym-a.webp",
+    K: "/assets/aistudio/lv/sym-k.webp",
+    Q: "/assets/aistudio/lv/sym-q.webp",
+    J: "/assets/aistudio/lv/sym-j.webp",
+    10: "/assets/aistudio/lv/sym-10.webp",
+    WILD: "/assets/aistudio/lv/sym-wild.webp",
+    SCATTER: "/assets/aistudio/lv/sym-scatter.webp",
+  };
+  const LOUNGE_VAULT_HOST_ART = {
+    idle: "/assets/aistudio/lv/host-idle.webp",
+    win: "/assets/aistudio/lv/host-win.webp",
+    bigwin: "/assets/aistudio/lv/host-bigwin.webp",
+  };
   const SLOT_ASSET_SYMBOLS = ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"];
   const slotAssetCache = new Map();
   let slotAssetsReady = false;
@@ -43,6 +63,10 @@
     "jungle-slots": "jungle",
     "norse-slots": "norse",
     "neon-royale": "neon",
+    "lounge-vault-777": "loungevault",
+    "lounge-vault": "loungevault",
+    "royal-cocktail": "loungevault",
+    "midnight-wilds": "loungevault",
   };
 
   const MACHINES = {
@@ -382,6 +406,54 @@
         ["Free Bonus Spins", "+2 Spins per Trigger"],
       ],
     },
+    loungevault: {
+      gameId: "lounge-vault-777",
+      title: "Lounge Vault 777",
+      marqueeTitle: "LOUNGE VAULT 777",
+      bonusPill: "ROYAL COCKTAIL SPINS · MIDNIGHT WILDS",
+      isVariance: true,
+      rows: 4,
+      paylineCount: 40,
+      kicker: "DARK NEON LOUNGE · 40 LINES · ROYAL COCKTAIL SPINS",
+      subtitle: "5×4 VIP lounge cabinet with Midnight Wilds expanding across reels 2–4, VIP Host multipliers up to 10×, and Royal Cocktail Spins.",
+      image: "/assets/aistudio/Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8.jpeg",
+      bonusDesc: "Midnight Wilds expand on reels 2–4 with VIP Host multipliers up to 10×; 3+ Royal Scatters trigger Royal Cocktail Spins.",
+      bonusTag: "Midnight 10×",
+      wheelLabel: "Vault Wheel 1/10 (+Odds)",
+      symLabels: {
+        VAULT: "1000x",
+        CROWN: "650x",
+        "777": "420x",
+        COCKTAIL: "300x",
+        DICE: "220x",
+        A: "150x",
+        K: "130x",
+        Q: "110x",
+        J: "95x",
+        10: "80x",
+        WILD: "WILD",
+        SCATTER: "SCATTER",
+      },
+      featureCards: [
+        { icon: "🔐", title: "VAULT DOOR", lines: ["5x = 1000×", "4x = 220×"] },
+        { icon: "🍸", title: "MIDNIGHT WILDS", lines: ["Expands reels 2–4", "VIP Host up to 10×"] },
+        { icon: "🎲", title: "ROYAL COCKTAIL SPINS", lines: ["3+ Scatters = Free", "5x = 500× Total"] },
+      ],
+      previewGrid: [
+        ["CROWN", "777", "A", "WILD"],
+        ["VAULT", "COCKTAIL", "K", "CROWN"],
+        ["WILD", "VAULT", "777", "COCKTAIL"],
+        ["VAULT", "DICE", "Q", "WILD"],
+        ["COCKTAIL", "J", "10", "VAULT"],
+      ],
+      paytable: [
+        ["5× Vault Door", "1000× Line Bet"],
+        ["5× Golden Crown", "650× Line Bet"],
+        ["5× Lucky 777 / Cocktail", "420× / 300× Line Bet"],
+        ["Midnight Wilds (Reels 2–4)", "Stacked + 2×–10× Host"],
+        ["3–5× Royal Scatter", "3×–500× + Cocktail Spins"],
+      ],
+    },
   };
 
   const currencyLabelEl = document.getElementById("club-currency-label");
@@ -483,6 +555,34 @@
   const varianceSpinBtn = document.getElementById("variance-spin-btn");
   const varianceAutoBtn = document.getElementById("variance-auto-btn");
   const varianceMuteBtn = document.getElementById("variance-mute-btn");
+  const varianceMaxBetBtn = document.getElementById("variance-maxbet-btn");
+  const varianceTurboBtn = document.getElementById("variance-turbo-btn");
+  const varianceInfoBtn = document.getElementById("variance-info-btn");
+  const lvVipStripEl = document.getElementById("lounge-vault-vip-strip");
+  const lvHostImgEl = document.getElementById("lv-host-img");
+  const lvHostStatusEl = document.getElementById("lv-host-status");
+  const lvHostSubEl = document.getElementById("lv-host-sub");
+  const lvMultBadgeEl = document.getElementById("lv-mult-badge");
+  const lvSuiteBadgeEl = document.getElementById("lv-suite-badge");
+  const lvBonusMeterValEl = document.getElementById("lv-bonus-meter-val");
+  const lvBonusMeterFillEl = document.getElementById("lv-bonus-meter-fill");
+  const lvJackpotStripEl = document.getElementById("lv-jackpot-strip");
+  const lvJpMiniEl = document.getElementById("lv-jp-mini");
+  const lvJpMinorEl = document.getElementById("lv-jp-minor");
+  const lvJpMajorEl = document.getElementById("lv-jp-major");
+  const lvJpGrandEl = document.getElementById("lv-jp-grand");
+  const lvTopPillEl = document.getElementById("lv-top-pill");
+  const lvBottomPillEl = document.getElementById("lv-bottom-pill");
+  const lvSidePanelEl = document.getElementById("lv-side-panel");
+  const lvStatLastWinEl = document.getElementById("lv-stat-lastwin");
+  const lvStatNetEl = document.getElementById("lv-stat-net");
+  const lvStatSpinsEl = document.getElementById("lv-stat-spins");
+  const lvStatBetEl = document.getElementById("lv-stat-bet");
+  const lvRulesBtn = document.getElementById("lv-rules-btn");
+  const lvWinBannerEl = document.getElementById("lounge-vault-win-banner");
+  const lvWinCrestEl = document.getElementById("lv-win-crest");
+  const lvWinTitleEl = document.getElementById("lv-win-title");
+  const lvWinDetailEl = document.getElementById("lv-win-detail");
 
   const fullscreenBtns = [
     document.getElementById("club-fullscreen-btn"),
@@ -537,6 +637,8 @@
   let lineBet = 1;
   let streak = 0;
   let freeSpins = 0;
+  let sessionSpinCount = 0;
+  let sessionLastWinCredits = 0;
   let spinning = false;
 
   function buildCabinetFallbackSvg(label = "Lucky Lounge") {
@@ -608,6 +710,7 @@
   }
 
   function machineSymbolPool(realm = activeRealm, machine = activeMachine()) {
+    if (realm === "loungevault") return LOUNGE_VAULT_SYMBOLS;
     if (machine?.isVariance) return VARIANCE_SYMBOLS;
     if (realm === "jungle" || realm === "norse") {
       return ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY", "WILD", "SCATTER"];
@@ -962,6 +1065,32 @@
       if (symbol === "WILD") return `<polygon points="32,8 53,20 47,46 17,46 11,20" fill="#4c0519" stroke="#f472b6" stroke-width="2.6"/><path d="M21 27 L27 40 L32 29 L37 40 L43 27" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
       return `<polygon points="32,10 50,26 32,54 14,26" fill="#3b0764" stroke="#22d3ee" stroke-width="2.5"/><polygon points="32,18 42,27 32,44 22,27" fill="#fde047"/>`;
     }
+    if (realm === "loungevault") {
+      if (symbol === "VAULT" || symbol === "SEVEN") {
+        return `<circle cx="32" cy="32" r="22" fill="#141928" stroke="#2ee6ff" stroke-width="2.5"/><circle cx="32" cy="32" r="15" fill="#d4a243" stroke="#f5c869" stroke-width="2"/><circle cx="32" cy="32" r="6" fill="#141928" stroke="#f5c869" stroke-width="2"/><path d="M32 19 V26 M32 38 V45 M19 32 H26 M38 32 H45" stroke="#141928" stroke-width="2.4" stroke-linecap="round"/>`;
+      }
+      if (symbol === "CROWN") {
+        return `<rect x="8" y="8" width="48" height="48" rx="12" fill="#141928" stroke="#f5c869" stroke-width="2.2"/><path d="M14 44 L17 22 L26 32 L32 18 L38 32 L47 22 L50 44 Z" fill="#f5c869" stroke="#fde68a" stroke-width="1.6" stroke-linejoin="round"/><circle cx="32" cy="34" r="3" fill="#ff3b7f"/>`;
+      }
+      if (symbol === "777") {
+        return `<rect x="8" y="8" width="48" height="48" rx="10" fill="#190e26" stroke="#f5c869" stroke-width="2.4"/><path d="M18 19 H46 L29 47 H20 L35 26 H18 Z" fill="#ff3b7f" stroke="#f5c869" stroke-width="1.8"/><path d="M12 31 L17 26 M52 31 L47 36" stroke="#2ee6ff" stroke-width="2.2" stroke-linecap="round"/>`;
+      }
+      if (symbol === "COCKTAIL" || symbol === "WATERMELON") {
+        return `<circle cx="32" cy="32" r="22" fill="#141928" stroke="#ff3b7f" stroke-width="2.2"/><path d="M17 19 H47 L32 35 Z" fill="#ff3b7f" stroke="#2ee6ff" stroke-width="2" stroke-linejoin="round"/><line x1="32" y1="35" x2="32" y2="49" stroke="#2ee6ff" stroke-width="2.6" stroke-linecap="round"/><line x1="23" y1="49" x2="41" y2="49" stroke="#2ee6ff" stroke-width="2.6" stroke-linecap="round"/><circle cx="43" cy="19" r="4" fill="#f5c869"/>`;
+      }
+      if (symbol === "DICE" || symbol === "SCATTER") {
+        return `<rect x="11" y="21" width="22" height="22" rx="5" fill="#d97706" stroke="#f5c869" stroke-width="2"/><rect x="30" y="13" width="22" height="22" rx="5" fill="#ff3b7f" stroke="#f5c869" stroke-width="2"/><circle cx="18" cy="28" r="2" fill="#fff"/><circle cx="26" cy="36" r="2" fill="#fff"/><circle cx="37" cy="20" r="2" fill="#fff"/><circle cx="45" cy="28" r="2" fill="#fff"/><circle cx="41" cy="24" r="2" fill="#fff"/><text x="32" y="55" text-anchor="middle" font-size="9" font-weight="900" fill="#2ee6ff">${symbol === "SCATTER" ? "SCATTER" : "DICE"}</text>`;
+      }
+      if (symbol === "WILD") {
+        return `<polygon points="32,7 54,19 48,47 32,57 16,47 10,19" fill="#1b1030" stroke="#f5c869" stroke-width="2.5"/><polygon points="32,12 49,21 44,44 32,52 20,44 15,21" fill="none" stroke="#2ee6ff" stroke-width="1.6"/><text x="32" y="37" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="900" fill="#ff3b7f" stroke="#fde68a" stroke-width="0.4">WILD</text>`;
+      }
+      if (symbol === "A" || symbol === "K" || symbol === "Q" || symbol === "J" || symbol === "10") {
+        const strokeMap = { A: "#ff3b7f", K: "#f5c869", Q: "#2ee6ff", J: "#c084fc", 10: "#34d399" };
+        const fillColor = strokeMap[symbol] || "#2ee6ff";
+        return `<rect x="10" y="10" width="44" height="44" rx="10" fill="#101524" stroke="${fillColor}" stroke-width="2.2"/><text x="32" y="42" text-anchor="middle" font-family="Georgia,serif" font-size="${symbol === "10" ? "24" : "28"}" font-weight="900" fill="${fillColor}" stroke="#f5c869" stroke-width="0.8">${symbol}</text>`;
+      }
+      return `<rect x="10" y="10" width="44" height="44" rx="10" fill="#141928" stroke="#2ee6ff" stroke-width="2.2"/><text x="32" y="40" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="900" fill="#f5c869">777</text>`;
+    }
     if (symbol === "SEVEN") return `<rect x="7" y="7" width="50" height="50" rx="12" fill="#14231e" stroke="#e8c981" stroke-width="2.5"/><polygon points="32,13 37,25 50,25 40,33 44,46 32,38 20,46 24,33 14,25 27,25" fill="#e8c981"/>`;
     if (symbol === "WATERMELON") return `<circle cx="32" cy="32" r="20" fill="#172d26" stroke="#7ec8c0" stroke-width="2.5"/><circle cx="32" cy="32" r="10" fill="#48d597"/><ellipse cx="32" cy="32" rx="22" ry="7" fill="none" stroke="#e8c981" stroke-width="2" transform="rotate(-24 32 32)"/>`;
     if (symbol === "GRAPES") return `<path d="M38 14 A17 17 0 1 0 49 41 A13 13 0 1 1 38 14 Z" fill="#f5dda5" stroke="#fff4d4" stroke-width="1.8"/>`;
@@ -974,13 +1103,52 @@
     svg.setAttribute("viewBox", "0 0 64 64");
     svg.setAttribute("class", "reel-symbol-svg");
     svg.setAttribute("aria-hidden", "true");
-    const asset = slotAssetCache.get(symbol);
+    const asset = realmOverride === "loungevault" ? null : slotAssetCache.get(symbol);
     if (asset) {
       svg.innerHTML = asset;
     } else {
       svg.innerHTML = symbolSvgMarkup(realmOverride, symbol);
     }
     return svg;
+  }
+
+  function createLoungeVaultSymbolImg(symbol) {
+    const img = document.createElement("img");
+    img.className = "reel-symbol-img";
+    img.alt = "";
+    img.setAttribute("aria-hidden", "true");
+    img.decoding = "async";
+    img.draggable = false;
+    img.dataset.sym = symbol;
+    img.src = LOUNGE_VAULT_SPRITES[symbol] || LOUNGE_VAULT_SPRITES.VAULT;
+    img.addEventListener("error", () => {
+      if (img.dataset.fallbackApplied === "true") return;
+      img.dataset.fallbackApplied = "true";
+      img.replaceWith(createSymbolSvg(symbol, "loungevault"));
+    });
+    return img;
+  }
+
+  function setLoungeVaultHostState(state = "idle") {
+    if (!lvHostImgEl) return;
+    const nextSrc = LOUNGE_VAULT_HOST_ART[state] || LOUNGE_VAULT_HOST_ART.idle;
+    if (lvHostImgEl.getAttribute("src") !== nextSrc) {
+      lvHostImgEl.src = nextSrc;
+    }
+    lvHostImgEl.dataset.hostState = state;
+  }
+
+  function updateLoungeVaultBonusMeter(scatterCount = 0, { freeSpinsActive = freeSpins } = {}) {
+    const clamped = Math.max(0, Math.min(3, Number(scatterCount) || 0));
+    if (lvBonusMeterValEl) {
+      lvBonusMeterValEl.textContent = freeSpinsActive > 0
+        ? `${freeSpinsActive} FREE SPINS ACTIVE`
+        : `${clamped} / 3 SCATTERS`;
+    }
+    if (lvBonusMeterFillEl) {
+      const pct = freeSpinsActive > 0 ? 100 : Math.max(16, Math.round((clamped / 3) * 100));
+      lvBonusMeterFillEl.style.width = `${pct}%`;
+    }
   }
 
   function buildBonusWheelSvg() {
@@ -1198,6 +1366,18 @@
     jpMiniEl.textContent = formatDisplayValue(15 * lineBet, activeCurrency);
     jpMajorEl.textContent = formatDisplayValue(40 * lineBet, activeCurrency);
     jpGrandEl.textContent = formatDisplayValue(100 * lineBet, activeCurrency);
+    if (lvJpMiniEl) lvJpMiniEl.textContent = jpMiniEl.textContent;
+    if (lvJpMinorEl) lvJpMinorEl.textContent = formatDisplayValue(25 * lineBet, activeCurrency);
+    if (lvJpMajorEl) lvJpMajorEl.textContent = jpMajorEl.textContent;
+    if (lvJpGrandEl) lvJpGrandEl.textContent = jpGrandEl.textContent;
+    if (lvStatBetEl) lvStatBetEl.textContent = formatDisplayValue(totalBetCr, activeCurrency);
+    if (lvStatLastWinEl) lvStatLastWinEl.textContent = formatDisplayValue(sessionLastWinCredits, activeCurrency);
+    if (lvStatNetEl) {
+      lvStatNetEl.textContent = isAuthenticated
+        ? formatDisplayValue(sessionNetCredits, activeCurrency)
+        : "—";
+    }
+    if (lvStatSpinsEl) lvStatSpinsEl.textContent = String(sessionSpinCount);
     if (drawerJpMiniEl) drawerJpMiniEl.textContent = jpMiniEl.textContent;
     if (drawerJpMajorEl) drawerJpMajorEl.textContent = jpMajorEl.textContent;
     if (drawerJpGrandEl) drawerJpGrandEl.textContent = jpGrandEl.textContent;
@@ -1255,6 +1435,10 @@
     freeSpinBtn.hidden = freeSpins < 1;
     if (varianceFreeCountEl) varianceFreeCountEl.textContent = String(freeSpins);
     if (varianceFreeSpinBtn) varianceFreeSpinBtn.hidden = freeSpins < 1;
+    if (lvSuiteBadgeEl) {
+      lvSuiteBadgeEl.textContent = `ROYAL COCKTAIL SPINS · ${freeSpins} FREE`;
+      lvSuiteBadgeEl.classList.toggle("is-active", freeSpins > 0);
+    }
 
     if (streak >= 4 || freeSpins > 0) audio.setMusicState("bonus");
     else audio.setMusicState("idle");
@@ -1296,13 +1480,28 @@
       if (winCoords.has(`${col}-${row}`)) cell.classList.add("win");
       else if (scatterCoords.has(`${col}-${row}`)) cell.classList.add("scatter");
 
-      const svg = cell.firstElementChild?.tagName?.toLowerCase() === "svg"
-        ? cell.firstElementChild
-        : createSymbolSvg(symbol);
-      if (svg.parentNode !== cell) {
-        cell.replaceChildren(svg);
+      const useLvSprite = activeRealm === "loungevault" && Boolean(LOUNGE_VAULT_SPRITES[symbol]);
+      if (useLvSprite) {
+        const existingImg = cell.firstElementChild?.classList?.contains("reel-symbol-img")
+          ? cell.firstElementChild
+          : null;
+        if (existingImg) {
+          if (existingImg.dataset.sym !== symbol) {
+            existingImg.dataset.sym = symbol;
+            existingImg.src = LOUNGE_VAULT_SPRITES[symbol];
+          }
+        } else {
+          cell.replaceChildren(createLoungeVaultSymbolImg(symbol));
+        }
       } else {
-        svg.innerHTML = symbolSvgMarkup(activeRealm, symbol);
+        const svg = cell.firstElementChild?.tagName?.toLowerCase() === "svg"
+          ? cell.firstElementChild
+          : createSymbolSvg(symbol);
+        if (svg.parentNode !== cell) {
+          cell.replaceChildren(svg);
+        } else {
+          svg.innerHTML = symbolSvgMarkup(activeRealm, symbol);
+        }
       }
       if (isVariance) {
         let mult = cell.children[1];
@@ -1376,6 +1575,7 @@
     cabinetEl.classList.remove("is-win", "is-fever", "has-wild-surge", "has-scatter-burst", "has-mult-surge");
     delete cabinetEl.dataset.realmFx;
     feverBannerEl.hidden = true;
+    if (lvWinBannerEl) lvWinBannerEl.hidden = true;
   }
 
   function drawWinningPaylines(paylines = []) {
@@ -1496,13 +1696,45 @@
               ? "Solar Wild & Multipliers"
               : key === "neon"
                 ? "Neon Jackpot & Stacked Wilds"
-                : "Vault Hack & Wilds")
+                : key === "loungevault"
+                  ? "Royal Cocktail Spins & Midnight Wilds"
+                  : "Vault Hack & Wilds")
         : "3×3 Relic Pattern Board";
     }
     if (bonusStatusEl) {
       bonusStatusEl.textContent = machine.isVariance
         ? `${machine.paylineCount} Active Lines · Stacked Wilds`
         : "Waiting for spin…";
+    }
+    const isLoungeVault = key === "loungevault";
+    if (lvVipStripEl) {
+      lvVipStripEl.hidden = !isLoungeVault;
+    }
+    if (lvJackpotStripEl) {
+      lvJackpotStripEl.hidden = !isLoungeVault;
+    }
+    if (lvTopPillEl) {
+      lvTopPillEl.hidden = !isLoungeVault;
+      lvTopPillEl.textContent = "LOUNGE VAULT 777 · 40 LINES";
+    }
+    if (lvBottomPillEl) {
+      lvBottomPillEl.hidden = !isLoungeVault;
+      lvBottomPillEl.textContent = "MIDNIGHT WILDS ACTIVE · REELS 2–4 STACKED WILDS";
+    }
+    if (lvSidePanelEl) {
+      lvSidePanelEl.hidden = !isLoungeVault;
+    }
+    setLoungeVaultHostState("idle");
+    updateLoungeVaultBonusMeter(0);
+    if (lvMultBadgeEl) {
+      lvMultBadgeEl.textContent = "MULTIPLIER 1×";
+      lvMultBadgeEl.classList.remove("is-active");
+    }
+    if (lvHostStatusEl) {
+      lvHostStatusEl.textContent = "Midnight Wilds Ready";
+    }
+    if (lvHostSubEl) {
+      lvHostSubEl.textContent = "Stacked Wilds on reels 2–4 boost lines up to 10×";
     }
 
     if (machine.isVariance && Array.isArray(machine.previewGrid)) {
@@ -1742,6 +1974,8 @@
     balanceLoaded = true;
     shell?.setBalance(balance, { broadcast: true });
     sessionNetCredits += data.net;
+    sessionSpinCount += 1;
+    sessionLastWinCredits = Math.max(0, Number(data.payout) || 0);
     if (typeof data.streak === "number") streak = data.streak;
     if (typeof data.freeSpinsRemaining === "number") freeSpins = data.freeSpinsRemaining;
 
@@ -1749,12 +1983,25 @@
     updateHeatAndFreeSpins();
     syncAvailabilityUi();
 
+    let lvScattersSeen = 0;
+    if (activeRealm === "loungevault") {
+      for (let c = 0; c < 5; c += 1) {
+        for (let r = 0; r < rowsCount; r += 1) {
+          if (columnsState[c]?.[r] === "SCATTER") lvScattersSeen += 1;
+        }
+      }
+      updateLoungeVaultBonusMeter(lvScattersSeen);
+    }
+
     const unlockedIds = ["first-spark"];
     if (data.payout > 0) {
       winReadoutEl.className = "club-win-readout win";
       resultTextEl.textContent = `${data.wasFreeSpin ? "[FREE SPIN] " : ""}${data.result?.message || "Winner!"}`;
       if (varianceLuckMsgEl) {
-        varianceLuckMsgEl.textContent = `WON +${data.payout.toLocaleString("en-US")} (${formatDisplayValue(data.payout, activeCurrency)})`;
+        varianceLuckMsgEl.textContent = activeRealm === "loungevault"
+          ? `WIN: ${formatDisplayValue(data.payout, activeCurrency)}`
+          : `WON +${data.payout.toLocaleString("en-US")} (${formatDisplayValue(data.payout, activeCurrency)})`;
+        varianceLuckMsgEl.classList.add("is-win");
       }
       animateMoneyCounter(data.payout);
       pushWinLog(data);
@@ -1766,6 +2013,60 @@
 
       const isJackpot = Boolean(data.result?.jackpot?.tier);
       const isBig = data.payout >= lineBet * 15;
+      if (activeRealm === "loungevault") {
+        const hostMult = Math.max(1, Number(data.result?.hostMultiplier || data.result?.varianceMultiplier || 1));
+        const hostState = data.result?.vipHostState || (isBig || isJackpot || hostMult >= 5 ? "bigwin" : "win");
+        setLoungeVaultHostState(hostState);
+        if (lvMultBadgeEl) {
+          lvMultBadgeEl.textContent = `MULTIPLIER ${hostMult}×!`;
+          lvMultBadgeEl.classList.toggle("is-active", hostMult > 1 || stackedCols.size > 0);
+        }
+        if (lvHostStatusEl) {
+          lvHostStatusEl.textContent = isJackpot
+            ? `${data.result.jackpot.tier} VAULT JACKPOT!`
+            : hostMult > 1
+              ? `ACTIVE · ${hostMult}× MULTIPLIER`
+              : "Winner in the Lounge!";
+        }
+        if (lvHostSubEl) {
+          lvHostSubEl.textContent = `+${formatDisplayValue(data.payout, activeCurrency)} settled across 40 lines`;
+        }
+        if (lvTopPillEl) {
+          const bestWin = data.result?.paylines?.[0];
+          lvTopPillEl.textContent = isJackpot
+            ? `${data.result.jackpot.tier} JACKPOT HIT!`
+            : bestWin?.symbols >= 5
+              ? `5 OF A KIND! ${bestWin.symbol}!`
+              : hostMult >= 5
+                ? `MIDNIGHT WILDS · ${hostMult}× SURGE!`
+                : "LOUNGE VAULT 777 · WINNER!";
+        }
+        if (lvBottomPillEl) {
+          lvBottomPillEl.textContent = (data.result?.freeSpinsAwarded || 0) > 0
+            ? `ROYAL COCKTAIL SPINS TRIGGERED · +${data.result.freeSpinsAwarded} FREE SPINS!`
+            : `MIDNIGHT WILDS · ${hostMult}× MULTIPLIER ACTIVE · ${freeSpins} FREE SPINS`;
+        }
+        if (lvWinBannerEl && (isBig || isJackpot || hostMult >= 5 || (data.result?.freeSpinsAwarded || 0) > 0)) {
+          if (lvWinCrestEl) {
+            lvWinCrestEl.src = (data.result?.freeSpinsAwarded || 0) > 0 && !isJackpot && !isBig
+              ? "/assets/aistudio/lv/banner-freespins.webp"
+              : "/assets/aistudio/lv/banner-megawin.webp";
+          }
+          if (lvWinTitleEl) {
+            lvWinTitleEl.textContent = isJackpot
+              ? `${data.result.jackpot.tier} JACKPOT!`
+              : hostMult >= 5
+                ? `MEGA WIN!`
+                : (data.result?.freeSpinsAwarded || 0) > 0
+                  ? "FREE SPINS!"
+                  : "BIG WIN!";
+          }
+          if (lvWinDetailEl) {
+            lvWinDetailEl.textContent = `+${formatDisplayValue(data.payout, activeCurrency)}${data.result?.freeSpinsAwarded ? ` · +${data.result.freeSpinsAwarded} FREE SPINS` : ""}`;
+          }
+          lvWinBannerEl.hidden = false;
+        }
+      }
       cabinetEl.dataset.realmFx = isJackpot
         ? "jackpot"
         : stackedCols.size > 0
@@ -1793,7 +2094,25 @@
     } else {
       winReadoutEl.className = "club-win-readout loss";
       resultTextEl.textContent = data.result?.message || "Spin again to build your Hot Streak!";
-      if (varianceLuckMsgEl) varianceLuckMsgEl.textContent = "GOOD LUCK";
+      if (varianceLuckMsgEl) {
+        varianceLuckMsgEl.textContent = "GOOD LUCK";
+        varianceLuckMsgEl.classList.remove("is-win");
+      }
+      if (activeRealm === "loungevault") {
+        setLoungeVaultHostState("idle");
+        if (lvMultBadgeEl) {
+          lvMultBadgeEl.textContent = "MULTIPLIER 1×";
+          lvMultBadgeEl.classList.remove("is-active");
+        }
+        if (lvHostStatusEl) lvHostStatusEl.textContent = "Midnight Wilds Ready";
+        if (lvHostSubEl) lvHostSubEl.textContent = "Stacked Wilds on reels 2–4 boost lines up to 10×";
+        if (lvTopPillEl) lvTopPillEl.textContent = "LOUNGE VAULT 777 · 40 LINES";
+        if (lvBottomPillEl) {
+          lvBottomPillEl.textContent = freeSpins > 0
+            ? `ROYAL COCKTAIL SPINS · ${freeSpins} FREE SPINS READY!`
+            : "MIDNIGHT WILDS ACTIVE · REELS 2–4 STACKED WILDS";
+        }
+      }
       winAmountEl.hidden = true;
       audio.playLossThud();
     }
@@ -1883,7 +2202,14 @@
     }
     if (varianceFreeSpinBtn) varianceFreeSpinBtn.disabled = true;
     if (varianceAutoBtn) varianceAutoBtn.disabled = true;
-    if (varianceLuckMsgEl) varianceLuckMsgEl.textContent = "SPINNING…";
+    if (varianceLuckMsgEl) {
+      varianceLuckMsgEl.textContent = "SPINNING…";
+      varianceLuckMsgEl.classList.remove("is-win");
+    }
+    if (activeRealm === "loungevault") {
+      if (lvTopPillEl) lvTopPillEl.textContent = useFreeSpin ? "ROYAL COCKTAIL FREE SPIN!" : "SPINNING REELS…";
+      setLoungeVaultHostState("idle");
+    }
     targetReels = null;
     targetOutcome = null;
     clearPaylines();
@@ -2174,6 +2500,11 @@
       fsTurboSyncBtn.setAttribute("aria-pressed", String(turboMode));
       fsTurboSyncBtn.textContent = `Turbo: ${turboMode ? "On" : "Off"}`;
     }
+    if (varianceTurboBtn) {
+      varianceTurboBtn.classList.toggle("active", turboMode);
+      varianceTurboBtn.setAttribute("aria-pressed", String(turboMode));
+      varianceTurboBtn.textContent = turboMode ? "⚡ TURBO ON" : "⚡ TURBO";
+    }
     if (fsWheelSyncBtn && fortuneCheck) {
       const wheelOn = Boolean(fortuneCheck.checked);
       fsWheelSyncBtn.classList.toggle("active", wheelOn);
@@ -2196,6 +2527,9 @@
     if (slotsView === "stage") updateSlotsUrl({ push: false });
   });
   fsTurboSyncBtn?.addEventListener("click", () => turboBtn.click());
+  varianceTurboBtn?.addEventListener("click", () => turboBtn.click());
+  varianceInfoBtn?.addEventListener("click", () => setActivePanel("widgets"));
+  lvRulesBtn?.addEventListener("click", () => setActivePanel("widgets"));
   fsWheelSyncBtn?.addEventListener("click", () => {
     if (!fortuneCheck) return;
     fortuneCheck.checked = !fortuneCheck.checked;
@@ -2227,6 +2561,7 @@
 
   varianceBetMinusBtn?.addEventListener("click", () => setLineBetValue(lineBet - 1));
   varianceBetPlusBtn?.addEventListener("click", () => setLineBetValue(lineBet + 1));
+  varianceMaxBetBtn?.addEventListener("click", () => setLineBetValue(10));
 
   async function handleGuestRefill(triggerBtn) {
     if (spinning) return;
@@ -2532,6 +2867,18 @@
     if (slotAssetsReady) return Promise.resolve();
     slotAssetsReady = true;
     const syms = ["SEVEN", "BELL", "WATERMELON", "GRAPES", "ORANGE", "CHERRY", "WILD", "SCATTER"];
+    const lvAssets = [
+      ...Object.values(LOUNGE_VAULT_SPRITES),
+      ...Object.values(LOUNGE_VAULT_HOST_ART),
+      "/assets/aistudio/lv/crest.webp",
+      "/assets/aistudio/lv/banner-megawin.webp",
+      "/assets/aistudio/lv/banner-freespins.webp",
+    ];
+    for (const url of lvAssets) {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = url;
+    }
     return Promise.all(
       syms.map((symbol) =>
         fetch(`/client/assets/slots/${symbol.toLowerCase()}.svg`, { cache: "no-store" })
