@@ -96,22 +96,6 @@ async function storeCall(store, method, ...args) {
  * Store accessors that return Promises for both sync and async stores.
  * Used inside `store.transaction()` callbacks for SQLite and directly for pg.
  */
-function storeCallGetSync(store, id) {
-  const result = store.get(id);
-  return result instanceof Promise ? undefined : result;
-}
-function storeCallGetGameReceipt(store, scopeId, requestId) {
-  const result = store.getGameReceipt(scopeId, requestId);
-  return result instanceof Promise ? result : Promise.resolve(result);
-}
-function storeCallRecordGame(store, sessionId, changes) {
-  const result = store.recordGame(sessionId, changes);
-  return result instanceof Promise ? result : Promise.resolve(result);
-}
-function storeCallSaveGameReceipt(store, receipt) {
-  const result = store.saveGameReceipt(receipt);
-  return result instanceof Promise ? result : Promise.resolve(result);
-}
 
 const staticFiles = new Map([
   ["/favicon.ico", ["public/favicon.svg", "image/svg+xml"]],
@@ -1161,46 +1145,59 @@ async function videoPokerResponse(store, sessionId, action, input) {
 
 export function attachRealtime(io, store = sessionStore) {
   globalThis.__luckyLoungeIo = io;
-  io.engine.on("headers", (headers, request) => {
-    if (!isSameOrigin(request)) return;
-    const existingId = cookieValue(request, SESSION_COOKIE);
-    if (existingId && store.get(existingId)) return;
-    const id = randomBytes(32).toString("base64url");
-    storeCall(store, "create", id, STARTING_BALANCE, Date.now());
-    request._provisionedSessionId = id;
-    const forwardedProto = String(request.headers["x-forwarded-proto"] ?? "")
-      .split(",")[0]
-      .trim()
-      .toLowerCase();
-    const isHttps = request.socket?.encrypted || forwardedProto === "https";
-    const attrs = isHttps
-      ? "SameSite=Lax; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS + "; Secure"
-      : "SameSite=Strict; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS;
-    const cookieStr = `${SESSION_COOKIE}=${id}; HttpOnly; ${attrs}`;
-    const prev = headers["Set-Cookie"];
-    headers["Set-Cookie"] = Array.isArray(prev) ? [...prev, cookieStr] : prev ? [prev, cookieStr] : cookieStr;
+  io.engine.on("headers", async (headers, request) => {
+    try {
+      if (!isSameOrigin(request)) return;
+      const existingId = cookieValue(request, SESSION_COOKIE);
+      if (existingId && (await storeCall(store, "get", existingId))) return;
+      const id = randomBytes(32).toString("base64url");
+      await storeCall(store, "create", id, STARTING_BALANCE, Date.now());
+      request._provisionedSessionId = id;
+      const forwardedProto = String(request.headers["x-forwarded-proto"] ?? "")
+        .split(",")[0]
+        .trim()
+        .toLowerCase();
+      const isHttps = request.socket?.encrypted || forwardedProto === "https";
+      const attrs = isHttps
+        ? "SameSite=Lax; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS + "; Secure"
+        : "SameSite=Strict; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS;
+      const cookieStr = `${SESSION_COOKIE}=${id}; HttpOnly; ${attrs}`;
+      const prev = headers["Set-Cookie"];
+      headers["Set-Cookie"] = Array.isArray(prev)
+        ? [...prev, cookieStr]
+        : prev
+          ? [prev, cookieStr]
+          : cookieStr;
+    } catch (err) {
+      console.error("Realtime session provisioning failed:", err);
+    }
   });
 
-  io.use((socket, next) => {
-    const request = socket.request;
-    if (!isSameOrigin(request)) {
-      next(new Error("Cross-origin connections are not allowed."));
-      return;
-    }
+  io.use(async (socket, next) => {
+    try {
+      const request = socket.request;
+      if (!isSameOrigin(request)) {
+        next(new Error("Cross-origin connections are not allowed."));
+        return;
+      }
 
-    const sessionId = request._provisionedSessionId || cookieValue(request, SESSION_COOKIE);
-    const session = storeCallGetSync(store, sessionId);
-    if (!session) {
-      next(
-        new Error(
-          "Game session is missing or invalid. Refresh the page to reconnect.",
-        ),
-      );
-      return;
-    }
+      const sessionId =
+        request._provisionedSessionId || cookieValue(request, SESSION_COOKIE);
+      const session = sessionId ? await storeCall(store, "get", sessionId) : null;
+      if (!session) {
+        next(
+          new Error(
+            "Game session is missing or invalid. Refresh the page to reconnect.",
+          ),
+        );
+        return;
+      }
 
-    socket.data.sessionId = sessionId;
-    next();
+      socket.data.sessionId = sessionId;
+      next();
+    } catch (err) {
+      next(err);
+    }
   });
 
 
@@ -1272,6 +1269,7 @@ export function createApp(store = sessionStore) {
     validAdminToken,
     isAdminTokenEnvValid,
     hasShortAdminTokenEnv,
+    getActiveSocketCount: () => activeSocketCount,
     getActiveSocketCount: () => activeSocketCount,
     broadcastLobbyEvent,
     operatorControls: {
