@@ -44,7 +44,7 @@ function createSqliteStore(database = openDatabase()) {
       email TEXT NOT NULL UNIQUE,
       password_salt TEXT NOT NULL,
       password_hash TEXT NOT NULL,
-      display_name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+      display_name TEXT NOT NULL UNIQUE,
       balance INTEGER NOT NULL CHECK (balance >= 0),
       best_balance INTEGER NOT NULL DEFAULT 1000,
       games_played INTEGER NOT NULL DEFAULT 0,
@@ -335,7 +335,7 @@ function createSqliteStore(database = openDatabase()) {
     SELECT display_name AS displayName, best_balance AS bestBalance
     FROM users
     WHERE leaderboard_opt_in = 1
-    ORDER BY best_balance DESC, display_name COLLATE NOCASE ASC
+    ORDER BY best_balance DESC, display_name ASC
     LIMIT ?
   `);
   const updateProfileStatement = database.prepare(`
@@ -453,7 +453,7 @@ function createSqliteStore(database = openDatabase()) {
     WHERE LOWER(email) LIKE ? ESCAPE '\\'
        OR LOWER(COALESCE(username, '')) LIKE ? ESCAPE '\\'
        OR display_name LIKE ? ESCAPE '\\'
-    ORDER BY display_name COLLATE NOCASE ASC
+    ORDER BY display_name ASC
     LIMIT 50
   `);
   const adminFindUser = database.prepare(`
@@ -1742,7 +1742,7 @@ function createPostgresSessionStore(databaseUrl) {
     },
     async leaderboard(limit = 10) {
       const rows = await q(
-        "SELECT display_name AS displayName, best_balance AS bestBalance FROM accounts WHERE leaderboard_opt_in = 1 ORDER BY best_balance DESC, display_name COLLATE NOCASE ASC LIMIT $1",
+        "SELECT display_name AS displayName, best_balance AS bestBalance FROM accounts WHERE leaderboard_opt_in = 1 ORDER BY best_balance DESC, display_name ASC LIMIT $1",
         [limit]
       );
       return rows;
@@ -1751,7 +1751,7 @@ function createPostgresSessionStore(databaseUrl) {
       const normalized = String(search).trim().toLowerCase().replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
       const pattern = `%${normalized}%`;
       const rows = await q(
-        `SELECT id, email, username, role, display_name AS displayName, balance, best_balance AS bestBalance, games_played AS gamesPlayed, wins, leaderboard_opt_in AS leaderboardOptIn, created_at AS createdAt FROM accounts WHERE LOWER(email) LIKE $1 ESCAPE '\\' OR LOWER(COALESCE(username, '')) LIKE $2 ESCAPE '\\' OR display_name LIKE $3 ESCAPE '\\' ORDER BY display_name COLLATE NOCASE ASC LIMIT 50`,
+        `SELECT id, email, username, role, display_name AS displayName, balance, best_balance AS bestBalance, games_played AS gamesPlayed, wins, leaderboard_opt_in AS leaderboardOptIn, created_at AS createdAt FROM accounts WHERE LOWER(email) LIKE $1 ESCAPE '\\' OR LOWER(COALESCE(username, '')) LIKE $2 ESCAPE '\\' OR display_name LIKE $3 ESCAPE '\\' ORDER BY display_name ASC LIMIT 50`,
         [pattern, pattern, pattern]
       );
       const adjustments = await this.listAdminCreditAdjustments(25);
