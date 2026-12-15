@@ -1846,7 +1846,7 @@ function createPostgresSessionStore(databaseUrl) {
       );
       return Number(rows[0]?.total ?? 0);
     },
-    async function countMalformedJsonRows() {
+    async countMalformedJsonRows() {
       const checks = [
         ["sessions", "blackjack_state"],
         ["sessions", "poker_state"],
@@ -1867,7 +1867,7 @@ function createPostgresSessionStore(databaseUrl) {
         }
       }
       return invalid;
-    }
+    },
     async databaseHealth() {
       let integrity = "unknown";
       let foreignKeysEnabled = true;
@@ -1881,7 +1881,7 @@ function createPostgresSessionStore(databaseUrl) {
         integrity = "error";
       }
       try {
-        malformedState = await countMalformedJsonRows();
+        malformedState = await this.countMalformedJsonRows();
       } catch {
         malformedState = -1;
       }
@@ -1966,7 +1966,7 @@ function createPostgresSessionStore(databaseUrl) {
         diagnostics.integrityError = error.message;
       }
       try {
-        diagnostics.malformedSessions = await countMalformedJsonRows();
+        diagnostics.malformedSessions = await this.countMalformedJsonRows();
       } catch (error) {
         diagnostics.malformedSessionsError = error.message;
       }
