@@ -3,23 +3,28 @@
   const VARIANCE_SYMBOLS = ["SEVEN", "BELL", "WATERMELON", "GRAPES", "CHERRY", "WILD", "SCATTER"];
   const LOUNGE_VAULT_SYMBOLS = ["VAULT", "CROWN", "777", "COCKTAIL", "DICE", "A", "K", "Q", "J", "10", "WILD", "SCATTER"];
   const LOUNGE_VAULT_SPRITES = {
-    VAULT: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    CROWN: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    "777": "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    COCKTAIL: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    DICE: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    A: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    K: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    Q: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    J: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    10: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    WILD: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    SCATTER: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    // Lounge Vault has no per-symbol sprite sheet: every symbol is rendered
+    // from dedicated inline SVG (see symbolSvgMarkup / createSymbolSvg). The
+    // sprite entries are intentionally null so no symbol ID maps to the
+    // composite cabinet/backdrop WebP anymore.
+    VAULT: null,
+    CROWN: null,
+    "777": null,
+    COCKTAIL: null,
+    DICE: null,
+    A: null,
+    K: null,
+    Q: null,
+    J: null,
+    10: null,
+    WILD: null,
+    SCATTER: null,
   };
   const LOUNGE_VAULT_HOST_ART = {
-    idle: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    win: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
-    bigwin: "/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp",
+    // VIP host is rendered as inline SVG (lvHostSvg); no composite backdrop.
+    idle: null,
+    win: null,
+    bigwin: null,
   };
   const SLOT_ASSET_SYMBOLS = ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"];
   const slotAssetCache = new Map();
@@ -560,6 +565,7 @@
   const varianceInfoBtn = document.getElementById("variance-info-btn");
   const lvVipStripEl = document.getElementById("lounge-vault-vip-strip");
   const lvHostImgEl = document.getElementById("lv-host-img");
+  const lvCrestLogoEl = document.getElementById("lv-crest-logo");
   const lvHostStatusEl = document.getElementById("lv-host-status");
   const lvHostSubEl = document.getElementById("lv-host-sub");
   const lvMultBadgeEl = document.getElementById("lv-mult-badge");
@@ -1113,29 +1119,37 @@
   }
 
   function createLoungeVaultSymbolImg(symbol) {
-    const img = document.createElement("img");
-    img.className = "reel-symbol-img";
-    img.alt = "";
-    img.setAttribute("aria-hidden", "true");
-    img.decoding = "async";
-    img.draggable = false;
-    img.dataset.sym = symbol;
-    img.src = LOUNGE_VAULT_SPRITES[symbol] || LOUNGE_VAULT_SPRITES.VAULT;
-    img.addEventListener("error", () => {
-      if (img.dataset.fallbackApplied === "true") return;
-      img.dataset.fallbackApplied = "true";
-      img.replaceWith(createSymbolSvg(symbol, "loungevault"));
-    });
-    return img;
+    // Lounge Vault has no per-symbol sprite sheet: every entry in
+    // LOUNGE_VAULT_SPRITES points to the same composite cabinet/WebP backdrop.
+    // Render each reel cell from the dedicated per-symbol SVG markup instead so
+    // every cell shows exactly one clean, centered, high-contrast symbol.
+    return createSymbolSvg(symbol, "loungevault");
+  }
+
+  function lvCrestSvg() {
+    return `<svg viewBox="0 0 64 64" aria-hidden="true" style="width:100%;height:100%;display:block">${symbolSvgMarkup("loungevault", "VAULT")}</svg>`;
+  }
+
+  function lvHostSvg(state = "idle") {
+    const accent = state === "bigwin" ? "#ff3b7f" : state === "win" ? "#f5c869" : "#2ee6ff";
+    const star = state === "bigwin"
+      ? `<polygon points="32 10 34 18 43 19 36 25 39 34 32 30 25 34 28 25 21 19 30 18" fill="#fde68a" stroke="#ff3b7f" stroke-width="1"/>`
+      : "";
+    return `<svg viewBox="0 0 64 64" aria-hidden="true" style="width:100%;height:100%;display:block">
+      <circle cx="32" cy="30" r="24" fill="#141928" stroke="${accent}" stroke-width="2.5"/>
+      <circle cx="32" cy="18" r="6.5" fill="#e8c981"/>
+      <path d="M26 12 Q32 7 38 12" fill="none" stroke="#141928" stroke-width="2.5" stroke-linecap="round"/>
+      <polygon points="32 23 29 27 35 27" fill="#ff3b7f"/>
+      <path d="M23 30 L23 46 L32 52 L41 46 L41 30 Z" fill="#0f172a" stroke="${accent}" stroke-width="1.8"/>
+      <path d="M27 30 L32 42 L37 30" fill="none" stroke="#141928" stroke-width="2" stroke-linejoin="round"/>
+      ${star}
+    </svg>`;
   }
 
   function setLoungeVaultHostState(state = "idle") {
     if (!lvHostImgEl) return;
-    const nextSrc = LOUNGE_VAULT_HOST_ART[state] || LOUNGE_VAULT_HOST_ART.idle;
-    if (lvHostImgEl.getAttribute("src") !== nextSrc) {
-      lvHostImgEl.src = nextSrc;
-    }
     lvHostImgEl.dataset.hostState = state;
+    lvHostImgEl.innerHTML = lvHostSvg(state);
   }
 
   function updateLoungeVaultBonusMeter(scatterCount = 0, { freeSpinsActive = freeSpins } = {}) {
@@ -1725,6 +1739,7 @@
       lvSidePanelEl.hidden = !isLoungeVault;
     }
     setLoungeVaultHostState("idle");
+    if (lvCrestLogoEl) lvCrestLogoEl.innerHTML = lvCrestSvg();
     updateLoungeVaultBonusMeter(0);
     if (lvMultBadgeEl) {
       lvMultBadgeEl.textContent = "MULTIPLIER 1×";
@@ -2048,9 +2063,7 @@
         }
         if (lvWinBannerEl && (isBig || isJackpot || hostMult >= 5 || (data.result?.freeSpinsAwarded || 0) > 0)) {
           if (lvWinCrestEl) {
-            lvWinCrestEl.src = (data.result?.freeSpinsAwarded || 0) > 0 && !isJackpot && !isBig
-              ? "/assets/aistudio/lv/banner-freespins.webp"
-              : "/assets/aistudio/lv/banner-megawin.webp";
+            lvWinCrestEl.innerHTML = lvCrestSvg();
           }
           if (lvWinTitleEl) {
             lvWinTitleEl.textContent = isJackpot

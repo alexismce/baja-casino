@@ -11,7 +11,6 @@
     <title>Lucky Lounge — Slots Club Lobby</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" as="image" href="/assets/aistudio/baja-casino-bg_0c940577.jpg" />
-    <link rel="preload" as="image" href="/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp" />
     <link rel="stylesheet" href="/lounge-theme.css" />
     <link rel="stylesheet" href="/shared-nav.css" />
     <link rel="stylesheet" href="/slots-club.css?v=lv-cinema-1" />
@@ -618,10 +617,10 @@
 
           <div id="lounge-vault-vip-strip" class="lounge-vault-vip-strip" hidden>
             <div class="lv-crest-wrap">
-              <img class="lv-crest-logo" src="/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp" alt="Lounge Vault 777" />
+              <div id="lv-crest-logo" class="lv-crest-logo" aria-label="Lounge Vault 777" role="img"></div>
             </div>
             <div class="lv-host-frame">
-              <img id="lv-host-img" src="/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp" alt="Lounge Vault 777 VIP Host" />
+              <div id="lv-host-img" aria-label="Lounge Vault 777 VIP Host" role="img"></div>
             </div>
             <div class="lv-host-ribbon-wrap">
               <span id="lv-mult-badge" class="lv-mult-badge">MIDNIGHT WILDS · 1×</span>
@@ -722,7 +721,7 @@
               <svg id="club-payline-svg" class="club-payline-svg" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"></svg>
               <div id="fever-banner" class="fever-banner" hidden>FEVER LOCK RESPIN · REELS 1 &amp; 2 LOCKED!</div>
               <div id="lounge-vault-win-banner" class="lounge-vault-win-banner" hidden>
-                <img id="lv-win-crest" class="lv-win-crest" src="/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp" alt="" aria-hidden="true" />
+                <div id="lv-win-crest" class="lv-win-crest" aria-hidden="true"></div>
                 <strong id="lv-win-title">BIG WIN!</strong>
                 <span id="lv-win-detail">5× Midnight Wilds Active</span>
               </div>
@@ -742,11 +741,11 @@
             <div class="lv-side-card">
               <span class="lv-side-heading">PAYTABLE QUICK REF</span>
               <ul class="lv-quick-paytable">
-                <li><img src="/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp" alt="" aria-hidden="true" /><span>Vault Door</span><strong>1000×</strong></li>
-                <li><img src="/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp" alt="" aria-hidden="true" /><span>Golden Crown</span><strong>650×</strong></li>
-                <li><img src="/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp" alt="" aria-hidden="true" /><span>Lucky 777</span><strong>420×</strong></li>
-                <li><img src="/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp" alt="" aria-hidden="true" /><span>Cocktail</span><strong>300×</strong></li>
-                <li><img src="/assets/aistudio/f475adcd-7494-443f-9048-59da0e39622c_69392d8f.webp" alt="" aria-hidden="true" /><span>Midnight Wild</span><strong>2×–10×</strong></li>
+                <li><span class="lv-symbol-badge"><svg viewBox="0 0 64 64" aria-hidden="true" width="24" height="24"><circle cx="32" cy="32" r="22" fill="#141928" stroke="#2ee6ff" stroke-width="2.5"/><circle cx="32" cy="32" r="15" fill="#d4a243" stroke="#f5c869" stroke-width="2"/><circle cx="32" cy="32" r="6" fill="#141928" stroke="#f5c869" stroke-width="2"/><path d="M32 19 V26 M32 38 V45 M19 32 H26 M38 32 H45" stroke="#141928" stroke-width="2.4" stroke-linecap="round"/></svg></span><span>Vault Door</span><strong>1000×</strong></li>
+                <li><span class="lv-symbol-badge"><svg viewBox="0 0 64 64" aria-hidden="true" width="24" height="24"><rect x="8" y="8" width="48" height="48" rx="12" fill="#141928" stroke="#f5c869" stroke-width="2.2"/><path d="M14 44 L17 22 L26 32 L32 18 L38 32 L47 22 L50 44 Z" fill="#f5c869" stroke="#fde68a" stroke-width="1.6" stroke-linejoin="round"/><circle cx="32" cy="34" r="3" fill="#ff3b7f"/></svg></span><span>Golden Crown</span><strong>650×</strong></li>
+                <li><span class="lv-symbol-badge"><svg viewBox="0 0 64 64" aria-hidden="true" width="24" height="24"><rect x="8" y="8" width="48" height="48" rx="10" fill="#190e26" stroke="#f5c869" stroke-width="2.4"/><path d="M18 19 H46 L29 47 H20 L35 26 H18 Z" fill="#ff3b7f" stroke="#f5c869" stroke-width="1.8"/><path d="M12 31 L17 26 M52 31 L47 36" stroke="#2ee6ff" stroke-width="2.2" stroke-linecap="round"/></svg></span><span>Lucky 777</span><strong>420×</strong></li>
+                <li><span class="lv-symbol-badge"><svg viewBox="0 0 64 64" aria-hidden="true" width="24" height="24"><circle cx="32" cy="32" r="22" fill="#141928" stroke="#ff3b7f" stroke-width="2.2"/><path d="M17 19 H47 L32 35 Z" fill="#ff3b7f" stroke="#2ee6ff" stroke-width="2" stroke-linejoin="round"/><line x1="32" y1="35" x2="32" y2="49" stroke="#2ee6ff" stroke-width="2.6" stroke-linecap="round"/><line x1="23" y1="49" x2="41" y2="49" stroke="#2ee6ff" stroke-width="2.6" stroke-linecap="round"/><circle cx="43" cy="19" r="4" fill="#f5c869"/></svg></span><span>Cocktail</span><strong>300×</strong></li>
+                <li><span class="lv-symbol-badge"><svg viewBox="0 0 64 64" aria-hidden="true" width="24" height="24"><polygon points="32,7 54,19 48,47 32,57 16,47 10,19" fill="#1b1030" stroke="#f5c869" stroke-width="2.5"/><polygon points="32,12 49,21 44,44 32,52 20,44 15,21" fill="none" stroke="#2ee6ff" stroke-width="1.6"/><text x="32" y="37" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="900" fill="#ff3b7f" stroke="#fde68a" stroke-width="0.4">WILD</text></svg></span><span>Midnight Wild</span><strong>2×–10×</strong></li>
               </ul>
             </div>
             <div class="lv-side-card">

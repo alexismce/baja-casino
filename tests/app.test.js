@@ -2906,7 +2906,9 @@ test("Lounge Vault 777 serves VIP Host artwork, Dark Neon Lounge styling, redire
   assert.match(clubHtml, /Royal Cocktail Spins/);
   assert.match(clubHtml, /Midnight Wilds/);
   assert.match(clubHtml, /Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8\.jpeg/);
-  assert.match(clubHtml, /f475adcd-7494-443f-9048-59da0e39622c_69392d8f\.webp/);
+  assert.ok(!/f475adcd-7494-443f-9048-59da0e39622c_69392d8f\.webp/.test(clubHtml), "composite backdrop must not appear in Lounge Vault HTML");
+  assert.match(clubHtml, /class="lv-symbol-badge"/);
+  assert.match(clubHtml, /<svg viewBox="0 0 64 64"/);
   assert.match(clubHtml, /Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8\.jpeg/);
 
   assert.match(indexHtml, /Lounge Vault 777/);
