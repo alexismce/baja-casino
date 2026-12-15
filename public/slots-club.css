@@ -3248,17 +3248,25 @@ body[data-realm="loungevault"] .lounge-vault-vip-strip {
   flex-shrink: 0;
 }
 
-.lv-host-frame img {
+.lv-host-frame img,
+#lv-host-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center top;
   display: block;
   transition: transform 0.28s ease;
 }
 
-.lv-host-frame img[data-host-state="bigwin"] {
+.lv-host-frame img[data-host-state="bigwin"],
+#lv-host-img[data-host-state="bigwin"] {
   transform: scale(1.04);
+}
+
+#lv-host-img svg,
+#lv-crest-logo svg,
+#lv-win-crest svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .lv-host-ribbon-wrap {
@@ -3716,13 +3724,31 @@ body[data-realm="loungevault"] .lv-side-panel {
   color: #e6f4ff;
 }
 
-.lv-quick-paytable img {
+.lv-quick-paytable img,
+.lv-quick-paytable svg {
   width: 28px;
   height: 28px;
   object-fit: contain;
   border-radius: 6px;
   background: rgba(9, 12, 22, 0.9);
   padding: 2px;
+  display: block;
+}
+
+.lv-symbol-badge {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: rgba(9, 12, 22, 0.9);
+  padding: 2px;
+  display: grid;
+  place-items: center;
+}
+
+.lv-symbol-badge svg {
+  width: 24px;
+  height: 24px;
 }
 
 .lv-quick-paytable strong {
