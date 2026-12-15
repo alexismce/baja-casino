@@ -1403,57 +1403,67 @@ function createPostgresSessionStore(databaseUrl) {
       return this.get(id);
     },
     async register({ anonymousSessionId, sessionId, userId, email, username = null, passwordSalt, passwordHash, displayName, leaderboardOptIn, country = "US", preferredCurrency = null, createdAt }) {
-      return pool.connect(async (client) => {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const anonymous = await this.get(anonymousSessionId);
+        if (!anonymous || anonymous.userId) throw new Error("A guest session is required to create an account.");
+        await client.query(
+          `INSERT INTO accounts (id, email, username, password_salt, password_hash, display_name, balance, best_balance, leaderboard_opt_in, country, preferred_currency, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11)`,
+          [userId, email, username, passwordSalt, passwordHash, displayName, anonymous.balance, leaderboardOptIn ? 1 : 0, country, preferredCurrency, createdAt]
+        );
+        await client.query(
+          "INSERT INTO sessions (id, balance, created_at, blackjack_state, user_id, poker_state) VALUES ($1, 0, $2, NULL, $3, NULL)",
+          [sessionId, createdAt, userId]
+        );
+        await client.query(
+          `INSERT INTO game_receipts (scope_id, request_id, command_type, payload_hash, response_json, balance_after, created_at)
+           SELECT $1, request_id, command_type, payload_hash, response_json, balance_after, created_at
+           FROM game_receipts WHERE scope_id = $2`,
+          [`user:${userId}`, `session:${anonymousSessionId}`]
+        );
+        await client.query("DELETE FROM game_receipts WHERE scope_id = $1", [`session:${anonymousSessionId}`]);
+        await client.query("DELETE FROM sessions WHERE id = $1", [anonymousSessionId]);
+        await client.query("COMMIT");
+        return this.get(sessionId);
+      } catch (error) {
         try {
-          await client.query("BEGIN");
-          const anonymous = await this.get(anonymousSessionId);
-          if (!anonymous || anonymous.userId) throw new Error("A guest session is required to create an account.");
-          await client.query(
-            `INSERT INTO accounts (id, email, username, password_salt, password_hash, display_name, balance, best_balance, leaderboard_opt_in, country, preferred_currency, created_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11)`,
-            [userId, email, username, passwordSalt, passwordHash, displayName, anonymous.balance, leaderboardOptIn ? 1 : 0, country, preferredCurrency, createdAt]
-          );
-          await client.query(
-            "INSERT INTO sessions (id, balance, created_at, blackjack_state, user_id, poker_state) VALUES ($1, 0, $2, NULL, $3, NULL)",
-            [sessionId, createdAt, userId]
-          );
-          await client.query(
-            `INSERT INTO game_receipts (scope_id, request_id, command_type, payload_hash, response_json, balance_after, created_at)
-             SELECT $1, request_id, command_type, payload_hash, response_json, balance_after, created_at
-             FROM game_receipts WHERE scope_id = $2`,
-            [`user:${userId}`, `session:${anonymousSessionId}`]
-          );
-          await client.query("DELETE FROM game_receipts WHERE scope_id = $1", [`session:${anonymousSessionId}`]);
-          await client.query("DELETE FROM sessions WHERE id = $1", [anonymousSessionId]);
-          await client.query("COMMIT");
-          return this.get(sessionId);
-        } catch (error) {
           await client.query("ROLLBACK");
-          throw error;
-        } finally {
-          client.release();
+        } catch {}
+        throw error;
+      } finally {
+        if (client) {
+          try {
+            client.release();
+          } catch {}
         }
-      });
+      }
     },
     async createLoginSession({ currentSessionId, sessionId, userId, country = null, createdAt }) {
-      return pool.connect(async (client) => {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        if (country) await client.query("UPDATE accounts SET country = $1 WHERE id = $2", [country, userId]);
+        await client.query(
+          "INSERT INTO sessions (id, balance, created_at, blackjack_state, user_id, poker_state) VALUES ($1, 0, $2, NULL, $3, NULL)",
+          [sessionId, createdAt, userId]
+        );
+        await client.query("DELETE FROM sessions WHERE id = $1", [currentSessionId]);
+        await client.query("COMMIT");
+        return this.get(sessionId);
+      } catch (error) {
         try {
-          await client.query("BEGIN");
-          if (country) await client.query("UPDATE accounts SET country = $1 WHERE id = $2", [country, userId]);
-          await client.query(
-            "INSERT INTO sessions (id, balance, created_at, blackjack_state, user_id, poker_state) VALUES ($1, 0, $2, NULL, $3, NULL)",
-            [sessionId, createdAt, userId]
-          );
-          await client.query("DELETE FROM sessions WHERE id = $1", [currentSessionId]);
-          await client.query("COMMIT");
-          return this.get(sessionId);
-        } catch (error) {
           await client.query("ROLLBACK");
-          throw error;
-        } finally {
-          client.release();
+        } catch {}
+        throw error;
+      } finally {
+        if (client) {
+          try {
+            client.release();
+          } catch {}
         }
-      });
+      }
     },
     async createGuestAfterLogout({ currentSessionId, sessionId, balance, createdAt }) {
       await q("DELETE FROM sessions WHERE id = $1", [currentSessionId]);
