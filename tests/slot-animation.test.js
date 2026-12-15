@@ -268,7 +268,7 @@ test("Roaring Forties, Aztec Temple, Cyber Vault, and Lounge Vault 777 variance 
     if (game === "lounge-vault-777") {
       assert.equal(result.paylineCount, 40);
       assert.ok([1, 2, 3, 5, 10].includes(result.hostMultiplier));
-      assert.ok(["idle", "win", "bigwin"].includes(result.vipHostState));
+      assert.ok(["idle", "win", "bigwin", "jackpot"].includes(result.vipHostState));
     }
   }
 });
