@@ -1270,7 +1270,6 @@ export function createApp(store = sessionStore) {
     isAdminTokenEnvValid,
     hasShortAdminTokenEnv,
     getActiveSocketCount: () => activeSocketCount,
-    getActiveSocketCount: () => activeSocketCount,
     broadcastLobbyEvent,
     operatorControls: {
       createDeal,
@@ -1287,7 +1286,7 @@ export function createApp(store = sessionStore) {
 
   const handleApiRoutes = createApiRoutesHandler({
     slotHeatByScope,
-    activeSocketCount,
+    getActiveSocketCount: () => activeSocketCount,
     maxBet: MAX_BET,
     getSlotConfiguration,
     store,

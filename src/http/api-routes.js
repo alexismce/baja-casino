@@ -126,7 +126,7 @@ export function createApiRoutesHandler({
             : null;
           const session = sessionId
             ? activeStore.get
-              ? activeStore.get(sessionId)
+              ? await activeStore.get(sessionId)
               : null
             : null;
           const isAdminSession = Boolean(
@@ -250,14 +250,14 @@ export function createApiRoutesHandler({
         }
 
         if (request.method === "GET" && url.pathname === "/api/architecture/spec") {
-          const database = activeStore.databaseHealth();
+          const database = await activeStore.databaseHealth();
           const slots = getSlotConfiguration();
           sendJson(response, 200, {
             capturedAt: new Date().toISOString(),
             runtime: {
               nodeVersion: process.version,
               uptimeSeconds: Math.floor(process.uptime()),
-              activeSockets: activeSocketCount,
+              activeSockets: typeof getActiveSocketCount === "function" ? getActiveSocketCount() : 0,
             },
             database,
             slots,
@@ -307,7 +307,7 @@ export function createApiRoutesHandler({
             });
             return true;
           }
-          sendJson(response, 200, { entries: activeStore.leaderboard(10) });
+          sendJson(response, 200, { entries: await activeStore.leaderboard(10) });
           return true;
         }
 
@@ -364,7 +364,7 @@ export function createApiRoutesHandler({
         }
 
         if (request.method === "GET" && url.pathname === "/api/account") {
-          const session = activeStore.get(cookieValue(request, SESSION_COOKIE));
+          const session = await activeStore.get(cookieValue(request, SESSION_COOKIE));
           if (!session || !session.account) {
             sendJson(response, 200, { authenticated: false });
             return true;
@@ -384,7 +384,7 @@ export function createApiRoutesHandler({
           url.pathname === "/api/demo-wallet" &&
           ["GET", "POST"].includes(request.method)
         ) {
-          const session = activeStore.get(cookieValue(request, SESSION_COOKIE));
+          const session = await activeStore.get(cookieValue(request, SESSION_COOKIE));
           if (!session?.account) {
             sendJson(response, 401, {
               error: "Sign in to use the demo wallet.",
@@ -400,7 +400,7 @@ export function createApiRoutesHandler({
           if (request.method === "GET") {
             sendJson(response, 200, {
               balance: session.balance,
-              transactions: activeStore.demoWalletHistory(session.id),
+              transactions: await activeStore.demoWalletHistory(session.id),
             });
             return true;
           }
@@ -420,7 +420,7 @@ export function createApiRoutesHandler({
             });
             return true;
           }
-          const result = activeStore.demoWalletTransfer(session.id, input);
+          const result = await activeStore.demoWalletTransfer(session.id, input);
           if (result.error) {
             sendJson(response, 409, { error: result.error });
             return true;
@@ -433,7 +433,7 @@ export function createApiRoutesHandler({
           request.method === "GET" &&
           url.pathname === "/api/wallet"
         ) {
-          const session = activeStore.get(cookieValue(request, SESSION_COOKIE));
+          const session = await activeStore.get(cookieValue(request, SESSION_COOKIE));
           if (!session?.account) {
             sendJson(response, 401, {
               error: "Sign in to open your Cashier Wallet.",
@@ -447,7 +447,7 @@ export function createApiRoutesHandler({
             return true;
           }
           sendJson(response, 200, {
-            ...activeStore.walletSummary(session.id),
+            ...await activeStore.walletSummary(session.id),
             currencies: CURRENCY_CONFIG,
             account: publicAccount(session),
             dailyRewardAvailable:
@@ -461,7 +461,7 @@ export function createApiRoutesHandler({
           request.method === "POST" &&
           url.pathname === "/api/wallet/methods"
         ) {
-          const session = activeStore.get(cookieValue(request, SESSION_COOKIE));
+          const session = await activeStore.get(cookieValue(request, SESSION_COOKIE));
           if (!session?.account) {
             sendJson(response, 401, {
               error: "Sign in to link a card or bank account.",
@@ -534,7 +534,7 @@ export function createApiRoutesHandler({
               ? `PayPal (${normalizedLast4})`
               : `${brand} •••• ${normalizedLast4}`;
 
-          const added = activeStore.addPaymentMethod(session.id, {
+          const added = await activeStore.addPaymentMethod(session.id, {
             methodId: randomBytes(12).toString("hex"),
             type,
             brand,
@@ -556,13 +556,13 @@ export function createApiRoutesHandler({
           request.method === "PATCH" &&
           /^\/api\/wallet\/methods\/[a-f0-9]+\/default$/i.test(url.pathname)
         ) {
-          const session = activeStore.get(cookieValue(request, SESSION_COOKIE));
+          const session = await activeStore.get(cookieValue(request, SESSION_COOKIE));
           if (!session?.account) {
             sendJson(response, 401, { error: "Sign in to manage payment methods." });
             return true;
           }
           const methodId = url.pathname.split("/")[4];
-          const updated = activeStore.setDefaultPaymentMethod(session.id, methodId);
+          const updated = await activeStore.setDefaultPaymentMethod(session.id, methodId);
           if (updated.error) {
             sendJson(response, updated.status ?? 404, { error: updated.error });
             return true;
@@ -575,13 +575,13 @@ export function createApiRoutesHandler({
           request.method === "DELETE" &&
           /^\/api\/wallet\/methods\/[a-f0-9]+$/i.test(url.pathname)
         ) {
-          const session = activeStore.get(cookieValue(request, SESSION_COOKIE));
+          const session = await activeStore.get(cookieValue(request, SESSION_COOKIE));
           if (!session?.account) {
             sendJson(response, 401, { error: "Sign in to manage payment methods." });
             return true;
           }
           const methodId = url.pathname.split("/").pop();
-          const removed = activeStore.deletePaymentMethod(session.id, methodId);
+          const removed = await activeStore.deletePaymentMethod(session.id, methodId);
           if (removed.error) {
             sendJson(response, removed.status ?? 404, { error: removed.error });
             return true;
@@ -594,7 +594,7 @@ export function createApiRoutesHandler({
           request.method === "POST" &&
           url.pathname === "/api/wallet/transfer"
         ) {
-          const session = activeStore.get(cookieValue(request, SESSION_COOKIE));
+          const session = await activeStore.get(cookieValue(request, SESSION_COOKIE));
           if (!session?.account) {
             sendJson(response, 401, {
               error: "Sign in to refill or withdraw from your wallet.",
@@ -640,7 +640,7 @@ export function createApiRoutesHandler({
             bank: "Bank Transfer",
             paypal: "PayPal",
           };
-          const result = activeStore.walletTransfer(session.id, {
+          const result = await activeStore.walletTransfer(session.id, {
             requestId: requestIdFrom(input),
             referenceCode: `LL-${randomBytes(3).toString("hex").toUpperCase()}`,
             kind,
@@ -700,7 +700,7 @@ export function createApiRoutesHandler({
               : null;
           let session;
           try {
-            session = activeStore.register({
+            session = await activeStore.register({
               anonymousSessionId: anonymousSession.id,
               sessionId,
               userId: randomBytes(16).toString("hex"),
@@ -779,8 +779,8 @@ export function createApiRoutesHandler({
           const loginCountry = normalizeCountry(input.country, null);
           const user =
             typeof activeStore.getByIdentifier === "function"
-              ? activeStore.getByIdentifier(normalizedId)
-              : activeStore.getByEmail(normalizedId);
+              ? await activeStore.getByIdentifier(normalizedId)
+              : await activeStore.getByEmail(normalizedId);
           const verified = user
             ? await verifyPassword(
                 input.password,
@@ -818,7 +818,7 @@ export function createApiRoutesHandler({
           clearLoginFailures(normalizedId);
           const currentSession = await getOrCreateSession(request, response, activeStore);
           const sessionId = randomBytes(32).toString("base64url");
-          const session = activeStore.createLoginSession({
+          const session = await activeStore.createLoginSession({
             currentSessionId: currentSession.id,
             sessionId,
             userId: user.id,
@@ -841,7 +841,7 @@ export function createApiRoutesHandler({
         }
 
         if (request.method === "POST" && url.pathname === "/api/auth/logout") {
-          const currentSession = activeStore.get(
+          const currentSession = await activeStore.get(
             cookieValue(request, SESSION_COOKIE),
           );
           if (!currentSession) {
@@ -849,7 +849,7 @@ export function createApiRoutesHandler({
             return true;
           }
           const sessionId = randomBytes(32).toString("base64url");
-          const guest = activeStore.createGuestAfterLogout({
+          const guest = await activeStore.createGuestAfterLogout({
             currentSessionId: currentSession.id,
             sessionId,
             balance: STARTING_BALANCE,
@@ -868,7 +868,7 @@ export function createApiRoutesHandler({
           request.method === "POST" &&
           url.pathname === "/api/account/profile"
         ) {
-          const currentSession = activeStore.get(
+          const currentSession = await activeStore.get(
             cookieValue(request, SESSION_COOKIE),
           );
           if (!currentSession?.account) {
@@ -896,7 +896,7 @@ export function createApiRoutesHandler({
               ? normalizePreferredCurrency(input.preferredCurrency)
               : undefined;
           try {
-            const updated = activeStore.updateProfile(currentSession.id, {
+            const updated = await activeStore.updateProfile(currentSession.id, {
               displayName: input.displayName.trim(),
               leaderboardOptIn: input.leaderboardOptIn,
               country,
@@ -918,7 +918,7 @@ export function createApiRoutesHandler({
           request.method === "POST" &&
           url.pathname === "/api/rewards/daily"
         ) {
-          const currentSession = activeStore.get(
+          const currentSession = await activeStore.get(
             cookieValue(request, SESSION_COOKIE),
           );
           if (!currentSession?.account) {
@@ -927,7 +927,7 @@ export function createApiRoutesHandler({
             });
             return true;
           }
-          const reward = activeStore.claimDailyReward(currentSession.id, {
+          const reward = await activeStore.claimDailyReward(currentSession.id, {
             amount: DAILY_REWARD,
             day: new Date().toISOString().slice(0, 10),
           });
@@ -964,7 +964,7 @@ export function createApiRoutesHandler({
             });
             return true;
           }
-          const updated = activeStore.resetGuestBalance(session.id, STARTING_BALANCE);
+          const updated = await activeStore.resetGuestBalance(session.id, STARTING_BALANCE);
           sendJson(response, 200, {
             balance: updated?.balance ?? STARTING_BALANCE,
             authenticated: false,

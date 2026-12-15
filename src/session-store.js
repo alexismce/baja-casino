@@ -1188,18 +1188,138 @@ function createPostgresSessionStore(databaseUrl) {
   }
 
   let initialized = false;
+  let initializationPromise = null;
   function ensureInitialized() {
     if (initialized) return Promise.resolve();
-    return (async () => {
-      await pool.query("SELECT 1");
-      await pool.query(`
-        CREATE TABLE IF NOT EXISTS accounts (...);
-      `);
-      initialized = true;
-    })();
+    if (!initializationPromise) {
+      initializationPromise = (async () => {
+        const client = await pool.connect();
+        try {
+          await client.query("SELECT 1");
+          await client.query("BEGIN");
+          await client.query(`
+            CREATE TABLE IF NOT EXISTS accounts (
+              id TEXT PRIMARY KEY,
+              email TEXT NOT NULL UNIQUE,
+              username TEXT UNIQUE,
+              display_name TEXT NOT NULL UNIQUE,
+              password_salt TEXT NOT NULL,
+              password_hash TEXT NOT NULL,
+              role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+              balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
+              best_balance INTEGER NOT NULL DEFAULT 0 CHECK (best_balance >= 0),
+              games_played INTEGER NOT NULL DEFAULT 0,
+              wins INTEGER NOT NULL DEFAULT 0,
+              slots_played INTEGER NOT NULL DEFAULT 0,
+              blackjack_played INTEGER NOT NULL DEFAULT 0,
+              roulette_played INTEGER NOT NULL DEFAULT 0,
+              baccarat_played INTEGER NOT NULL DEFAULT 0,
+              craps_played INTEGER NOT NULL DEFAULT 0,
+              threecard_played INTEGER NOT NULL DEFAULT 0,
+              poker_played INTEGER NOT NULL DEFAULT 0,
+              coin_played INTEGER NOT NULL DEFAULT 0,
+              country TEXT NOT NULL DEFAULT 'US',
+              preferred_currency TEXT CHECK (preferred_currency IN ('USD', 'MXN')),
+              leaderboard_opt_in INTEGER NOT NULL DEFAULT 0 CHECK (leaderboard_opt_in IN (0, 1)),
+              last_daily_reward_day TEXT,
+              blackjack_state TEXT,
+              poker_state TEXT,
+              created_at BIGINT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS sessions (
+              id TEXT PRIMARY KEY,
+              balance INTEGER NOT NULL CHECK (balance >= 0),
+              created_at BIGINT NOT NULL,
+              user_id TEXT REFERENCES accounts(id) ON DELETE CASCADE,
+              blackjack_state TEXT,
+              poker_state TEXT
+            );
+            CREATE TABLE IF NOT EXISTS game_receipts (
+              id BIGSERIAL PRIMARY KEY,
+              scope_id TEXT NOT NULL,
+              request_id TEXT NOT NULL,
+              command_type TEXT NOT NULL,
+              payload_hash TEXT NOT NULL,
+              response_json TEXT NOT NULL,
+              balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+              created_at BIGINT NOT NULL,
+              UNIQUE (scope_id, request_id)
+            );
+            CREATE INDEX IF NOT EXISTS game_receipts_scope_idx ON game_receipts (scope_id, request_id);
+            CREATE INDEX IF NOT EXISTS game_receipts_created_idx ON game_receipts (created_at);
+            CREATE TABLE IF NOT EXISTS user_achievements (
+              user_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+              achievement_id TEXT NOT NULL,
+              unlocked_at INTEGER NOT NULL,
+              PRIMARY KEY (user_id, achievement_id)
+            );
+            CREATE TABLE IF NOT EXISTS demo_wallet_transactions (
+              id SERIAL PRIMARY KEY,
+              user_id TEXT NOT NULL REFERENCES accounts(id),
+              request_id TEXT NOT NULL,
+              kind TEXT NOT NULL CHECK (kind IN ('deposit', 'withdrawal')),
+              method TEXT NOT NULL CHECK (method IN ('paypal', 'bank')),
+              amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 10000),
+              balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+              created_at INTEGER NOT NULL,
+              UNIQUE (user_id, request_id)
+            );
+            CREATE TABLE IF NOT EXISTS admin_credit_adjustments (
+              id SERIAL PRIMARY KEY,
+              user_id TEXT NOT NULL REFERENCES accounts(id),
+              amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 100000),
+              balance_before INTEGER NOT NULL CHECK (balance_before >= 0),
+              balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+              note TEXT,
+              created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS wallet_payment_methods (
+              id TEXT PRIMARY KEY,
+              user_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+              type TEXT NOT NULL CHECK (type IN ('card', 'bank', 'paypal')),
+              brand TEXT NOT NULL,
+              label TEXT NOT NULL,
+              holder_name TEXT NOT NULL,
+              last4 TEXT NOT NULL,
+              expiry TEXT,
+              is_default INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
+              created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS wallet_ledger (
+              id SERIAL PRIMARY KEY,
+              user_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+              request_id TEXT NOT NULL,
+              reference_code TEXT NOT NULL,
+              kind TEXT NOT NULL CHECK (kind IN ('deposit', 'withdrawal')),
+              method_type TEXT NOT NULL CHECK (method_type IN ('card', 'bank', 'paypal')),
+              method_label TEXT NOT NULL,
+              amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 10000),
+              bonus_amount INTEGER NOT NULL DEFAULT 0 CHECK (bonus_amount >= 0),
+              currency TEXT NOT NULL DEFAULT 'USD' CHECK (currency IN ('USD', 'MXN')),
+              money_cents INTEGER NOT NULL,
+              balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+              status TEXT NOT NULL DEFAULT 'completed',
+              created_at INTEGER NOT NULL,
+              UNIQUE (user_id, request_id)
+            );
+          `);
+          await client.query("COMMIT");
+        } catch (error) {
+          try {
+            await client.query("ROLLBACK");
+          } catch {}
+          throw error;
+        } finally {
+          client.release();
+        }
+        initialized = true;
+      })();
+    }
+    return initializationPromise;
   }
 
   async function q(sql, params = []) {
+    await ensureInitialized();
     const client = await pool.connect();
     try {
       const result = await client.query(sql, params);
@@ -1310,6 +1430,8 @@ function createPostgresSessionStore(databaseUrl) {
         } catch (error) {
           await client.query("ROLLBACK");
           throw error;
+        } finally {
+          client.release();
         }
       });
     },
@@ -1328,6 +1450,8 @@ function createPostgresSessionStore(databaseUrl) {
         } catch (error) {
           await client.query("ROLLBACK");
           throw error;
+        } finally {
+          client.release();
         }
       });
     },
@@ -1430,6 +1554,8 @@ function createPostgresSessionStore(databaseUrl) {
         } catch (error) {
           await client.query("ROLLBACK");
           throw error;
+        } finally {
+          client.release();
         }
       });
     },
@@ -1481,6 +1607,8 @@ function createPostgresSessionStore(databaseUrl) {
         } catch (error) {
           await client.query("ROLLBACK");
           throw error;
+        } finally {
+          client.release();
         }
       });
     },
@@ -1526,6 +1654,8 @@ function createPostgresSessionStore(databaseUrl) {
         } catch (error) {
           await client.query("ROLLBACK");
           throw error;
+        } finally {
+          client.release();
         }
       });
     },
@@ -1562,6 +1692,8 @@ function createPostgresSessionStore(databaseUrl) {
         } catch (error) {
           await client.query("ROLLBACK");
           throw error;
+        } finally {
+          client.release();
         }
       });
     },
@@ -1581,6 +1713,8 @@ function createPostgresSessionStore(databaseUrl) {
         } catch (error) {
           await client.query("ROLLBACK");
           throw error;
+        } finally {
+          client.release();
         }
       });
     },
@@ -1603,6 +1737,8 @@ function createPostgresSessionStore(databaseUrl) {
         } catch (error) {
           await client.query("ROLLBACK");
           throw error;
+        } finally {
+          client.release();
         }
       });
     },
@@ -1717,6 +1853,8 @@ function createPostgresSessionStore(databaseUrl) {
         } catch (error) {
           await client.query("ROLLBACK");
           throw error;
+        } finally {
+          client.release();
         }
       });
     },
@@ -1751,11 +1889,10 @@ function createPostgresSessionStore(databaseUrl) {
       const normalized = String(search).trim().toLowerCase().replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
       const pattern = `%${normalized}%`;
       const rows = await q(
-        `SELECT id, email, username, role, display_name AS displayName, balance, best_balance AS bestBalance, games_played AS gamesPlayed, wins, leaderboard_opt_in AS leaderboardOptIn, created_at AS createdAt FROM accounts WHERE LOWER(email) LIKE $1 ESCAPE '\\' OR LOWER(COALESCE(username, '')) LIKE $2 ESCAPE '\\' OR display_name LIKE $3 ESCAPE '\\' ORDER BY display_name ASC LIMIT 50`,
+        `SELECT id, email, username, role, display_name AS displayName, balance, best_balance AS bestBalance, games_played AS gamesPlayed, wins, leaderboard_opt_in AS leaderboardOptIn, created_at AS createdAt FROM accounts WHERE LOWER(email) LIKE $1 ESCAPE '\\' OR LOWER(COALESCE(username, '')) LIKE $2 ESCAPE '\\' OR LOWER(display_name) LIKE $3 ESCAPE '\\' ORDER BY display_name ASC LIMIT 50`,
         [pattern, pattern, pattern]
       );
-      const adjustments = await this.listAdminCreditAdjustments(25);
-      return { users: rows, adjustments };
+      return rows;
     },
     async listAdminCreditAdjustments(limit = 25) {
       const rows = await q(
@@ -1837,6 +1974,8 @@ function createPostgresSessionStore(databaseUrl) {
         } catch (error) {
           await client.query("ROLLBACK");
           throw error;
+        } finally {
+          client.release();
         }
       });
     },

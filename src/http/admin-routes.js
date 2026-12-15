@@ -73,7 +73,7 @@ export function createAdminHandler({
     const hasValidToken = tokenConfigured && validAdminToken(request);
     const sessionId =
       typeof cookieValue === "function" ? cookieValue(request, sessionCookie) : null;
-    const session = sessionId && typeof store?.get === "function" ? store.get(sessionId) : null;
+    const session = sessionId && typeof store?.get === "function" ? await store.get(sessionId) : null;
     const isAdminSession = Boolean(session?.account && session.account.role === "admin");
 
     if (tokenConfigured && suppliedTokenHeader !== undefined && !hasValidToken) {
@@ -120,8 +120,8 @@ export function createAdminHandler({
     if (request.method === "GET" && url.pathname === "/api/admin/metrics") {
       sendJson(response, 200, {
         activeSockets: getActiveSocketCount(),
-        ...store.aggregateGameExposure(),
-        stats: store.aggregateGameStats(),
+        ...await store.aggregateGameExposure(),
+        stats: await store.aggregateGameStats(),
         currencies: CURRENCY_CONFIG,
         controls: controls.getAdminConfig(),
         slots: getSlotConfiguration(),
@@ -132,7 +132,7 @@ export function createAdminHandler({
 
     if (request.method === "GET" && url.pathname === "/api/admin/health") {
       const memory = process.memoryUsage();
-      const database = store.databaseHealth();
+      const database = await store.databaseHealth();
       sendJson(response, 200, {
         ok: database.ok,
         database,
@@ -150,15 +150,15 @@ export function createAdminHandler({
 
     if (request.method === "GET" && url.pathname === "/api/admin/users") {
       sendJson(response, 200, {
-        users: store.adminUsers(url.searchParams.get("search") ?? ""),
-        adjustments: store.listAdminCreditAdjustments(25),
+        users: await store.adminUsers(url.searchParams.get("search") ?? ""),
+        adjustments: await store.listAdminCreditAdjustments(25),
       });
       return true;
     }
 
     if (request.method === "GET" && url.pathname === "/api/admin/credits/history") {
       sendJson(response, 200, {
-        adjustments: store.listAdminCreditAdjustments(50),
+        adjustments: await store.listAdminCreditAdjustments(50),
       });
       return true;
     }
@@ -181,7 +181,7 @@ export function createAdminHandler({
         });
         return true;
       }
-      const result = store.adminAddUserCredits({
+      const result = await store.adminAddUserCredits({
         identifier: normalizedLookup,
         amount: input.amount,
         note: note || null,
