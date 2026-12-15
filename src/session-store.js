@@ -1846,6 +1846,28 @@ function createPostgresSessionStore(databaseUrl) {
       );
       return Number(rows[0]?.total ?? 0);
     },
+    async function countMalformedJsonRows() {
+      const checks = [
+        ["sessions", "blackjack_state"],
+        ["sessions", "poker_state"],
+        ["accounts", "blackjack_state"],
+        ["accounts", "poker_state"],
+      ];
+      let invalid = 0;
+      for (const [table, col] of checks) {
+        const rows = await q(
+          `SELECT ${col}::text AS raw_val FROM ${table} WHERE ${col} IS NOT NULL`
+        );
+        for (const row of rows) {
+          try {
+            JSON.parse(row.raw_val);
+          } catch {
+            invalid += 1;
+          }
+        }
+      }
+      return invalid;
+    }
     async databaseHealth() {
       let integrity = "unknown";
       let foreignKeysEnabled = true;
@@ -1859,19 +1881,13 @@ function createPostgresSessionStore(databaseUrl) {
         integrity = "error";
       }
       try {
-        const malformedRows = await q(
-          `SELECT
-            (SELECT COUNT(*) FROM sessions WHERE blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
-            + (SELECT COUNT(*) FROM sessions WHERE poker_state IS NOT NULL AND NOT json_valid(poker_state))
-            + (SELECT COUNT(*) FROM accounts WHERE blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
-            + (SELECT COUNT(*) FROM accounts WHERE poker_state IS NOT NULL AND NOT json_valid(poker_state)) AS count`
-        );
-        malformedState = Number(malformedRows[0]?.count ?? 0);
+        malformedState = await countMalformedJsonRows();
       } catch {
         malformedState = -1;
       }
       return {
         ok: integrity === "ok" && malformedState === 0,
+        driver: "postgres",
         integrity,
         journalMode,
         foreignKeysEnabled,
@@ -1950,14 +1966,7 @@ function createPostgresSessionStore(databaseUrl) {
         diagnostics.integrityError = error.message;
       }
       try {
-        const malformed = await q(
-          `SELECT
-            (SELECT COUNT(*) FROM sessions WHERE blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
-            + (SELECT COUNT(*) FROM sessions WHERE poker_state IS NOT NULL AND NOT json_valid(poker_state))
-            + (SELECT COUNT(*) FROM accounts WHERE blackjack_state IS NOT NULL AND NOT json_valid(blackjack_state))
-            + (SELECT COUNT(*) FROM accounts WHERE poker_state IS NOT NULL AND NOT json_valid(poker_state)) AS count`
-        );
-        diagnostics.malformedSessions = Number(malformed[0]?.count ?? 0);
+        diagnostics.malformedSessions = await countMalformedJsonRows();
       } catch (error) {
         diagnostics.malformedSessionsError = error.message;
       }
