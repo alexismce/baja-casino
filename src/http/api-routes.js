@@ -106,9 +106,13 @@ export function createApiRoutesHandler({
     const activeStore = storeOverride || store;
 
         if (request.method === "GET" && url.pathname === "/api/health") {
-          const database = activeStore.databaseHealth
-            ? activeStore.databaseHealth()
+          const rawDatabaseHealth = activeStore.databaseHealth
+            ? await activeStore.databaseHealth()
             : { ok: true, driver: "sqlite" };
+          const database =
+            rawDatabaseHealth && typeof rawDatabaseHealth === "object"
+              ? rawDatabaseHealth
+              : { ok: false, driver: "postgres" };
           const isAdminRequest = (() => {
             const token = request.headers["x-admin-token"];
             const expected = process.env.ADMIN_TOKEN;
@@ -159,11 +163,10 @@ export function createApiRoutesHandler({
           let diagnostics = database;
           if (typeof activeStore.getHealthDiagnostics === "function") {
             try {
-              const result = activeStore.getHealthDiagnostics();
-              diagnostics =
-                result instanceof Promise
-                  ? undefined
-                  : { ...database, ...result };
+              const result = await activeStore.getHealthDiagnostics();
+              if (result && typeof result === "object") {
+                diagnostics = { ...database, ...result };
+              }
             } catch {}
           }
           sendJson(response, database.ok ? 200 : 503, {
