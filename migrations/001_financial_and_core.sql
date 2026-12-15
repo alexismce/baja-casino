@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
   username TEXT UNIQUE,
-  display_name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  display_name TEXT NOT NULL UNIQUE,
   password_salt TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
@@ -274,3 +274,5 @@ END $$;
 CREATE INDEX IF NOT EXISTS accounts_email_idx ON accounts (LOWER(email));
 CREATE INDEX IF NOT EXISTS accounts_username_idx ON accounts (LOWER(username));
 CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS accounts_display_name_lower_idx ON accounts (LOWER(display_name));
