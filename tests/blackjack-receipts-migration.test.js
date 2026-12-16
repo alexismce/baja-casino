@@ -147,3 +147,136 @@ describe("Guest to account game_receipts migration", () => {
     database.close();
   });
 });
+
+describe("register() transaction rollback and receipt cleanup", () => {
+  // These assertions exercise the transaction/rollback shape shared by the
+  // SQLite and PostgreSQL stores. No PostgreSQL server is available in local
+  // dev or CI, so the SQLite store is used to assert that a failed register()
+  // rolls back atomically and leaves no partial account or orphaned receipts.
+  function seedConflictingAccount(database, now) {
+    database
+      .prepare(
+        `INSERT INTO users (id, email, username, password_salt, password_hash, display_name, balance, best_balance, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run("existing-user", "taken@example.com", "takenuser", "salt", "hash", "Taken User", 100, 100, now);
+  }
+
+  function createGuestWithReceipt(store, now, guestId) {
+    const guest = store.create(guestId, 500, now);
+    assert.ok(guest);
+    assert.equal(guest.userId, null);
+    const anonScope = `session:${guest.id}`;
+    store.saveGameReceipt({
+      scopeId: anonScope,
+      requestId: "guest-receipt-1",
+      commandType: "instant_play",
+      payloadHash: "hash-guest-receipt",
+      response: { balance: 500, ok: true },
+      createdAt: now,
+    });
+    return { guest, anonScope };
+  }
+
+  function openTempStore() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "baja-casino-test-"));
+    const dbPath = path.join(dir, "store.sqlite");
+    const database = new Database(dbPath);
+    const store = createSessionStore(database);
+    return { dir, database, store };
+  }
+
+  it("rolls back account creation and leaves the guest session intact on email conflict", () => {
+    const { dir, database, store } = openTempStore();
+    const now = Date.now();
+
+    seedConflictingAccount(database, now);
+    const { guest, anonScope } = createGuestWithReceipt(store, now, "guest-1");
+
+    let error;
+    try {
+      store.register({
+        anonymousSessionId: guest.id,
+        sessionId: "sess-rollback-email",
+        userId: "existing-user",
+        email: "taken@example.com",
+        passwordSalt: "salt",
+        passwordHash: "hash",
+        displayName: "Other Display",
+        createdAt: now,
+      });
+    } catch (err) {
+      error = err;
+    }
+    assert.ok(error, "register() should throw a unique constraint error on conflicting email");
+    assert.equal(error.code, "SQLITE_CONSTRAINT_UNIQUE");
+
+    // The guest session survived the rollback intact.
+    const stillGuest = store.get(guest.id);
+    assert.ok(stillGuest, "Guest session should survive the rollback");
+    assert.equal(stillGuest.balance, 500, "Guest balance should be preserved after rollback");
+    assert.equal(stillGuest.userId, null, "Guest should not be linked to a partial account");
+
+    // No partial account was created for the conflicting identifiers.
+    const accountCount = database
+      .prepare("SELECT COUNT(*) AS count FROM users WHERE id = ? OR email = ? OR display_name = ?")
+      .get("existing-user", "taken@example.com", "Taken User").count;
+    assert.equal(accountCount, 1, "Only the pre-seeded account should exist");
+
+    // The failed transaction migrated nothing: the guest receipt remains at the guest scope.
+    const receipt = store.getGameReceipt(anonScope, "guest-receipt-1");
+    assert.ok(receipt, "Guest receipt should remain at its original scope after rollback");
+    assert.equal(receipt.payloadHash, "hash-guest-receipt");
+
+    database.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("rolls back account creation and leaves receipts at guest scope on display name conflict", () => {
+    const { dir, database, store } = openTempStore();
+    const now = Date.now();
+
+    seedConflictingAccount(database, now);
+    const { guest, anonScope } = createGuestWithReceipt(store, now, "guest-2");
+
+    let error;
+    try {
+      store.register({
+        anonymousSessionId: guest.id,
+        sessionId: "sess-rollback-display",
+        userId: "new-user-" + now,
+        email: "different@example.com",
+        passwordSalt: "salt",
+        passwordHash: "hash",
+        displayName: "Taken User",
+        createdAt: now,
+      });
+    } catch (err) {
+      error = err;
+    }
+    assert.ok(error, "register() should throw a unique constraint error on conflicting display name");
+    assert.equal(error.code, "SQLITE_CONSTRAINT_UNIQUE");
+
+    const stillGuest = store.get(guest.id);
+    assert.ok(stillGuest, "Guest session should survive the rollback");
+    assert.equal(stillGuest.balance, 500, "Guest balance should be preserved after rollback");
+
+    // Only the pre-seeded account exists; no partial account from the failed register.
+    const attemptedAccount = database
+      .prepare("SELECT COUNT(*) AS count FROM users WHERE id = ? OR email = ?")
+      .get("new-user-" + now, "different@example.com").count;
+    assert.equal(attemptedAccount, 0, "No partial account should exist after rollback");
+
+    // No receipts were migrated to a user scope by the failed transaction.
+    assert.equal(
+      store.getGameReceipt(`user:new-user-${now}`, "guest-receipt-1"),
+      null,
+      "No receipts should have been migrated on failure"
+    );
+    const stillAtGuest = store.getGameReceipt(anonScope, "guest-receipt-1");
+    assert.ok(stillAtGuest, "Guest receipt should remain at the guest session scope");
+
+    database.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});

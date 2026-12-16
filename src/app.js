@@ -910,6 +910,10 @@ function safeUserError(error) {
   if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
     return "That email, username, or display name is already in use.";
   }
+  if (error.code === "23505") {
+    // PostgreSQL unique constraint violation
+    return "That email, username, or display name is already in use.";
+  }
   throw error;
 }
 
