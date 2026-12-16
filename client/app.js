@@ -4729,7 +4729,7 @@ function enterTableGame(mode, { pushHistory = true } = {}) {
     spinLabel.textContent = "Hand in play";
   } else if (pokerActive && mode === "poker") {
     resultDisplay.className = "result";
-    if (response.resumed) { resultDisplay.textContent = "Video poker hand resumed. Choose cards to hold, then draw."; } else { resultDisplay.textContent = "Choose cards to hold, then draw."; }
+    resultDisplay.textContent = "Choose cards to hold, then draw.";
     spinLabel.textContent = "Draw";
   }
   window.scrollTo({ top: 0, behavior: REDUCE_MOTION ? "auto" : "smooth" });
@@ -4972,7 +4972,7 @@ function applyVideoPokerStart(response) {
   loungeScene.showVideoPokerState(response.state);
   void playCue("deal", { count: 5 });
   resultDisplay.className = "result";
-  if (response.resumed) { resultDisplay.textContent = "Video poker hand resumed. Choose cards to hold, then draw."; } else { resultDisplay.textContent = "Choose cards to hold, then draw."; }
+  resultDisplay.textContent = "Choose cards to hold, then draw.";
   spinLabel.textContent = "Draw";
   betInput.disabled = true;
   updateConnection(socket.connected);
