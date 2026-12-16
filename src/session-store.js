@@ -1487,13 +1487,13 @@ function createPostgresSessionStore(databaseUrl) {
       if (!session) throw new Error("Cannot update a missing player session.");
       return this.persist(session, changes);
     },
-    persist(session, changes) {
+    async persist(session, changes) {
       const { balance, gameResult } = changes;
       const blackjack = Object.hasOwn(changes, "blackjack") ? changes.blackjack : session.blackjack;
       const poker = Object.hasOwn(changes, "poker") ? changes.poker : session.poker;
       const serializedHand = blackjack ? JSON.stringify(blackjack) : null;
       const serializedPokerHand = poker ? JSON.stringify(poker) : null;
-      return pool.connect(async (client) => {
+      const client = await pool.connect();
         try {
           await client.query("BEGIN");
           let result;
@@ -1567,7 +1567,6 @@ function createPostgresSessionStore(databaseUrl) {
         } finally {
           client.release();
         }
-      });
     },
     async getGameReceipt(scopeId, requestId) {
       const rows = await q(
@@ -1599,28 +1598,28 @@ function createPostgresSessionStore(databaseUrl) {
     async claimDailyReward(id, { amount, day }) {
       const session = await this.get(id);
       if (!session?.userId) return { error: "Sign in to claim the daily demo-credit grant." };
-      return pool.connect(async (client) => {
-        try {
-          await client.query("BEGIN");
-          const result = await client.query(
-            `UPDATE accounts SET balance = balance + $1, best_balance = GREATEST(best_balance, balance + $1), last_daily_reward_day = $3
-             WHERE id = $4 AND (last_daily_reward_day IS NULL OR last_daily_reward_day <> $5)
-             RETURNING id`,
-            [amount, amount, day, session.userId, day]
-          );
-          if (result.rowCount !== 1) {
-            await client.query("ROLLBACK");
-            return { error: "Today's demo-credit grant has already been claimed." };
-          }
-          await client.query("COMMIT");
-          return { session: await this.get(id), amount };
-        } catch (error) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const result = await client.query(
+          `UPDATE accounts SET balance = balance + $1, best_balance = GREATEST(best_balance, balance + $1), last_daily_reward_day = $3
+           WHERE id = $4 AND (last_daily_reward_day IS NULL OR last_daily_reward_day <> $5)
+           RETURNING id`,
+          [amount, amount, day, session.userId, day]
+        );
+        if (result.rowCount !== 1) {
           await client.query("ROLLBACK");
-          throw error;
-        } finally {
-          client.release();
+          return { error: "Today's demo-credit grant has already been claimed." };
         }
-      });
+        await client.query("COMMIT");
+        return { session: await this.get(id), amount };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
     },
     async demoWalletHistory(id) {
       const session = await this.get(id);
@@ -1632,42 +1631,42 @@ function createPostgresSessionStore(databaseUrl) {
       return rows;
     },
     async demoWalletTransfer(id, { requestId, kind, method, amount }) {
-      return pool.connect(async (client) => {
-        try {
-          await client.query("BEGIN");
-          const session = await this.get(id);
-          if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to use the demo wallet." }; }
-          const previous = await q("SELECT kind, method, amount, balance_after AS balanceAfter, created_at AS createdAt FROM demo_wallet_transactions WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
-          if (previous[0]) {
-            if (previous[0].kind !== kind || previous[0].method !== method || previous[0].amount !== amount) {
-              await client.query("ROLLBACK");
-              return { error: "This request ID was already used for a different simulation." };
-            }
-            await client.query("COMMIT");
-            return { balance: session.balance, transaction: previous[0], duplicate: true };
-          }
-          if (kind === "withdrawal" && amount > session.balance) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const session = await this.get(id);
+        if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to use the demo wallet." }; }
+        const previous = await q("SELECT kind, method, amount, balance_after AS balanceAfter, created_at AS createdAt FROM demo_wallet_transactions WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
+        if (previous[0]) {
+          if (previous[0].kind !== kind || previous[0].method !== method || previous[0].amount !== amount) {
             await client.query("ROLLBACK");
-            return { error: "The simulated withdrawal exceeds your available demo credits." };
+            return { error: "This request ID was already used for a different simulation." };
           }
-          const balance = session.balance + (kind === "deposit" ? amount : -amount);
-          if (!Number.isSafeInteger(balance)) { await client.query("ROLLBACK"); return { error: "The demo balance is too large." }; }
-          await client.query("UPDATE sessions SET balance = $1 WHERE id = $2 AND user_id IS NULL", [balance, session.id]);
-          await this.persist(session, { balance });
-          await client.query(
-            "INSERT INTO demo_wallet_transactions (user_id, request_id, kind, method, amount, balance_after, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-            [session.userId, requestId, kind, method, amount, balance, Date.now()]
-          );
-          const rows = await q("SELECT kind, method, amount, balance_after AS balanceAfter, created_at AS createdAt FROM demo_wallet_transactions WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
           await client.query("COMMIT");
-          return { balance, transaction: rows[0], duplicate: false };
-        } catch (error) {
-          await client.query("ROLLBACK");
-          throw error;
-        } finally {
-          client.release();
+          return { balance: session.balance, transaction: previous[0], duplicate: true };
         }
-      });
+        if (kind === "withdrawal" && amount > session.balance) {
+          await client.query("ROLLBACK");
+          return { error: "The simulated withdrawal exceeds your available demo credits." };
+        }
+        const balance = session.balance + (kind === "deposit" ? amount : -amount);
+        if (!Number.isSafeInteger(balance)) { await client.query("ROLLBACK"); return { error: "The demo balance is too large." }; }
+        await client.query("UPDATE sessions SET balance = $1 WHERE id = $2 AND user_id IS NULL", [balance, session.id]);
+        await this.persist(session, { balance });
+        await client.query(
+          "INSERT INTO demo_wallet_transactions (user_id, request_id, kind, method, amount, balance_after, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+          [session.userId, requestId, kind, method, amount, balance, Date.now()]
+        );
+        const rows = await q("SELECT kind, method, amount, balance_after AS balanceAfter, created_at AS createdAt FROM demo_wallet_transactions WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
+        await client.query("COMMIT");
+        return { balance, transaction: rows[0], duplicate: false };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
     },
     async listPaymentMethods(id) {
       const session = await this.get(id);
@@ -1679,78 +1678,78 @@ function createPostgresSessionStore(databaseUrl) {
       return rows.map((row) => ({ ...row, isDefault: Boolean(row.isDefault) }));
     },
     async addPaymentMethod(id, { methodId, type, brand, label, holderName, last4, expiry = null, setDefault = false }) {
-      return pool.connect(async (client) => {
-        try {
-          await client.query("BEGIN");
-          const session = await this.get(id);
-          if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to link a card or bank account.", status: 401 }; }
-          const existing = await q("SELECT id FROM wallet_payment_methods WHERE user_id = $1", [session.userId]);
-          if (existing.length >= 10) { await client.query("ROLLBACK"); return { error: "You can save up to 10 payment methods. Remove one first.", status: 409 }; }
-          const makeDefault = setDefault || existing.length === 0;
-          if (makeDefault) await client.query("UPDATE wallet_payment_methods SET is_default = 0 WHERE user_id = $1", [session.userId]);
-          await client.query(
-            "INSERT INTO wallet_payment_methods (id, user_id, type, brand, label, holder_name, last4, expiry, is_default, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
-            [methodId, session.userId, type, brand, label, holderName, last4, expiry, makeDefault ? 1 : 0, Date.now()]
-          );
-          const methodRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
-          const allRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
-          await client.query("COMMIT");
-          return {
-            method: { ...methodRows[0], isDefault: makeDefault },
-            methods: allRows.map((row) => ({ ...row, isDefault: Boolean(row.isDefault) })),
-          };
-        } catch (error) {
-          await client.query("ROLLBACK");
-          throw error;
-        } finally {
-          client.release();
-        }
-      });
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const session = await this.get(id);
+        if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to link a card or bank account.", status: 401 }; }
+        const existing = await q("SELECT id FROM wallet_payment_methods WHERE user_id = $1", [session.userId]);
+        if (existing.length >= 10) { await client.query("ROLLBACK"); return { error: "You can save up to 10 payment methods. Remove one first.", status: 409 }; }
+        const makeDefault = setDefault || existing.length === 0;
+        if (makeDefault) await client.query("UPDATE wallet_payment_methods SET is_default = 0 WHERE user_id = $1", [session.userId]);
+        await client.query(
+          "INSERT INTO wallet_payment_methods (id, user_id, type, brand, label, holder_name, last4, expiry, is_default, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+          [methodId, session.userId, type, brand, label, holderName, last4, expiry, makeDefault ? 1 : 0, Date.now()]
+        );
+        const methodRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+        const allRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
+        await client.query("COMMIT");
+        return {
+          method: { ...methodRows[0], isDefault: makeDefault },
+          methods: allRows.map((row) => ({ ...row, isDefault: Boolean(row.isDefault) })),
+        };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
     },
     async setDefaultPaymentMethod(id, methodId) {
-      return pool.connect(async (client) => {
-        try {
-          await client.query("BEGIN");
-          const session = await this.get(id);
-          if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to manage payment methods.", status: 401 }; }
-          const found = await q("SELECT id FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
-          if (!found[0]) { await client.query("ROLLBACK"); return { error: "Payment method not found.", status: 404 }; }
-          await client.query("UPDATE wallet_payment_methods SET is_default = 0 WHERE user_id = $1", [session.userId]);
-          await client.query("UPDATE wallet_payment_methods SET is_default = 1 WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
-          const allRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
-          await client.query("COMMIT");
-          return { methods: allRows.map((row) => ({ ...row, isDefault: Boolean(row.isDefault) })) };
-        } catch (error) {
-          await client.query("ROLLBACK");
-          throw error;
-        } finally {
-          client.release();
-        }
-      });
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const session = await this.get(id);
+        if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to manage payment methods.", status: 401 }; }
+        const found = await q("SELECT id FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+        if (!found[0]) { await client.query("ROLLBACK"); return { error: "Payment method not found.", status: 404 }; }
+        await client.query("UPDATE wallet_payment_methods SET is_default = 0 WHERE user_id = $1", [session.userId]);
+        await client.query("UPDATE wallet_payment_methods SET is_default = 1 WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+        const allRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
+        await client.query("COMMIT");
+        return { methods: allRows.map((row) => ({ ...row, isDefault: Boolean(row.isDefault) })) };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
     },
     async deletePaymentMethod(id, methodId) {
-      return pool.connect(async (client) => {
-        try {
-          await client.query("BEGIN");
-          const session = await this.get(id);
-          if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to manage payment methods.", status: 401 }; }
-          const found = await q("SELECT id, is_default FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
-          if (!found[0]) { await client.query("ROLLBACK"); return { error: "Payment method not found.", status: 404 }; }
-          await client.query("DELETE FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
-          const remaining = await q("SELECT id FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
-          if (found[0].is_default && remaining.length > 0) {
-            await client.query("UPDATE wallet_payment_methods SET is_default = 1 WHERE id = $1 AND user_id = $2", [remaining[0].id, session.userId]);
-          }
-          const allRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
-          await client.query("COMMIT");
-          return { methods: allRows.map((row) => ({ ...row, isDefault: Boolean(row.isDefault) })) };
-        } catch (error) {
-          await client.query("ROLLBACK");
-          throw error;
-        } finally {
-          client.release();
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const session = await this.get(id);
+        if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to manage payment methods.", status: 401 }; }
+        const found = await q("SELECT id, is_default FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+        if (!found[0]) { await client.query("ROLLBACK"); return { error: "Payment method not found.", status: 404 }; }
+        await client.query("DELETE FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+        const remaining = await q("SELECT id FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
+        if (found[0].is_default && remaining.length > 0) {
+          await client.query("UPDATE wallet_payment_methods SET is_default = 1 WHERE id = $1 AND user_id = $2", [remaining[0].id, session.userId]);
         }
-      });
+        const allRows = await q("SELECT id, type, brand, label, holder_name AS holderName, last4, expiry, is_default AS isDefault, created_at AS createdAt FROM wallet_payment_methods WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC", [session.userId]);
+        await client.query("COMMIT");
+        return { methods: allRows.map((row) => ({ ...row, isDefault: Boolean(row.isDefault) })) };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
     },
     async walletSummary(id) {
       const session = await this.get(id);
@@ -1805,68 +1804,68 @@ function createPostgresSessionStore(databaseUrl) {
       };
     },
     async walletTransfer(id, { requestId, referenceCode, kind, methodId = null, methodType, methodLabel, amount, currency = "USD" }) {
-      return pool.connect(async (client) => {
-        try {
-          await client.query("BEGIN");
-          const session = await this.get(id);
-          if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to use the Cashier Wallet.", status: 401 }; }
-          const previous = await q("SELECT kind, amount FROM wallet_ledger WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
-          if (previous[0]) {
-            if (previous[0].kind !== kind || previous[0].amount !== amount) {
-              await client.query("ROLLBACK");
-              return { error: "This request ID was already used for a different transfer.", status: 409 };
-            }
-            await client.query("COMMIT");
-            return { balance: session.balance, transaction: previous[0], totals: await this.walletTotals(session.userId), duplicate: true };
-          }
-          let resolvedType = methodType;
-          let resolvedLabel = methodLabel;
-          if (methodId) {
-            const savedMethod = await q("SELECT type, brand, last4 FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
-            if (!savedMethod[0]) { await client.query("ROLLBACK"); return { error: "Selected card or bank account was not found.", status: 404 }; }
-            resolvedType = savedMethod[0].type;
-            resolvedLabel = savedMethod[0].type === "paypal"
-              ? `${savedMethod[0].brand} (${savedMethod[0].last4})`
-              : `${savedMethod[0].brand} •••• ${savedMethod[0].last4}`;
-          }
-          let bonusAmount = 0;
-          if (kind === "deposit") {
-            if (amount >= 5000) bonusAmount = Math.round(amount * 0.15);
-            else if (amount >= 2000) bonusAmount = Math.round(amount * 0.10);
-            else if (amount >= 500) bonusAmount = Math.round(amount * 0.05);
-          } else if (amount > session.balance) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const session = await this.get(id);
+        if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to use the Cashier Wallet.", status: 401 }; }
+        const previous = await q("SELECT kind, amount FROM wallet_ledger WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
+        if (previous[0]) {
+          if (previous[0].kind !== kind || previous[0].amount !== amount) {
             await client.query("ROLLBACK");
-            return { error: "Withdrawal exceeds your available balance.", status: 409 };
+            return { error: "This request ID was already used for a different transfer.", status: 409 };
           }
-          const delta = kind === "deposit" ? amount + bonusAmount : -amount;
-          const balance = session.balance + delta;
-          if (!Number.isSafeInteger(balance) || balance < 0) {
-            await client.query("ROLLBACK");
-            return { error: "The resulting wallet balance is invalid.", status: 409 };
-          }
-          const normalizedCurrency = currency === "MXN" ? "MXN" : "USD";
-          const moneyCents = normalizedCurrency === "MXN" ? amount * 500 : amount * 25;
-          await this.persist(session, { balance });
-          await client.query(
-            `INSERT INTO wallet_ledger (user_id, request_id, reference_code, kind, method_type, method_label, amount, bonus_amount, currency, money_cents, balance_after, status, created_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'completed', $12)`,
-            [session.userId, requestId, referenceCode, kind, resolvedType, resolvedLabel, amount, bonusAmount, normalizedCurrency, moneyCents, balance, Date.now()]
-          );
-          const rows = await q("SELECT * FROM wallet_ledger WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
           await client.query("COMMIT");
-          return {
-            balance,
-            transaction: rows[0],
-            totals: await this.walletTotals(session.userId),
-            duplicate: false,
-          };
-        } catch (error) {
-          await client.query("ROLLBACK");
-          throw error;
-        } finally {
-          client.release();
+          return { balance: session.balance, transaction: previous[0], totals: await this.walletTotals(session.userId), duplicate: true };
         }
-      });
+        let resolvedType = methodType;
+        let resolvedLabel = methodLabel;
+        if (methodId) {
+          const savedMethod = await q("SELECT type, brand, last4 FROM wallet_payment_methods WHERE id = $1 AND user_id = $2", [methodId, session.userId]);
+          if (!savedMethod[0]) { await client.query("ROLLBACK"); return { error: "Selected card or bank account was not found.", status: 404 }; }
+          resolvedType = savedMethod[0].type;
+          resolvedLabel = savedMethod[0].type === "paypal"
+            ? `${savedMethod[0].brand} (${savedMethod[0].last4})`
+            : `${savedMethod[0].brand} •••• ${savedMethod[0].last4}`;
+        }
+        let bonusAmount = 0;
+        if (kind === "deposit") {
+          if (amount >= 5000) bonusAmount = Math.round(amount * 0.15);
+          else if (amount >= 2000) bonusAmount = Math.round(amount * 0.10);
+          else if (amount >= 500) bonusAmount = Math.round(amount * 0.05);
+        } else if (amount > session.balance) {
+          await client.query("ROLLBACK");
+          return { error: "Withdrawal exceeds your available balance.", status: 409 };
+        }
+        const delta = kind === "deposit" ? amount + bonusAmount : -amount;
+        const balance = session.balance + delta;
+        if (!Number.isSafeInteger(balance) || balance < 0) {
+          await client.query("ROLLBACK");
+          return { error: "The resulting wallet balance is invalid.", status: 409 };
+        }
+        const normalizedCurrency = currency === "MXN" ? "MXN" : "USD";
+        const moneyCents = normalizedCurrency === "MXN" ? amount * 500 : amount * 25;
+        await this.persist(session, { balance });
+        await client.query(
+          `INSERT INTO wallet_ledger (user_id, request_id, reference_code, kind, method_type, method_label, amount, bonus_amount, currency, money_cents, balance_after, status, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'completed', $12)`,
+          [session.userId, requestId, referenceCode, kind, resolvedType, resolvedLabel, amount, bonusAmount, normalizedCurrency, moneyCents, balance, Date.now()]
+        );
+        const rows = await q("SELECT * FROM wallet_ledger WHERE user_id = $1 AND request_id = $2", [session.userId, requestId]);
+        await client.query("COMMIT");
+        return {
+          balance,
+          transaction: rows[0],
+          totals: await this.walletTotals(session.userId),
+          duplicate: false,
+        };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
     },
     async walletTotals(userId) {
       const rows = await q(
@@ -1950,44 +1949,44 @@ function createPostgresSessionStore(databaseUrl) {
       };
     },
     async adminAddUserCredits({ email, identifier, amount, note = null }) {
-      return pool.connect(async (client) => {
-        try {
-          await client.query("BEGIN");
-          const lookup = String(identifier ?? email ?? "").trim().toLowerCase();
-          const rows = await q(
-            "SELECT id, email, username, display_name, balance FROM accounts WHERE LOWER(email) = $1 OR LOWER(username) = $1",
-            [lookup]
-          );
-          const user = rows[0];
-          if (!user) {
-            await client.query("ROLLBACK");
-            return { error: identifier !== undefined ? "No user account matches that username or email." : "No user account matches that email." };
-          }
-          const balanceAfter = user.balance + amount;
-          if (!Number.isSafeInteger(balanceAfter) || balanceAfter > 9_000_000_000_000_000) {
-            await client.query("ROLLBACK");
-            return { error: "The resulting balance is too large." };
-          }
-          await client.query("UPDATE accounts SET balance = $1, best_balance = GREATEST(best_balance, $1) WHERE id = $2", [balanceAfter, user.id]);
-          await client.query(
-            "INSERT INTO admin_credit_adjustments (user_id, amount, balance_before, balance_after, note, created_at) VALUES ($1, $2, $3, $4, $5, $6)",
-            [user.id, amount, user.balance, balanceAfter, note, Date.now()]
-          );
-          await client.query("COMMIT");
-          return {
-            email: user.email,
-            displayName: user.displayName,
-            balanceBefore: user.balance,
-            amount,
-            balanceAfter,
-          };
-        } catch (error) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const lookup = String(identifier ?? email ?? "").trim().toLowerCase();
+        const rows = await q(
+          "SELECT id, email, username, display_name, balance FROM accounts WHERE LOWER(email) = $1 OR LOWER(username) = $1",
+          [lookup]
+        );
+        const user = rows[0];
+        if (!user) {
           await client.query("ROLLBACK");
-          throw error;
-        } finally {
-          client.release();
+          return { error: identifier !== undefined ? "No user account matches that username or email." : "No user account matches that email." };
         }
-      });
+        const balanceAfter = user.balance + amount;
+        if (!Number.isSafeInteger(balanceAfter) || balanceAfter > 9_000_000_000_000_000) {
+          await client.query("ROLLBACK");
+          return { error: "The resulting balance is too large." };
+        }
+        await client.query("UPDATE accounts SET balance = $1, best_balance = GREATEST(best_balance, $1) WHERE id = $2", [balanceAfter, user.id]);
+        await client.query(
+          "INSERT INTO admin_credit_adjustments (user_id, amount, balance_before, balance_after, note, created_at) VALUES ($1, $2, $3, $4, $5, $6)",
+          [user.id, amount, user.balance, balanceAfter, note, Date.now()]
+        );
+        await client.query("COMMIT");
+        return {
+          email: user.email,
+          displayName: user.displayName,
+          balanceBefore: user.balance,
+          amount,
+          balanceAfter,
+        };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
     },
     async aggregateWalletCredits() {
       const rows = await q(

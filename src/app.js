@@ -817,7 +817,7 @@ async function playForSession(store, sessionId, input) {
     streak: isThemedSlot ? nextStreak : undefined,
     freeSpinsRemaining: isThemedSlot ? nextFreeSpins : undefined,
     result,
-    newAchievements: achievementLabels(updated.newAchievements ? updated.newAchievements : []),
+    newAchievements: achievementLabels(updated?.newAchievements ?? []),
   };
   await storeCall(store, "saveGameReceipt", {
     scopeId,

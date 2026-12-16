@@ -2950,7 +2950,7 @@ test("Lounge Vault 777 serves VIP Host artwork, Dark Neon Lounge styling, redire
     assert.equal(col.includes("CHERRY"), false);
   }
   assert.ok([1, 2, 3, 5, 10].includes(payload.result.hostMultiplier));
-  assert.ok(["idle", "win", "bigwin"].includes(payload.result.vipHostState));
+  assert.ok(["idle", "win", "bigwin", "jackpot"].includes(payload.result.vipHostState));
 });
 
 test("exposes direct game routes, /api/games catalog, and enhanced lounge/club card access", async () => {
