@@ -2918,3 +2918,165 @@
   syncAvailabilityUi();
   loadInitialState();
 })();
+
+// === ENHANCED PRO SLOT CONTROLS & ANIMATION CONTROLLER ===
+(() => {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  const state = {
+    turbo: false,
+    spinning: false,
+    toastTimer: null,
+  };
+
+  function getBetInput() {
+    return document.querySelector("#bet-input, input[name=\"bet\"], .bet-input, input[type=\"number\"]");
+  }
+
+  function getSpinButton() {
+    return document.querySelector("#spin-btn, #spin-button, button[data-action=\"spin\"], .spin-btn, .spin-button");
+  }
+
+  function showWinToast(label) {
+    let toast = document.getElementById("slot-win-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "slot-win-toast";
+      toast.className = "slot-win-toast";
+      document.body.appendChild(toast);
+    }
+    toast.textContent = label;
+    toast.classList.add("is-visible");
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 1650);
+  }
+
+  function setBetValue(nextVal) {
+    const input = getBetInput();
+    if (!input || input.disabled) return;
+    const min = Number(input.min) || 1;
+    const max = Number(input.max) || 500;
+    const clamped = Math.max(min, Math.min(max, Math.round(nextVal)));
+    input.value = String(clamped);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function triggerSlamStop() {
+    const cols = document.querySelectorAll(".reel-col, .reel-strip");
+    if (!cols.length) return;
+    cols.forEach((col, idx) => {
+      col.classList.remove("is-spinning", "is-anticipation");
+      col.classList.add("is-landing");
+      setTimeout(() => col.classList.remove("is-landing"), 360 + idx * 35);
+    });
+    state.spinning = false;
+  }
+
+  function animateReelSequence(isTurbo) {
+    const cols = Array.from(document.querySelectorAll(".reel-col, .reel-strip"));
+    if (!cols.length) return;
+    state.spinning = true;
+    const baseDelay = isTurbo ? 120 : 280;
+    const stepDelay = isTurbo ? 55 : 135;
+
+    cols.forEach((col, idx) => {
+      col.classList.remove("is-landing", "is-anticipation");
+      col.classList.add("is-spinning");
+      const stopAt = baseDelay + idx * stepDelay;
+      setTimeout(() => {
+        if (!col.classList.contains("is-spinning")) return;
+        col.classList.remove("is-spinning", "is-anticipation");
+        col.classList.add("is-landing");
+        setTimeout(() => col.classList.remove("is-landing"), 360);
+        if (idx === cols.length - 1) state.spinning = false;
+      }, stopAt);
+    });
+  }
+
+  function injectProControls() {
+    const consoleBar = document.querySelector(".control-console, .slot-controls, .cabinet-controls");
+    if (!consoleBar || document.getElementById("slot-pro-controls")) return;
+
+    const bar = document.createElement("div");
+    bar.id = "slot-pro-controls";
+    bar.className = "slot-pro-controls";
+
+    const buttons = [
+      { id: "pro-bet-min", label: "MIN BET", cls: "slot-pro-btn", onClick: () => setBetValue(1) },
+      { id: "pro-bet-2x",  label: "2× BET",  cls: "slot-pro-btn", onClick: () => setBetValue((Number(getBetInput()?.value) || 1) * 2) },
+      { id: "pro-bet-max", label: "MAX BET", cls: "slot-pro-btn is-max", onClick: () => setBetValue(Number(getBetInput()?.max) || 100) },
+      {
+        id: "pro-turbo-toggle",
+        label: "⚡ TURBO: OFF",
+        cls: "slot-pro-btn",
+        onClick: (btn) => {
+          state.turbo = !state.turbo;
+          document.body.dataset.slotTurbo = state.turbo ? "1" : "0";
+          btn.textContent = state.turbo ? "⚡ TURBO: ON" : "⚡ TURBO: OFF";
+          btn.classList.toggle("is-active", state.turbo);
+        },
+      },
+      {
+        id: "pro-slam-stop",
+        label: "⏹ SLAM STOP",
+        cls: "slot-pro-btn",
+        onClick: () => triggerSlamStop(),
+      },
+    ];
+
+    for (const def of buttons) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = def.id;
+      btn.className = def.cls;
+      btn.textContent = def.label;
+      btn.addEventListener("click", () => def.onClick(btn));
+      bar.appendChild(btn);
+    }
+
+    consoleBar.appendChild(bar);
+
+    const spinBtn = getSpinButton();
+    if (spinBtn && !spinBtn.dataset.proHooked) {
+      spinBtn.dataset.proHooked = "1";
+      spinBtn.addEventListener("click", () => {
+        if (state.spinning) {
+          triggerSlamStop();
+        } else {
+          animateReelSequence(state.turbo);
+        }
+      });
+    }
+  }
+
+  document.addEventListener("keydown", (event) => {
+    const tag = event.target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (event.code === "Space") {
+      const spinBtn = getSpinButton();
+      if (spinBtn && !spinBtn.disabled) {
+        event.preventDefault();
+        if (state.spinning) triggerSlamStop();
+        else spinBtn.click();
+      }
+    } else if (event.key === "t" || event.key === "T") {
+      document.getElementById("pro-turbo-toggle")?.click();
+    }
+  });
+
+  window.BajaSlotsPro = {
+    animateReelSequence,
+    triggerSlamStop,
+    showWinToast,
+    isTurbo: () => state.turbo,
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", injectProControls);
+  } else {
+    injectProControls();
+  }
+  const observer = new MutationObserver(() => injectProControls());
+  observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
+})();
