@@ -4,7 +4,7 @@
 :root {
   --realm-accent: #22d3ee;
   --realm-trim: #3b82f6;
-  --realm-aura: rgba(34, 211, 238, 0.16);
+  --realm-aura: rgba(10, 18, 36, 0.88);
 }
 
 body[data-realm="cosmic"] {
@@ -1814,13 +1814,13 @@ button:disabled { opacity: 0.46; cursor: not-allowed; }
   padding: 8px 6px;
   border-width: 2px;
   border-radius: 12px;
-  background: #fffdfb;
+  background: rgba(10, 18, 36, 0.92);
   box-shadow: inset 0 -2px 0 rgba(15, 23, 42, 0.06);
 }
 
 .club-cabinet.is-variance-cabinet .reel-cell.sym-SEVEN {
   border-color: #fb7185;
-  background: #fff8f8;
+  background: rgba(10, 18, 36, 0.92);
 }
 
 .club-cabinet.is-variance-cabinet .reel-cell.sym-BELL {
@@ -4229,3 +4229,10 @@ body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet
   color: #93c5fd;
   text-align: center;
 }
+
+/* Payline highlight */
+.payline-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100
