@@ -1842,18 +1842,33 @@
   }
 
   function returnToSlotsLobby({ pushHistory = true } = {}) {
-    exitSlotImmersive();
+    // Prevent exiting to lobby if a spin is in progress
     if (spinning) {
-      winReadoutEl.className = "club-win-readout loss";
-      resultTextEl.textContent = "Finish the current spin before returning to Slots Lobby.";
+      if (winReadoutEl) {
+        winReadoutEl.className = "club-win-readout loss";
+        if (resultTextEl) {
+          resultTextEl.textContent = "Finish the current spin before returning to Slots Lobby.";
+        }
+      }
       return;
     }
+
+    // Exit immersive mode if active
+    exitSlotImmersive();
+
+    // Reset auto-spin state and close active panels
     resetAutoSpinState();
     closeActivePanel();
+
+    // Toggle fullscreen off if currently active
     if (document.body.classList.contains("club-fullscreen")) {
       void toggleFullscreen(false);
     }
+
+    // Sync to slots lobby view
     syncSlotsView("gallery", { pushHistory, updateUrl: true });
+
+    // Scroll to top with appropriate behavior based on reduced motion preference
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   }
