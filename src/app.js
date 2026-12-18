@@ -1181,11 +1181,7 @@ export function attachRealtime(io, store = sessionStore) {
       const id = randomBytes(32).toString("base64url");
       await storeCall(store, "create", id, STARTING_BALANCE, Date.now());
       request._provisionedSessionId = id;
-      const forwardedProto = String(request.headers["x-forwarded-proto"] ?? "")
-        .split(",")[0]
-        .trim()
-        .toLowerCase();
-      const isHttps = request.socket?.encrypted || forwardedProto === "https";
+      const isHttps = isTrustedProxy(request) || process.env.NODE_ENV === "production";
       const attrs = isHttps
         ? "SameSite=Lax; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS + "; Secure"
         : "SameSite=Strict; Path=/; Max-Age=" + SESSION_MAX_AGE_SECONDS;
@@ -1347,6 +1343,7 @@ export function createApp(store = sessionStore) {
     normalizePreferredCurrency,
     startingBalance: STARTING_BALANCE,
     dailyReward: DAILY_REWARD,
+    isDemoWalletEnabled,
     achievementsCatalog: Object.entries(ACHIEVEMENTS).map(([id, value]) => ({ id, ...value })),
   });
 

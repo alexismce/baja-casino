@@ -49,6 +49,7 @@ export function createApiRoutesHandler({
   normalizePreferredCurrency,
   startingBalance: STARTING_BALANCE = 1000,
   dailyReward: DAILY_REWARD = 100,
+  isDemoWalletEnabled = () => process.env.ENABLE_DEMO_WALLET === "true",
   achievementsCatalog = [],
 }) {
   const readBody = readJsonBody || readJson;
@@ -384,6 +385,12 @@ export function createApiRoutesHandler({
           url.pathname === "/api/demo-wallet" &&
           ["GET", "POST"].includes(request.method)
         ) {
+          if (process.env.NODE_ENV === "production" && !isDemoWalletEnabled()) {
+            sendJson(response, 403, {
+              error: "Simulated demo wallet endpoints are disabled in production.",
+            });
+            return true;
+          }
           const session = await activeStore.get(cookieValue(request, SESSION_COOKIE));
           if (!session?.account) {
             sendJson(response, 401, {
@@ -594,6 +601,12 @@ export function createApiRoutesHandler({
           request.method === "POST" &&
           url.pathname === "/api/wallet/transfer"
         ) {
+          if (process.env.NODE_ENV === "production" && !isDemoWalletEnabled()) {
+            sendJson(response, 403, {
+              error: "Simulated wallet transfers are disabled in production.",
+            });
+            return true;
+          }
           const session = await activeStore.get(cookieValue(request, SESSION_COOKIE));
           if (!session?.account) {
             sendJson(response, 401, {

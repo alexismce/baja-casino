@@ -18,8 +18,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   password_salt TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
-  balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
-  best_balance INTEGER NOT NULL DEFAULT 0 CHECK (best_balance >= 0),
+  balance BIGINT NOT NULL DEFAULT 0 CHECK (balance >= 0),
+  best_balance BIGINT NOT NULL DEFAULT 0 CHECK (best_balance >= 0),
   games_played INTEGER NOT NULL DEFAULT 0,
   wins INTEGER NOT NULL DEFAULT 0,
   slots_played INTEGER NOT NULL DEFAULT 0,
@@ -40,9 +40,16 @@ CREATE TABLE IF NOT EXISTS accounts (
   created_at BIGINT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS user_achievements (
+  user_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  achievement_id TEXT NOT NULL,
+  unlocked_at BIGINT NOT NULL,
+  PRIMARY KEY (user_id, achievement_id)
+);
+
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
-  balance INTEGER NOT NULL CHECK (balance >= 0),
+  balance BIGINT NOT NULL CHECK (balance >= 0),
   created_at BIGINT NOT NULL,
   user_id TEXT REFERENCES accounts(id) ON DELETE CASCADE,
   blackjack_state TEXT,
@@ -56,7 +63,7 @@ CREATE TABLE IF NOT EXISTS game_receipts (
   command_type TEXT NOT NULL,
   payload_hash TEXT NOT NULL,
   response_json TEXT NOT NULL,
-  balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+  balance_after BIGINT NOT NULL CHECK (balance_after >= 0),
   created_at BIGINT NOT NULL,
   UNIQUE (scope_id, request_id)
 );
@@ -173,7 +180,7 @@ CREATE TABLE IF NOT EXISTS demo_wallet_transactions (
   kind TEXT NOT NULL CHECK (kind IN ('deposit', 'withdrawal')),
   method TEXT NOT NULL CHECK (method IN ('paypal', 'bank')),
   amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 10000),
-  balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+  balance_after BIGINT NOT NULL CHECK (balance_after >= 0),
   created_at BIGINT NOT NULL,
   UNIQUE (user_id, request_id)
 );
@@ -204,8 +211,8 @@ CREATE TABLE IF NOT EXISTS wallet_ledger (
   amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 10000),
   bonus_amount INTEGER NOT NULL DEFAULT 0 CHECK (bonus_amount >= 0),
   currency TEXT NOT NULL DEFAULT 'USD' CHECK (currency IN ('USD', 'MXN')),
-  money_cents INTEGER NOT NULL,
-  balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+  money_cents BIGINT NOT NULL,
+  balance_after BIGINT NOT NULL CHECK (balance_after >= 0),
   status TEXT NOT NULL DEFAULT 'completed',
   created_at BIGINT NOT NULL,
   UNIQUE (user_id, request_id)
@@ -216,8 +223,8 @@ CREATE TABLE IF NOT EXISTS admin_credit_adjustments (
   id SERIAL PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES accounts(id),
   amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 100000),
-  balance_before INTEGER NOT NULL CHECK (balance_before >= 0),
-  balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+  balance_before BIGINT NOT NULL CHECK (balance_before >= 0),
+  balance_after BIGINT NOT NULL CHECK (balance_after >= 0),
   note TEXT,
   created_at BIGINT NOT NULL
 );
