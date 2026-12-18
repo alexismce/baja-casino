@@ -2,9 +2,13 @@ import { createSupportTicket } from "../operator-controls.js";
 import { BACCARAT_CHOICES, CRAPS_CHOICES, THREECARD_CHOICES } from "../table-games.js";
 import {
   CURRENCY_CONFIG,
+  THEMED_SLOT_IDS,
   getSlotCatalogEntries,
   getSlotConfiguration as getSlotConfigDefault,
+  getSlotPaylineCount,
+  isSlotGameId,
 } from "../rng/slots.js";
+import { playGame } from "../games.js";
 import { commandScope } from "../application/game-idempotency.js";
 import os from "node:os";
 import { timingSafeEqual } from "node:crypto";
@@ -1020,6 +1024,132 @@ export function createApiRoutesHandler({
           sendJson(response, 200, {
             balance: outcome.balance,
             authenticated: outcome.authenticated,
+          });
+          return true;
+        }
+
+        if (request.method === "POST" && url.pathname === "/api/spin") {
+          const session = await getOrCreateSession(request, response, activeStore);
+          if (!checkRateLimit(session.id)) {
+            sendJson(response, 429, { error: "Too many requests. Please wait a moment." });
+            return true;
+          }
+          const input = await readBody(request);
+          const gameId = typeof input?.gameId === "string" ? input.gameId : typeof input?.game === "string" ? input.game : null;
+          const bet = input?.bet;
+          const idempotencyKey = typeof input?.idempotencyKey === "string" && /^[\w-]{1,64}$/.test(input.idempotencyKey) ? input.idempotencyKey : null;
+          if (!gameId || !isSlotGameId(gameId)) { sendJson(response, 400, { error: "Choose a valid slot game." }); return true; }
+          if (!Number.isSafeInteger(bet) || bet < 1 || bet > 10) { sendJson(response, 400, { error: "Slot line bet must be a whole number from 1 to 10 credits." }); return true; }
+          if (!idempotencyKey) { sendJson(response, 400, { error: "Provide a valid idempotencyKey for this spin." }); return true; }
+          const scopeId = commandScope(session);
+          const paylineCount = getSlotPaylineCount(gameId);
+          const totalBet = bet * paylineCount;
+          if (typeof activeStore.getSlotSpinByIdempotency === "function") {
+            const prior = activeStore.getSlotSpinByIdempotency(scopeId, idempotencyKey);
+            if (prior) { sendJson(response, 200, { ...prior, replayed: true }); return true; }
+          }
+          const spinResponse = await withSessionLock(session.id, async () => {
+            if (typeof activeStore.getSlotSpinByIdempotency === "function") {
+              const prior = activeStore.getSlotSpinByIdempotency(scopeId, idempotencyKey);
+              if (prior) return { ...prior, __replayed: true };
+            }
+            const slotSession = typeof activeStore.getSlotSession === "function" ? activeStore.getSlotSession(scopeId) : null;
+            const machineState = slotSession?.frozenWilds ? { frozenWilds: slotSession.frozenWilds } : null;
+            const freeSpinsLeft = slotSession?.freeSpinsLeft ?? 0;
+            const usingFreeSpin = freeSpinsLeft > 0;
+            if (session.balance < totalBet && !usingFreeSpin) {
+              return { error: `Your total slot wager across ${paylineCount} paylines cannot exceed your balance.`, status: 400 };
+            }
+            const { payout, result } = playGame({ game: gameId, bet, useFreeSpin, machineState });
+            const isThemedSlot = THEMED_SLOT_IDS.includes(gameId);
+            const won = payout > (usingFreeSpin ? 0 : totalBet);
+            const newBalance = session.balance - (usingFreeSpin ? 0 : totalBet) + payout;
+            if (!Number.isSafeInteger(newBalance) || newBalance < 0) { return { error: "The resulting balance is invalid.", status: 409 }; }
+            let nextFreeSpins = freeSpinsLeft;
+            let nextFrozenWilds = machineState?.frozenWilds ?? null;
+            let pendingWin = 0;
+            if (isThemedSlot) {
+              nextFreeSpins = Math.max(0, nextFreeSpins - (usingFreeSpin ? 1 : 0) + (result?.freeSpinsAwarded || 0));
+              if (Array.isArray(result?.nextFrozenWilds)) nextFrozenWilds = result.nextFrozenWilds;
+              pendingWin = nextFreeSpins > 0 ? payout : 0;
+            }
+            if (typeof activeStore.saveSlotSession === "function") {
+              activeStore.saveSlotSession({ scopeId, gameId, activeGameId: gameId, freeSpinsLeft: nextFreeSpins, frozenWilds: nextFrozenWilds, pendingWin });
+            }
+            let spinRecord;
+            if (typeof activeStore.recordSpin === "function") {
+              spinRecord = activeStore.recordSpin({ scopeId, gameId, bet, payout, balanceAfter: newBalance, grid: result?.reels ?? [], winLines: result?.paylines ?? [], bonusState: result?.freeSpinsAwarded > 0 || result?.scatterCount > 0 ? { freeSpinsAwarded: result.freeSpinsAwarded || 0, scatterCount: result.scatterCount || 0, scatterPayout: result.scatterPayout || 0, freeSpinMultiplier: result.freeSpinMultiplier || 1, trigger: result.freeSpinsAwarded > 0 ? "freespins" : null } : null, frozenWilds: nextFrozenWilds, freeSpinsLeft: nextFreeSpins, idempotencyKey });
+            }
+            const gameResult = { game: gameId, won, patternBonus: isSlotGameId(gameId) && Array.isArray(result?.bonusLines) && result.bonusLines.length > 0 };
+            const saved = typeof activeStore.recordGame === "function" ? await activeStore.recordGame(session.id, { balance: newBalance, blackjack: null, gameResult }) : null;
+            return { spinId: spinRecord?.spinId ?? "", grid: result?.reels ?? [], winLines: result?.paylines ?? [], totalWin: payout, bonusState: { freeSpinsLeft: nextFreeSpins, frozenWilds: nextFrozenWilds, pendingWin, freeSpinsAwarded: result?.freeSpinsAwarded || 0, scatterCount: result?.scatterCount || 0, scatterPayout: result?.scatterPayout || 0 }, newBalance, bet: totalBet, lineBet: bet, paylineCount, wasFreeSpin: usingFreeSpin, freeSpinsRemaining: nextFreeSpins, result, message: result?.message ?? "", newAchievements: saved?.newAchievements ?? [], __replayed: false, __internal_balance: newBalance, __internal_session: saved?.session };
+          }, activeStore);
+          if (spinResponse.__replayed) { sendJson(response, 200, { spinId: spinResponse.spinId, grid: spinResponse.grid, winLines: spinResponse.winLines, totalWin: spinResponse.totalWin, bonusState: spinResponse.bonusState, newBalance: spinResponse.newBalance, replayed: true }); return true; }
+          if (spinResponse.error) { sendJson(response, spinResponse.status ?? 400, { error: spinResponse.error }); return true; }
+          if (typeof activeStore.saveGameReceipt === "function") { activeStore.saveGameReceipt({ scopeId, requestId: idempotencyKey, commandType: `instant-game:spin:${gameId}`, payloadHash: "", response: { spinId: spinResponse.spinId, grid: spinResponse.grid, winLines: spinResponse.winLines, totalWin: spinResponse.totalWin, bonusState: spinResponse.bonusState, newBalance: spinResponse.newBalance }, createdAt: Date.now() }); }
+          sendJson(response, 200, { spinId: spinResponse.spinId, grid: spinResponse.grid, winLines: spinResponse.winLines, totalWin: spinResponse.totalWin, bonusState: spinResponse.bonusState, newBalance: spinResponse.newBalance });
+          return true;
+        }
+
+        if (request.method === "GET" && url.pathname === "/api/games/registry") {
+          sendJson(response, 200, getSlotCatalogEntries());
+          return true;
+        }
+
+        if (request.method === "GET" && url.pathname === "/api/slots/manifest") {
+          const gameId = request.query?.gameId;
+          if (!gameId) {
+            sendJson(response, 400, { error: "Provide a gameId query parameter." });
+            return true;
+          }
+          const slot = THEMED_SLOT_MACHINES[gameId];
+          if (!slot) {
+            sendJson(response, 404, { error: "Slot machine not found." });
+            return true;
+          }
+          // Build manifest: minified config for client-side loader.
+          const manifest = {
+            id: slot.id,
+            gameId: slot.id,
+            name: slot.name,
+            theme: slot.theme,
+            rows: slot.rows ?? 3,
+            paylineCount: slot.paylineCount ?? 10,
+            features: slot.features || [],
+            volatility: slot.category ? (slot.category === "NEON" || slot.category === "variance" ? "High" : "Medium") : "Low",
+            maxWin: slot.maxFeatureMultiplier ? 500 : 100,
+            rtp: slot.weights ? 95.5 : 96.0,
+            scatterSymbol: slot.scatterSymbol ?? "scatter",
+            wildSymbol: slot.wildSymbol ?? "wild",
+            defaultWildTarget: slot.defaultWildTarget ?? "wild",
+          };
+          sendJson(response, 200, manifest);
+          return true;
+        }
+
+        if (request.method === "POST" && url.pathname === "/api/session/exit") {
+          const session = await getOrCreateSession(request, response, activeStore);
+          if (!session) {
+            sendJson(response, 200, { ok: true });
+            return true;
+          }
+          const saved = typeof activeStore.saveSlotSession === "function"
+            ? activeStore.saveSlotSession({
+                scopeId: commandScope(session),
+                gameId: session.account?.activeGameId ?? null,
+                activeGameId: session.account?.activeGameId ?? null,
+                freeSpinsLeft: session.account?.freeSpinsLeft ?? 0,
+                frozenWilds: session.account?.frozenWilds ?? null,
+                pendingWin: session.account?.pendingWin ?? 0,
+              })
+            : null;
+          sendJson(response, 200, {
+            ok: true,
+            savedBalance: session.balance,
+            gameState: typeof activeStore.getSlotSession === "function"
+              ? activeStore.getSlotSession(commandScope(session))
+              : null,
+            persisted: !!saved,
           });
           return true;
         }

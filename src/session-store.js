@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { isDemoAccountsDisabled } from "./config.js";
 import { isSlotGameId } from "./rng/slots.js";
@@ -111,6 +112,37 @@ function createSqliteStore(database = openDatabase()) {
     )
   `);
   database.exec("CREATE INDEX IF NOT EXISTS game_receipts_created_idx ON game_receipts (created_at)");
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS slot_spins (
+      id TEXT PRIMARY KEY,
+      scope_id TEXT NOT NULL,
+      game_id TEXT NOT NULL,
+      bet INTEGER NOT NULL CHECK (bet >= 0),
+      payout INTEGER NOT NULL CHECK (payout >= 0),
+      balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+      grid_json TEXT NOT NULL CHECK (json_valid(grid_json)),
+      win_lines_json TEXT NOT NULL CHECK (json_valid(win_lines_json)),
+      bonus_state_json TEXT,
+      frozen_wilds_json TEXT,
+      free_spins_left INTEGER NOT NULL DEFAULT 0 CHECK (free_spins_left >= 0),
+      idempotency_key TEXT,
+      created_at INTEGER NOT NULL
+    )
+  `);
+  database.exec("CREATE INDEX IF NOT EXISTS slot_spins_scope_idx ON slot_spins (scope_id, created_at DESC)");
+  database.exec("CREATE INDEX IF NOT EXISTS slot_spins_idempotency_idx ON slot_spins (scope_id, idempotency_key) WHERE idempotency_key IS NOT NULL");
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS slot_sessions (
+      scope_id TEXT PRIMARY KEY,
+      game_id TEXT,
+      active_game_id TEXT,
+      free_spins_left INTEGER NOT NULL DEFAULT 0 CHECK (free_spins_left >= 0),
+      frozen_wilds_json TEXT,
+      pending_win INTEGER NOT NULL DEFAULT 0 CHECK (pending_win >= 0),
+      updated_at INTEGER NOT NULL
+    )
+  `);
+  database.exec("CREATE INDEX IF NOT EXISTS slot_sessions_game_idx ON slot_sessions (active_game_id)");
   database.exec(`
     CREATE TABLE IF NOT EXISTS admin_credit_adjustments (
       id INTEGER PRIMARY KEY,
@@ -514,6 +546,45 @@ function createSqliteStore(database = openDatabase()) {
     INSERT INTO game_receipts (
       scope_id, request_id, command_type, payload_hash, response_json, balance_after, created_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  const selectSlotSpinByIdempotency = database.prepare(`
+    SELECT id, scope_id, game_id, bet, payout, balance_after, grid_json, win_lines_json,
+      bonus_state_json, frozen_wilds_json, free_spins_left, idempotency_key, created_at
+    FROM slot_spins
+    WHERE scope_id = ? AND idempotency_key = ?
+    ORDER BY created_at DESC
+    LIMIT 1
+  `);
+  const insertSlotSpin = database.prepare(`
+    INSERT INTO slot_spins (
+      id, scope_id, game_id, bet, payout, balance_after, grid_json, win_lines_json,
+      bonus_state_json, frozen_wilds_json, free_spins_left, idempotency_key, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const selectSlotSpinsByScope = database.prepare(`
+    SELECT id, scope_id, game_id, bet, payout, balance_after, grid_json, win_lines_json,
+      bonus_state_json, frozen_wilds_json, free_spins_left, idempotency_key, created_at
+    FROM slot_spins
+    WHERE scope_id = ?
+    ORDER BY created_at DESC
+    LIMIT ?
+  `);
+  const upsertSlotSession = database.prepare(`
+    INSERT INTO slot_sessions (
+      scope_id, game_id, active_game_id, free_spins_left, frozen_wilds_json, pending_win, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(scope_id) DO UPDATE SET
+      game_id = excluded.game_id,
+      active_game_id = excluded.active_game_id,
+      free_spins_left = excluded.free_spins_left,
+      frozen_wilds_json = excluded.frozen_wilds_json,
+      pending_win = excluded.pending_win,
+      updated_at = excluded.updated_at
+  `);
+  const selectSlotSession = database.prepare(`
+    SELECT scope_id, game_id, active_game_id, free_spins_left, frozen_wilds_json, pending_win, updated_at
+    FROM slot_sessions
+    WHERE scope_id = ?
   `);
 
   function parseStoredState(serialized, owner, field) {
@@ -1162,6 +1233,105 @@ function createSqliteStore(database = openDatabase()) {
     },
     close() {
       if (database.open) database.close();
+    },
+    /* ========================================================================
+       Slot spin ledger & per-session slot state persistence
+       ======================================================================== */
+    recordSpin({ scopeId, gameId, bet, payout, balanceAfter, grid, winLines,
+      bonusState, frozenWilds, freeSpinsLeft, idempotencyKey, createdAt = Date.now() }) {
+      const spinId = randomUUID();
+      insertSlotSpin.run(
+        spinId,
+        scopeId,
+        gameId,
+        bet,
+        payout,
+        balanceAfter,
+        JSON.stringify(grid),
+        JSON.stringify(winLines),
+        bonusState ? JSON.stringify(bonusState) : null,
+        frozenWilds ? JSON.stringify(frozenWilds) : null,
+        freeSpinsLeft ?? 0,
+        idempotencyKey ?? null,
+        createdAt,
+      );
+      return {
+        spinId,
+        scopeId,
+        gameId,
+        bet,
+        payout,
+        balanceAfter,
+        grid,
+        winLines,
+        bonusState,
+        frozenWilds,
+        freeSpinsLeft: freeSpinsLeft ?? 0,
+        idempotencyKey,
+        createdAt,
+      };
+    },
+    listSlotSpins(scopeId, limit = 50) {
+      const rows = selectSlotSpinsByScope.all(scopeId, Math.min(limit, 500));
+      return rows.map((row) => ({
+        id: row.id,
+        scopeId: row.scope_id,
+        gameId: row.game_id,
+        bet: row.bet,
+        payout: row.payout,
+        balanceAfter: row.balance_after,
+        grid: JSON.parse(row.grid_json),
+        winLines: JSON.parse(row.win_lines_json),
+        bonusState: row.bonus_state_json ? JSON.parse(row.bonus_state_json) : null,
+        frozenWilds: row.frozen_wilds_json ? JSON.parse(row.frozen_wilds_json) : null,
+        freeSpinsLeft: row.free_spins_left,
+        idempotencyKey: row.idempotency_key,
+        createdAt: row.created_at,
+      }));
+    },
+    getSlotSpinByIdempotency(scopeId, idempotencyKey) {
+      const row = selectSlotSpinByIdempotency.get(scopeId, idempotencyKey);
+      if (!row) return null;
+      return {
+        spinId: row.id,
+        scopeId: row.scope_id,
+        gameId: row.game_id,
+        bet: row.bet,
+        payout: row.payout,
+        balanceAfter: row.balance_after,
+        grid: JSON.parse(row.grid_json),
+        winLines: JSON.parse(row.win_lines_json),
+        bonusState: row.bonus_state_json ? JSON.parse(row.bonus_state_json) : null,
+        frozenWilds: row.frozen_wilds_json ? JSON.parse(row.frozen_wilds_json) : null,
+        freeSpinsLeft: row.free_spins_left,
+        idempotencyKey: row.idempotency_key,
+        createdAt: row.created_at,
+      };
+    },
+    getSlotSession(scopeId) {
+      const row = selectSlotSession.get(scopeId);
+      if (!row) return null;
+      return {
+        scopeId: row.scope_id,
+        gameId: row.game_id,
+        activeGameId: row.active_game_id,
+        freeSpinsLeft: row.free_spins_left,
+        frozenWilds: row.frozen_wilds_json ? JSON.parse(row.frozen_wilds_json) : null,
+        pendingWin: row.pending_win,
+        updatedAt: row.updated_at,
+      };
+    },
+    saveSlotSession({ scopeId, gameId, activeGameId, freeSpinsLeft, frozenWilds, pendingWin, updatedAt = Date.now() }) {
+      upsertSlotSession.run(
+        scopeId,
+        gameId ?? null,
+        activeGameId ?? null,
+        freeSpinsLeft ?? 0,
+        frozenWilds ? JSON.stringify(frozenWilds) : null,
+        pendingWin ?? 0,
+        updatedAt,
+      );
+      return this.getSlotSession(scopeId);
     },
   };
 }

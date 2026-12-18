@@ -13,8 +13,9 @@ export function createGameSocketHandlers({
   videoPokerResponse,
   publicBlackjackState,
   publicVideoPokerState,
-  onSocketConnect,
-  onSocketDisconnect,
+  broadcastLobbyEvent,
+  slotHeatByScope = new Map(),
+  getSlotHeat,
   withSessionLock = (_sessionId, fn) => fn(),
 }) {
   return function registerGameSocketHandlers(io, targetStore = store) {
@@ -32,6 +33,43 @@ export function createGameSocketHandlers({
           return;
         }
         socket.emit("balance_update", session.balance);
+
+        /* ----- Live lobby presence & heat tracking ----- */
+        const machinePresence = new Map(); // machineId -> Set of sessionIds
+        const socketMachine = new Map(); // socket.id -> machineId
+
+        function machinePresenceDelta() {
+          const presence = {};
+          for (const [machineId, sessions] of machinePresence) {
+            presence[machineId] = sessions.size;
+          }
+          return presence;
+        }
+
+        function broadcastMachinePresence() {
+          if (!io || typeof io.emit !== "function") return;
+          io.emit("machine_presence", machinePresenceDelta());
+        }
+
+        function trackMachine(machineId, add) {
+          if (!machineId) return;
+          let sessions = machinePresence.get(machineId);
+          if (!sessions) {
+            sessions = new Set();
+            machinePresence.set(machineId, sessions);
+          }
+          if (add) sessions.add(socket.id);
+          else sessions.delete(socket.id);
+          if (sessions.size === 0) machinePresence.delete(machineId);
+          broadcastMachinePresence();
+        }
+
+        socket.once("disconnect", () => {
+          const machine = socketMachine.get(socket.id);
+          if (machine) trackMachine(machine, false);
+          socketMachine.delete(socket.id);
+          if (typeof onSocketDisconnect === "function") onSocketDisconnect(socket);
+        });
 
         const rejectGameRequest = (requestId, failure) => {
           const details = typeof failure === "string" ? { error: failure } : failure;
@@ -160,6 +198,31 @@ export function createGameSocketHandlers({
               game: payload.game,
               requestId,
             });
+
+            // Track live lobby presence for slot machines.
+            const playedGame = typeof payload.game === "string" ? payload.game : "slots";
+            socketMachine.set(socket.id, playedGame);
+            trackMachine(playedGame, true);
+
+            // Broadcast significant wins to the live lobby feed.
+            if (typeof broadcastLobbyEvent === "function" && response && !response.error) {
+              const totalWin = response.totalWin ?? response.payout ?? 0;
+              const bet = response.bet ?? 0;
+              const multiplier = bet > 0 ? totalWin / bet : 0;
+              const isBigWin = multiplier >= 10 || response.freeSpinsAwarded > 0 || response.jackpot?.tier;
+              if (isBigWin) {
+                const machineName = response.result?.machineName
+                  || response.result?.machine
+                  || playedGame;
+                broadcastLobbyEvent({
+                  type: "win",
+                  machine: machineName,
+                  multiplier: Math.round(multiplier * 100) / 100,
+                  win: totalWin,
+                  at: Date.now(),
+                });
+              }
+            }
           } catch (error) {
             console.error("Realtime game request failed:", error);
             rejectGameRequest(requestId, "An unexpected game error occurred.");

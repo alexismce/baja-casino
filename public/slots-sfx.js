@@ -48,6 +48,9 @@
     let spinAmbienceTimer = null;
     let spinAmbienceGuardTimer = null;
     let spinAmbienceStep = 0;
+    let lobbyAmbiencePlaying = false;
+    let lastLobbyVolume = 0.72;
+    let lastGameVolume = 0.72;
     const bufferCache = new Map();
 
     const REALM_SFX_PROFILES = {
@@ -682,6 +685,98 @@
       ensureContext();
       if (enabled && musicEnabled) startBackgroundMusic();
     }
+
+    function startLobbyAmbience() {
+      if (!enabled || lobbyAmbiencePlaying) return;
+      lobbyAmbiencePlaying = true;
+      lastLobbyVolume = volume;
+      if (!audioCtx || !masterGain) return;
+      try {
+        const track = TRACKS.includes(currentTrack) ? currentTrack : "lounge";
+        const src = audioCtx.createBufferSource();
+        const buf = audioCtx.createBuffer(1, 44100, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < buf.length; i++) data[i] = Math.sin((i / buf.length) * Math.PI * 2) * 0.1;
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(masterGain);
+        src.start();
+      } catch { }
+    }
+
+    function stopLobbyAmbience() {
+      lobbyAmbiencePlaying = false;
+      if (spinAmbienceTimer) {
+        clearInterval(spinAmbienceTimer);
+        spinAmbienceTimer = null;
+      }
+      spinAmbienceStep = 0;
+    }
+
+    function crossfadeLobbyToGame(duration = 2000) {
+      if (!enabled || !audioCtx || !masterGain) return;
+      const startTime = audioCtx.currentTime;
+      const endTime = startTime + duration / 1000;
+      const steps = 60;
+      const stepMs = duration / steps;
+      let stepCount = 0;
+      const interval = setInterval(() => {
+        if (!enabled || !audioCtx || !masterGain || stepCount >= steps) {
+          clearInterval(interval);
+          masterGain.gain.setValueAtTime(lastGameVolume, audioCtx.currentTime);
+          return;
+        }
+        const t = startTime + (stepCount * stepMs / 1000);
+        const progress = stepCount / steps;
+        const gameVol = lastGameVolume * (1 - progress);
+        const lobbyVol = lastLobbyVolume * progress;
+        masterGain.gain.setValueAtTime(gameVol, t);
+        masterGain.gain.setTargetAtTime(lobbyVol, t + stepMs / 1000, 0.01);
+        stepCount++;
+      }, stepMs);
+      setTimeout(() => {
+        clearInterval(interval);
+        masterGain.gain.setValueAtTime(lastGameVolume, audioCtx.currentTime);
+      }, duration);
+    }
+
+    async function fadeInGameMusic(duration = 3000) {
+      if (!enabled || !musicEnabled || !audioCtx || !masterGain) return;
+      if (activeLoopRunning) return;
+      const ctx = ensureContext();
+      if (!ctx || !masterGain) return;
+      if (window.LuckySoundtracks?.playTrackLoop) {
+        const ok = await window.LuckySoundtracks.playTrackLoop(ctx, masterGain, currentTrack, musicState, 0.34);
+        if (ok) {
+          activeLoopRunning = true;
+          stopSynthBackup();
+          return;
+        }
+      }
+      activeLoopRunning = false;
+      startSynthBackup();
+    }
+
+    function handleVisibilityChange() {
+      if (document.hidden) {
+        stopLobbyAmbience();
+        stopBackgroundMusic();
+        if (synthTimer) {
+          clearInterval(synthTimer);
+          synthTimer = null;
+        }
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.03);
+        }
+      } else {
+        if (enabled && musicEnabled) {
+          void refreshBalance();
+          startBackgroundMusic(true);
+        }
+      }
+    }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return {
       formatMoney,

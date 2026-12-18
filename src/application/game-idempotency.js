@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 
 export function normalizeInstantGameCommand(input) {
   const command = {
-    game: input?.game,
+    game: input?.game ?? input?.gameId,
     bet: input?.bet,
+    idempotencyKey: input?.idempotencyKey ?? input?.requestId,
   };
   if (input?.choice !== undefined) command.choice = input.choice;
   return command;
