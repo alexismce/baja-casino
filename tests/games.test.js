@@ -1,8 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { getMachineSlotState, updateSlotHeatAfterSpin } from "../src/game/service.js";
+import { getAdminConfig } from "../src/operator-controls.js";
 import { playGame, scoreHand } from "../src/games.js";
 import { getSecureRandomNumber } from "../src/rng/fairness.js";
-import { getSlotConfiguration } from "../src/rng/slots.js";
+import {
+  getSlotCatalogEntries,
+  getSlotConfiguration,
+  getSlotKnownGameIds,
+  getSlotRouteAliasMap,
+} from "../src/rng/slots.js";
 
 function sequenceRandom(values) {
   let index = 0;
@@ -85,4 +92,87 @@ test("secure random number helper includes both bounds", () => {
   }
   assert.equal(getSecureRandomNumber(5, 5), 5);
   assert.throws(() => getSecureRandomNumber(2, 1), RangeError);
+});
+
+test("Tenochtitlan: Sun Stone supports 20 paylines, 1-spin Frozen Wild lock & thaw, and 3x Solar Free Spins", () => {
+  // Strip weights start with wild (0..4), scatter (5..8), montezuma (9..15).
+  // Spin 1: natural wild at top-left (col 0, row 0) -> frozen on next spin only.
+  const firstSpin = playGame(
+    { game: "tenochtitlan-sun-stone", bet: 2 },
+    sequenceRandom([0, 9, 9, 9, 9, 16, 16, 16, 16, 16, 24, 24, 24, 24, 24, 1]),
+  );
+  assert.equal(firstSpin.result.machine, "tenochtitlan-sun-stone");
+  assert.equal(firstSpin.result.paylineCount, 20);
+  assert.equal(firstSpin.result.nextFrozenWilds[0][0], true);
+  assert.equal(firstSpin.result.nextFrozenWilds[1][0], false);
+
+  // Spin 2: top row rolls all Montezuma; server enforces frozen wild at (0,0) -> full 5-of-a-kind wild+montezuma line hit and thaws (0,0).
+  const frozenSpin = playGame(
+    {
+      game: "tenochtitlan-sun-stone",
+      bet: 2,
+      machineState: { frozenWilds: firstSpin.result.nextFrozenWilds },
+    },
+    sequenceRandom([9, 9, 9, 9, 9, 16, 16, 16, 16, 16, 24, 24, 24, 24, 24, 1]),
+  );
+  assert.equal(frozenSpin.result.frozenWilds[0][0], true);
+  assert.equal(frozenSpin.result.reels[0][0], "wild");
+  assert.equal(frozenSpin.result.nextFrozenWilds[0][0], false);
+  assert.ok(frozenSpin.result.linePayout > 0);
+
+  // Spin 3: 3 Sun Stone scatters award 8 Solar Free Spins; useFreeSpin applies 3x multiplier.
+  const scatterGridSeq = [5, 5, 5, 9, 9, 16, 16, 16, 16, 16, 24, 24, 24, 24, 24, 1];
+  const baseTrigger = playGame(
+    { game: "tenochtitlan-sun-stone", bet: 2 },
+    sequenceRandom(scatterGridSeq),
+  );
+  const freeTrigger = playGame(
+    { game: "tenochtitlan-sun-stone", bet: 2, useFreeSpin: true },
+    sequenceRandom(scatterGridSeq),
+  );
+  assert.equal(baseTrigger.result.scatterCount, 3);
+  assert.equal(baseTrigger.result.freeSpinsAwarded, 8);
+  assert.equal(baseTrigger.result.freeSpinMultiplier, 1);
+  assert.equal(freeTrigger.result.freeSpinMultiplier, 3);
+  assert.equal(freeTrigger.result.scatterPayout, baseTrigger.result.scatterPayout * 3);
+});
+
+test("Slot architecture unification keeps canonical catalog, admin controls, and route aliases synchronized", () => {
+  const catalog = getSlotCatalogEntries();
+  const knownSlotIds = getSlotKnownGameIds();
+  const routeMap = getSlotRouteAliasMap();
+  const adminGames = getAdminConfig().knownGames;
+
+  assert.equal(catalog.length, 15);
+  for (const entry of catalog) {
+    assert.ok(knownSlotIds.includes(entry.playId), `Missing ${entry.playId} in getSlotKnownGameIds()`);
+    assert.ok(adminGames.includes(entry.playId), `Missing ${entry.playId} in admin knownGames`);
+    assert.equal(routeMap[entry.playId], entry.id, `Missing route alias for ${entry.playId}`);
+    assert.equal(routeMap[entry.id], entry.id, `Missing theme route alias for ${entry.id}`);
+  }
+});
+
+test("Slot machine state persistence isolates Tenochtitlan Frozen Wilds by scopeKey", () => {
+  const heatMap = new Map();
+  const sampleMatrix = [
+    [true, false, false],
+    [false, false, false],
+    [false, true, false],
+    [false, false, false],
+    [false, false, false],
+  ];
+  updateSlotHeatAfterSpin({
+    scopeId: "user-alpha",
+    gameId: "tenochtitlan-sun-stone",
+    heatMap,
+    payout: 20,
+    usingFreeSpin: false,
+    result: { freeSpinsAwarded: 0, nextFrozenWilds: sampleMatrix },
+  });
+
+  assert.deepEqual(
+    getMachineSlotState("user-alpha", "tenochtitlan-sun-stone", heatMap)?.frozenWilds,
+    sampleMatrix,
+  );
+  assert.equal(getMachineSlotState("user-beta", "tenochtitlan-sun-stone", heatMap), null);
 });

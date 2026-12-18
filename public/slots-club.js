@@ -2,6 +2,7 @@
   const SYMBOLS = ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"];
   const VARIANCE_SYMBOLS = ["SEVEN", "BELL", "WATERMELON", "GRAPES", "CHERRY", "WILD", "SCATTER"];
   const LOUNGE_VAULT_SYMBOLS = ["VAULT", "CROWN", "777", "COCKTAIL", "DICE", "A", "K", "Q", "J", "10", "WILD", "SCATTER"];
+  const TENOCHTITLAN_SYMBOLS = ["wild", "scatter", "montezuma", "quetzal", "jaguar", "eagle", "tlaloc", "pyramid", "jade", "obsidian", "goblet", "tonatiuh"];
   const LOUNGE_VAULT_SPRITES = {
     // Lounge Vault has no per-symbol sprite sheet: every symbol is rendered
     // from dedicated inline SVG (see symbolSvgMarkup / createSymbolSvg). The
@@ -26,9 +27,6 @@
     win: null,
     bigwin: null,
   };
-  const SLOT_ASSET_SYMBOLS = ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"];
-  const slotAssetCache = new Map();
-  let slotAssetsReady = false;
   const WHEEL_MULTIPLIERS = [1, 2, 3, 5, 8, 10];
   const WHEEL_COLORS = ["#0a162d", "#0e2a54", "#1d4ed8", "#102850", "#0284c7", "#071631"];
   const LINE_COLORS = ["#22d3ee", "#38bdf8", "#7dd3fc", "#60a5fa", "#93c5fd", "#bae6fd", "#0ea5e9", "#818cf8", "#e6f4ff", "#0284c7"];
@@ -72,6 +70,10 @@
     "lounge-vault": "loungevault",
     "royal-cocktail": "loungevault",
     "midnight-wilds": "loungevault",
+    "tenochtitlan-sun-stone": "tenochtitlan",
+    "tenochtitlan-slots": "tenochtitlan",
+    sunstone: "tenochtitlan",
+    "sun-stone": "tenochtitlan",
   };
 
   const MACHINES = {
@@ -459,6 +461,35 @@
         ["3–5× Royal Scatter", "3×–500× + Cocktail Spins"],
       ],
     },
+    tenochtitlan: {
+      gameId: "tenochtitlan-sun-stone",
+      title: "Tenochtitlan: Sun Stone",
+      marqueeTitle: "TENOCHTITLAN: SUN STONE",
+      bonusPill: "FROZEN WILDS · 3× SOLAR SPINS",
+      rows: 3,
+      paylineCount: 20,
+      supportsFrozenWilds: true,
+      kicker: "AZTEC · 5×3 · 20 LINES · FROZEN WILDS",
+      subtitle: "5×3 Aztec Sun Stone cabinet with 1-spin sticky Quetzalcoatl Frozen Wilds and 3+ Sun Stone Scatters awarding 8 Solar Free Spins at 3× wins.",
+      image: "/src/assets/images/slot_cabinet_tenochtitlan.svg",
+      bonusDesc: "Quetzalcoatl Wilds freeze in place for 1 spin; 3+ Sun Stone Scatters trigger 8 Solar Free Spins with 3× payouts.",
+      bonusTag: "20 Lines · 3× Solar",
+      wheelLabel: "Solar Free Spins (3+ Scatter)",
+      previewGrid: [
+        ["montezuma", "quetzal", "jaguar"],
+        ["wild", "eagle", "tlaloc"],
+        ["scatter", "pyramid", "jade"],
+        ["obsidian", "goblet", "tonatiuh"],
+        ["quetzal", "scatter", "montezuma"],
+      ],
+      paytable: [
+        ["5× Quetzalcoatl Wild", "350× Line Bet"],
+        ["5× Montezuma / Quetzal", "220× / 180× Line Bet"],
+        ["3–5× Sun Stone Scatter", "15×–200× + 8 Solar Spins (3×)"],
+        ["Frozen Wild Lock", "Natural Wilds stick for 1 spin"],
+        ["Hot Streak & Jackpots", "Up to 3× · 15–100× Mystery"],
+      ],
+    },
   };
 
   const currencyLabelEl = document.getElementById("club-currency-label");
@@ -682,6 +713,7 @@
   let wheelRotation = 0;
   let disabledGames = new Set();
   let maintenanceState = { enabled: false, message: "" };
+  let frozenWilds = Array.from({ length: 5 }, () => [false, false, false]);
 
   const particleCanvasEl = document.getElementById("slots-particle-canvas");
   const particleFx = particleCanvasEl && window.SlotsParticleEngine
@@ -717,6 +749,7 @@
 
   function machineSymbolPool(realm = activeRealm, machine = activeMachine()) {
     if (realm === "loungevault") return LOUNGE_VAULT_SYMBOLS;
+    if (realm === "tenochtitlan") return TENOCHTITLAN_SYMBOLS;
     if (machine?.isVariance) return VARIANCE_SYMBOLS;
     if (realm === "jungle" || realm === "norse") {
       return ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY", "WILD", "SCATTER"];
@@ -743,8 +776,18 @@
     }
   }
 
+  let winCountRafId = null;
+
+  function cancelWinCounter() {
+    if (winCountRafId !== null) {
+      window.cancelAnimationFrame(winCountRafId);
+      winCountRafId = null;
+    }
+  }
+
   function clearScheduledTimers() {
     clearAutoTimer();
+    cancelWinCounter();
     while (autoStopTimers.length > 0) {
       clearTimeout(autoStopTimers.pop());
     }
@@ -1097,6 +1140,36 @@
       }
       return `<rect x="10" y="10" width="44" height="44" rx="10" fill="#141928" stroke="#2ee6ff" stroke-width="2.2"/><text x="32" y="40" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="900" fill="#f5c869">777</text>`;
     }
+    if (realm === "tenochtitlan") {
+      const alias = {
+        SEVEN: "montezuma",
+        WATERMELON: "quetzal",
+        GRAPES: "obsidian",
+        ORANGE: "tonatiuh",
+        CHERRY: "goblet",
+        BELL: "pyramid",
+        WILD: "wild",
+        SCATTER: "scatter",
+      };
+      const id = alias[symbol] || String(symbol || "montezuma").toLowerCase();
+      const palettes = {
+        wild: { bg: ["#083d30", "#021a14"], accent: "#48e5ff", shape: `<circle cx="50" cy="48" r="26" fill="#0f766e" stroke="#48e5ff" stroke-width="3"/><path d="M28 52 L50 22 L72 52 L60 66 L40 66 Z" fill="#14b8a6" stroke="#fde047" stroke-width="2.5"/><circle cx="40" cy="46" r="4" fill="#fff"/><circle cx="60" cy="46" r="4" fill="#fff"/><path d="M38 58 Q50 66 62 58" fill="none" stroke="#fde047" stroke-width="3"/>` },
+        scatter: { bg: ["#633206", "#241002"], accent: "#ffd35c", shape: `<circle cx="50" cy="48" r="28" fill="#854d0e" stroke="#ffd35c" stroke-width="4"/><circle cx="50" cy="48" r="19" fill="none" stroke="#fef08a" stroke-width="2" stroke-dasharray="5 3"/><circle cx="50" cy="48" r="9" fill="#ffd35c"/><path d="M50 12 L54 20 L46 20 Z M50 84 L54 76 L46 76 Z M14 48 L22 52 L22 44 Z M86 48 L78 52 L78 44 Z" fill="#ffd35c"/>` },
+        montezuma: { bg: ["#4e1c14", "#1d0906"], accent: "#f6c453", shape: `<path d="M18 36 Q50 6 82 36 L70 42 Q50 24 30 42 Z" fill="#10b981" stroke="#f6c453" stroke-width="2.5"/><circle cx="50" cy="52" r="18" fill="#c27a48" stroke="#f6c453" stroke-width="2"/><circle cx="43" cy="50" r="2.5" fill="#1f120b"/><circle cx="57" cy="50" r="2.5" fill="#1f120b"/><path d="M44 59 Q50 56 56 59" fill="none" stroke="#1f120b" stroke-width="2.5"/>` },
+        quetzal: { bg: ["#0d473b", "#051f19"], accent: "#50f2b0", shape: `<ellipse cx="50" cy="50" rx="16" ry="22" fill="#10b981" stroke="#50f2b0" stroke-width="2"/><path d="M48 68 Q38 86 28 84 Q42 74 52 70 Z" fill="#059669"/><path d="M42 54 Q50 66 58 54" fill="#ef4444"/><circle cx="46" cy="39" r="3" fill="#fff"/><polygon points="55,38 66,41 55,44" fill="#facc15"/>` },
+        jaguar: { bg: ["#52310b", "#1e1103"], accent: "#f5b041", shape: `<circle cx="32" cy="30" r="8" fill="#d97706"/><circle cx="68" cy="30" r="8" fill="#d97706"/><circle cx="50" cy="48" r="22" fill="#f59e0b" stroke="#fde68a" stroke-width="2"/><circle cx="41" cy="45" r="3.5" fill="#1c1917"/><circle cx="59" cy="45" r="3.5" fill="#1c1917"/><polygon points="46,53 54,53 50,58" fill="#1c1917"/>` },
+        eagle: { bg: ["#3b2718", "#170e08"], accent: "#e8c07d", shape: `<path d="M16 46 Q34 24 50 40 Q66 24 84 46 L68 58 L50 50 L32 58 Z" fill="#92400e" stroke="#e8c07d" stroke-width="2.5"/><circle cx="50" cy="42" r="9" fill="#fef3c7"/><polygon points="56,42 66,46 56,48" fill="#facc15"/>` },
+        tlaloc: { bg: ["#103347", "#051520"], accent: "#66d9ff", shape: `<rect x="30" y="28" width="40" height="38" rx="8" fill="#0284c7" stroke="#66d9ff" stroke-width="3"/><circle cx="41" cy="44" r="7" fill="none" stroke="#fff" stroke-width="3"/><circle cx="59" cy="44" r="7" fill="none" stroke="#fff" stroke-width="3"/><path d="M36 58 H64" stroke="#bae6fd" stroke-width="3"/>` },
+        pyramid: { bg: ["#3d2614", "#170d06"], accent: "#d99b52", shape: `<polygon points="18,70 50,24 82,70" fill="#b45309" stroke="#d99b52" stroke-width="2.5"/><line x1="28" y1="56" x2="72" y2="56" stroke="#fde68a" stroke-width="2"/><line x1="36" y1="42" x2="64" y2="42" stroke="#fde68a" stroke-width="2"/><rect x="44" y="24" width="12" height="10" fill="#fef08a"/>` },
+        jade: { bg: ["#113d2e", "#061812"], accent: "#4ade80", shape: `<rect x="34" y="24" width="32" height="44" rx="10" fill="#15803d" stroke="#4ade80" stroke-width="3"/><circle cx="43" cy="40" r="3" fill="#dcfce7"/><circle cx="57" cy="40" r="3" fill="#dcfce7"/><path d="M40 54 H60" stroke="#86efac" stroke-width="3"/>` },
+        obsidian: { bg: ["#231936", "#0d0917"], accent: "#b185ff", shape: `<polygon points="50,16 74,48 50,76 26,48" fill="#1e1b4b" stroke="#b185ff" stroke-width="3"/><polygon points="50,24 66,48 50,68 34,48" fill="#312e81"/>` },
+        goblet: { bg: ["#472909", "#1a0e02"], accent: "#facc15", shape: `<path d="M34 26 H66 L58 52 H42 Z" fill="#eab308" stroke="#fef08a" stroke-width="2.5"/><rect x="46" y="52" width="8" height="16" fill="#ca8a04"/><rect x="34" y="66" width="32" height="6" rx="2" fill="#facc15"/>` },
+        tonatiuh: { bg: ["#4a1e0c", "#1b0903"], accent: "#fb923c", shape: `<circle cx="50" cy="46" r="18" fill="#ea580c" stroke="#fde047" stroke-width="3"/><circle cx="50" cy="46" r="9" fill="#fef08a"/><path d="M50 16 V24 M50 68 V76 M20 46 H28 M72 46 H80" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>` },
+      };
+      const entry = palettes[id] || palettes.montezuma;
+      const gradId = `teno-g-${id}`;
+      return `<defs><radialGradient id="${gradId}" cx="50%" cy="35%" r="70%"><stop offset="0%" stop-color="${entry.bg[0]}"/><stop offset="100%" stop-color="${entry.bg[1]}"/></radialGradient></defs><g transform="scale(0.64)"><rect width="100" height="100" rx="14" fill="url(#${gradId})"/><rect x="3" y="3" width="94" height="94" rx="12" fill="none" stroke="${entry.accent}" stroke-opacity="0.38" stroke-width="2.4"/>${entry.shape}</g>`;
+    }
     if (realm === "cosmic") {
       if (symbol === "SEVEN") return `<rect x="7" y="7" width="50" height="50" rx="12" fill="#121338" stroke="#c084fc" stroke-width="2.5"/><polygon points="32,12 37,24 50,24 40,33 44,46 32,38 20,46 24,33 14,24 27,24" fill="#38bdf8" stroke="#fde68a" stroke-width="1.6"/>`;
       if (symbol === "WATERMELON") return `<circle cx="32" cy="32" r="20" fill="#1e1b4b" stroke="#38bdf8" stroke-width="2.4"/><circle cx="32" cy="32" r="10" fill="#a855f7"/><ellipse cx="32" cy="32" rx="23" ry="7.5" fill="none" stroke="#67e8f9" stroke-width="2.2" transform="rotate(-24 32 32)"/>`;
@@ -1245,10 +1318,13 @@
     }, 3200);
   }
 
-  function spawnCoinShower(count = 20) {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+  function spawnCoinShower(count = 16) {
+    if (!coinShowerEl || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    while (coinShowerEl.children.length > 18) {
+      coinShowerEl.firstElementChild.remove();
+    }
     const symbol = activeCurrency === "MXN" ? "P" : activeCurrency === "credits" ? "C" : "$";
-    const safeCount = Math.max(6, Math.min(20, Number(count) || 20));
+    const safeCount = Math.max(6, Math.min(18, Number(count) || 16));
     const fragment = document.createDocumentFragment();
     const spawned = [];
     for (let i = 0; i < safeCount; i += 1) {
@@ -1257,18 +1333,21 @@
       coin.textContent = symbol;
       coin.style.left = `${Math.random() * 96}%`;
       coin.style.setProperty("--drift-x", `${(-50 + Math.random() * 100).toFixed(0)}px`);
-      coin.style.setProperty("--fall-ms", `${1400 + Math.floor(Math.random() * 1000)}ms`);
-      coin.style.animationDelay = `${Math.floor(Math.random() * 420)}ms`;
+      coin.style.setProperty("--fall-ms", `${1350 + Math.floor(Math.random() * 900)}ms`);
+      coin.style.animationDelay = `${Math.floor(Math.random() * 360)}ms`;
       fragment.appendChild(coin);
       spawned.push(coin);
     }
     coinShowerEl.appendChild(fragment);
     setTimeout(() => {
-      for (const coin of spawned) coin.remove();
-    }, 2950);
+      for (const coin of spawned) {
+        if (coin.parentNode) coin.remove();
+      }
+    }, 2800);
   }
 
   function animateMoneyCounter(targetCredits) {
+    cancelWinCounter();
     if (targetCredits <= 0) {
       winAmountEl.hidden = true;
       return;
@@ -1287,12 +1366,13 @@
         lastBeep = now;
       }
       if (t < 1) {
-        window.requestAnimationFrame(step);
+        winCountRafId = window.requestAnimationFrame(step);
       } else {
+        winCountRafId = null;
         winAmountEl.textContent = `+${formatDisplayValue(targetCredits, activeCurrency)}`;
       }
     }
-    window.requestAnimationFrame(step);
+    winCountRafId = window.requestAnimationFrame(step);
   }
 
   function activeMachine() {
@@ -1502,6 +1582,8 @@
       cell.className = `reel-cell${isVariance ? ` sym-${symbol}` : ""}`;
       if (winCoords.has(`${col}-${row}`)) cell.classList.add("win");
       else if (scatterCoords.has(`${col}-${row}`)) cell.classList.add("scatter");
+      const isFrozenCell = activeRealm === "tenochtitlan" && Boolean(frozenWilds[col]?.[row]);
+      if (isFrozenCell) cell.classList.add("is-frozen-wild");
 
       const useLvSprite = activeRealm === "loungevault" && Boolean(LOUNGE_VAULT_SPRITES[symbol]);
       if (useLvSprite) {
@@ -1534,6 +1616,14 @@
           cell.appendChild(mult);
         }
         mult.textContent = machine.symLabels?.[symbol] || symbol;
+      } else if (isFrozenCell) {
+        let badge = cell.children[1];
+        if (!badge || !badge.classList?.contains("frozen-badge")) {
+          badge = document.createElement("span");
+          badge.className = "frozen-badge";
+          cell.appendChild(badge);
+        }
+        badge.textContent = "❄ LOCK";
       } else if (cell.children.length > 1) {
         while (cell.children.length > 1) cell.lastElementChild.remove();
       }
@@ -1608,7 +1698,7 @@
     if (!paylines.length) return;
     cabinetEl.classList.add("is-win");
     const lit = new Set();
-    paylines.slice(0, 8).forEach((win, i) => {
+    paylines.slice(0, 12).forEach((win, i) => {
       lit.add(String(win.line));
       const color = LINE_COLORS[(win.line - 1) % LINE_COLORS.length] || LINE_COLORS[i % LINE_COLORS.length];
       const pts = win.rows.map((row, col) => `${col * 100 + 50},${row * 100 + 50}`).join(" ");
@@ -1707,27 +1797,36 @@
     if (bonusTagEl) bonusTagEl.textContent = machine.bonusTag;
     wheelLabelEl.textContent = machine.wheelLabel;
 
-    const hideWheel = key === "roaring";
+    const hideWheel = key === "roaring" || key === "tenochtitlan";
     if (clubCheckWrapEl) clubCheckWrapEl.hidden = hideWheel;
     if (fsWheelSyncBtn) fsWheelSyncBtn.hidden = hideWheel;
-    if (bonusGridEl) bonusGridEl.hidden = Boolean(machine.isVariance);
+    if (bonusGridEl) bonusGridEl.hidden = Boolean(machine.isVariance || machine.supportsFrozenWilds);
     if (bonusTitleEl) {
-      bonusTitleEl.textContent = machine.isVariance
-        ? (key === "roaring"
-            ? "Stacked Wild Mechanics"
-            : key === "aztec"
-              ? "Solar Wild & Multipliers"
-              : key === "neon"
-                ? "Neon Jackpot & Stacked Wilds"
-                : key === "loungevault"
-                  ? "Royal Cocktail Spins & Midnight Wilds"
-                  : "Vault Hack & Wilds")
-        : "3×3 Relic Pattern Board";
+      bonusTitleEl.textContent = machine.supportsFrozenWilds
+        ? "Frozen Wilds & 3× Solar Spins"
+        : machine.isVariance
+          ? (key === "roaring"
+              ? "Stacked Wild Mechanics"
+              : key === "aztec"
+                ? "Solar Wild & Multipliers"
+                : key === "neon"
+                  ? "Neon Jackpot & Stacked Wilds"
+                  : key === "loungevault"
+                    ? "Royal Cocktail Spins & Midnight Wilds"
+                    : "Vault Hack & Wilds")
+          : "3×3 Relic Pattern Board";
     }
     if (bonusStatusEl) {
-      bonusStatusEl.textContent = machine.isVariance
-        ? `${machine.paylineCount} Active Lines · Stacked Wilds`
-        : "Waiting for spin…";
+      if (machine.supportsFrozenWilds) {
+        const lockedCount = frozenWilds.flat().filter(Boolean).length;
+        bonusStatusEl.textContent = lockedCount > 0
+          ? `${lockedCount} Quetzalcoatl Wild${lockedCount === 1 ? "" : "s"} frozen for next spin!`
+          : "20 Fixed Lines · Natural Wilds freeze for 1 spin.";
+      } else {
+        bonusStatusEl.textContent = machine.isVariance
+          ? `${machine.paylineCount} Active Lines · Stacked Wilds`
+          : "Waiting for spin…";
+      }
     }
     const isLoungeVault = key === "loungevault";
     if (lvVipStripEl) {
@@ -1761,7 +1860,7 @@
       lvHostSubEl.textContent = "Stacked Wilds on reels 2–4 boost lines up to 10×";
     }
 
-    if (machine.isVariance && Array.isArray(machine.previewGrid)) {
+    if (Array.isArray(machine.previewGrid)) {
       columnsState = machine.previewGrid.map((col) => [...col]);
     } else {
       columnsState = Array.from({ length: 5 }, () => ["SEVEN", "WATERMELON", "GRAPES"]);
@@ -1796,7 +1895,7 @@
 
     clearPaylines();
     renderReels();
-    if (!machine.isVariance) renderBonusBoard();
+    if (!machine.isVariance && !machine.supportsFrozenWilds) renderBonusBoard();
     refreshMoneyDisplay();
     updateHeatAndFreeSpins();
     syncAvailabilityUi();
@@ -1889,7 +1988,15 @@
     if (targetReels?.[col]) columnsState[col] = [...targetReels[col]];
     stopButtons[col].disabled = true;
 
-    const hype = col >= 1 && columnsState[0][1] === columnsState[col][1];
+    let scatterHype = false;
+    if (activeRealm === "tenochtitlan") {
+      let stoppedScatters = 0;
+      for (let c = 0; c <= col; c += 1) {
+        if (!columnTimers[c] && columnsState[c]?.includes("scatter")) stoppedScatters += 1;
+      }
+      scatterHype = stoppedScatters >= 2;
+    }
+    const hype = scatterHype || (col >= 1 && columnsState[0][1] === columnsState[col][1]);
     audio.playReelStop(col, hype);
 
     if (columnTimers.every((t) => t === null) && targetOutcome) {
@@ -1977,6 +2084,12 @@
     slamBtn.disabled = true;
     resetVarianceSpinButton();
 
+    if (Array.isArray(data.result?.nextFrozenWilds)) {
+      frozenWilds = data.result.nextFrozenWilds.map((col) =>
+        Array.from({ length: 3 }, (_, r) => Boolean(col?.[r])),
+      );
+    }
+
     const rowsCount = activeRowCount();
     const linesCount = activePaylineCount();
     const winCoords = new Set();
@@ -1990,9 +2103,14 @@
       activeRealm === "pirate"
       || activeRealm === "jungle"
       || activeRealm === "norse"
+      || activeRealm === "tenochtitlan"
       || activeMachine().isVariance;
     if (hasScatterFeature && (data.result?.scatterPayout || 0) > 0) {
-      const scatterSym = activeRealm === "pirate" ? "WATERMELON" : "SCATTER";
+      const scatterSym = activeRealm === "pirate"
+        ? "WATERMELON"
+        : activeRealm === "tenochtitlan"
+          ? "scatter"
+          : "SCATTER";
       for (let c = 0; c < 5; c += 1) {
         for (let r = 0; r < rowsCount; r += 1) {
           if (columnsState[c][r] === scatterSym) scatterCoords.add(`${c}-${r}`);
@@ -2003,15 +2121,17 @@
 
     renderReels(winCoords, scatterCoords, new Set(), stackedCols);
     drawWinningPaylines(data.result?.paylines || []);
-    if (!activeMachine().isVariance) {
+    if (!activeMachine().isVariance && !activeMachine().supportsFrozenWilds) {
       renderBonusBoard(data.result?.bonusGrid, data.result?.bonusLines || []);
     }
 
     const boostMult = Math.max(
       data.result?.varianceMultiplier || 1,
       data.result?.fortuneWheel?.multiplier || 1,
+      data.result?.freeSpinMultiplier || 1,
     );
-    if (stackedCols.size > 0) {
+    const hasNewFrozenWild = activeRealm === "tenochtitlan" && frozenWilds.flat().some(Boolean);
+    if (stackedCols.size > 0 || hasNewFrozenWild) {
       cabinetEl.classList.add("has-wild-surge");
       audio.playWildExpand?.();
     }
@@ -2137,8 +2257,8 @@
       ambience?.pulse();
 
       if (isJackpot || isBig) {
-        spawnCoinShower(isJackpot ? 42 : 24);
-        takeoverFx?.triggerTakeover({ preset: "bonus", intensity: isJackpot ? 1 : 0.8 });
+        spawnCoinShower(isJackpot ? 18 : 12);
+        takeoverFx?.triggerTakeover({ preset: "bonus", intensity: isJackpot ? 0.95 : 0.72 });
       }
       if (data.result?.fortuneWheel?.triggered) {
         showBonusWheel(data.result.fortuneWheel);
@@ -2172,6 +2292,11 @@
     if ((data.result?.bonusLines || []).length > 0) {
       bonusStatusEl.textContent = `Matched ${data.result.bonusLines.join(", ")} (+${formatDisplayValue(data.result.bonusPayout, activeCurrency)})`;
       unlockedIds.push("crossword-cipher");
+    } else if (activeMachine().supportsFrozenWilds) {
+      const lockedCount = frozenWilds.flat().filter(Boolean).length;
+      bonusStatusEl.textContent = lockedCount > 0
+        ? `${lockedCount} Quetzalcoatl Wild${lockedCount === 1 ? "" : "s"} frozen for next spin!`
+        : "20 Fixed Lines · Land Quetzalcoatl Wild to freeze 1 spin.";
     } else if (activeMachine().isVariance) {
       bonusStatusEl.textContent = `40/25/30-line 5×4 Cabinet · ${linesCount} Active Lines`;
     } else {
@@ -2281,7 +2406,11 @@
       columnTimers[c] = setInterval(() => {
         columnsState[c] = Array.from(
           { length: rowsCount },
-          () => symbolPool[Math.floor(Math.random() * symbolPool.length)],
+          (_, r) => (
+            activeRealm === "tenochtitlan" && frozenWilds[c]?.[r]
+              ? "wild"
+              : symbolPool[Math.floor(Math.random() * symbolPool.length)]
+          ),
         );
         updateReelColumn(c);
         if (c === 0 && tickCounter % 2 === 0) audio.playReelTick(tickCounter % 5);
@@ -2363,6 +2492,13 @@
         shell?.setBalance(balance);
         streak = data.slotProgress?.streak ?? 0;
         freeSpins = data.slotProgress?.freeSpins ?? 0;
+        const tenochState = data.slotProgress?.machineStates?.["tenochtitlan-sun-stone"]?.frozenWilds;
+        frozenWilds = Array.isArray(tenochState)
+          ? tenochState.map((col) => Array.from({ length: 3 }, (_, r) => Boolean(col?.[r])))
+          : Array.from({ length: 5 }, () => [false, false, false]);
+        if (activeRealm === "tenochtitlan") {
+          renderReels();
+        }
 
         if (lobbyRes && lobbyRes.ok) {
           const cfg = await lobbyRes.json();
@@ -2399,6 +2535,7 @@
     activeCurrency = currency;
     if (authChanged) {
       sessionNetCredits = 0;
+      frozenWilds = Array.from({ length: 5 }, () => [false, false, false]);
       if (winLogEl) {
         winLogEl.innerHTML = '<li class="empty-log">Your big hits and jackpots appear here.</li>';
       }
@@ -2508,9 +2645,29 @@
     });
   });
 
+  function syncAudioToggleUi() {
+    const soundOn = audio.isEnabled();
+    const musicOn = audio.isMusicEnabled();
+    if (musicToggleBtn) {
+      musicToggleBtn.classList.toggle("active", musicOn);
+      musicToggleBtn.setAttribute("aria-pressed", String(musicOn));
+      musicToggleBtn.textContent = `Music: ${musicOn ? "On" : "Off"}`;
+    }
+    if (soundToggleBtn) {
+      soundToggleBtn.classList.toggle("active", soundOn);
+      soundToggleBtn.setAttribute("aria-pressed", String(soundOn));
+      soundToggleBtn.textContent = `Audio: ${soundOn ? "On" : "Off"}`;
+    }
+    if (varianceMuteBtn) {
+      varianceMuteBtn.textContent = soundOn ? "🔊" : "🔇";
+      varianceMuteBtn.setAttribute("aria-pressed", String(!soundOn));
+    }
+  }
+
   trackSelect.value = audio.getTrack();
   volumeSlider.value = String(Math.round(audio.getVolume() * 100));
   volumeOut.textContent = `${volumeSlider.value}%`;
+  syncAudioToggleUi();
 
   trackSelect.addEventListener("change", () => {
     audio.unlockAndPlay();
@@ -2520,23 +2677,14 @@
 
   musicToggleBtn.addEventListener("click", () => {
     audio.unlockAndPlay();
-    const next = !audio.isMusicEnabled();
-    audio.setMusicEnabled(next);
-    musicToggleBtn.classList.toggle("active", next);
-    musicToggleBtn.setAttribute("aria-pressed", String(next));
-    musicToggleBtn.textContent = `Music: ${next ? "On" : "Off"}`;
+    audio.setMusicEnabled(!audio.isMusicEnabled());
+    syncAudioToggleUi();
   });
 
   soundToggleBtn.addEventListener("click", () => {
     const next = !audio.isEnabled();
     audio.setEnabled(next);
-    soundToggleBtn.classList.toggle("active", next);
-    soundToggleBtn.setAttribute("aria-pressed", String(next));
-    soundToggleBtn.textContent = `Audio: ${next ? "On" : "Off"}`;
-    if (varianceMuteBtn) {
-      varianceMuteBtn.textContent = next ? "🔊" : "🔇";
-      varianceMuteBtn.setAttribute("aria-pressed", String(!next));
-    }
+    syncAudioToggleUi();
     if (next) audio.playChipClick();
   });
 
@@ -2803,6 +2951,7 @@
       }
       window.setTimeout(() => particleFx?.resize(), 180);
     } else {
+      usedNativeFullscreen = false;
       try {
         screen.orientation?.unlock?.();
       } catch {}
@@ -2812,7 +2961,6 @@
         } catch {
           // Ignore fullscreen exit rejections.
         }
-        usedNativeFullscreen = false;
       }
     }
   }
@@ -2934,49 +3082,21 @@
     setRealm(savedRealm || "cosmic");
     syncSlotsView("gallery", { pushHistory: false, updateUrl: false });
   }
-  function preloadSlotAssets() {
-    if (slotAssetsReady) return Promise.resolve();
-    slotAssetsReady = true;
-    const backdropUrls = [
-      "/src/assets/images/slot_backdrop_western_1797573712324.jpg",
-      "/src/assets/images/slot_backdrop_dragon_1797573712175.jpg",
-      "/src/assets/images/slot_backdrop_norse_1797573715201.jpg",
-      "/src/assets/images/slot_backdrop_jungle_1797573715686.jpg",
-      "/src/assets/images/slot_backdrop_neon_1797573715886.jpg",
-      "/src/assets/images/slot_backdrop_roaring_1796861337531.jpg",
-      "/src/assets/images/slot_backdrop_aztec_1796861336716.jpg",
-      "/src/assets/images/slot_backdrop_pirate_1796861337113.jpg",
-      "/src/assets/images/slot_backdrop_pharaoh_1796861338744.jpg",
-    ];
-    for (const url of backdropUrls) {
-      const img = new Image();
-      img.decoding = "async";
-      img.src = url;
-    }
-    return Promise.all(
-      SLOT_ASSET_SYMBOLS.map((symbol) =>
-        fetch(`/client/assets/slots/${symbol.toLowerCase()}.svg`, { cache: "no-store" })
-          .then((res) => (res.ok ? res.text() : ""))
-          .then((svg) => {
-            if (svg) slotAssetCache.set(symbol, svg);
-          })
-          .catch(() => {})
-      )
-    );
-  }
-
   exitToLobbyBtn?.addEventListener("click", () => {
-    exitSlotImmersive();
     returnToSlotsLobby({ pushHistory: true });
   });
 
-  void preloadSlotAssets();
+  function preloadSlotAssets() {
+    // Symbols render from inline SVGs; no network preload required.
+  }
+
   syncTurboAndWheelUi();
   renderArtifacts();
   renderGalleryCards();
   refreshMoneyDisplay();
   updateHeatAndFreeSpins();
   syncAvailabilityUi();
+  preloadSlotAssets();
   loadInitialState();
 })();
 

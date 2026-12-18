@@ -2363,32 +2363,37 @@ test("Slots Club serves full-screen arcade mode, dropdown widgets, and responsiv
   assert.match(js, /syncTurboAndWheelUi/);
 });
 
-test("supports Jungle, Norse, Neon Royale, and Lounge Vault 777 slot machines, particle engine, and 14-cabinet Slots Club UI", async () => {
+test("supports Jungle, Norse, Neon Royale, Lounge Vault 777, and Tenochtitlan slot machines, particle engine, and 15-cabinet Slots Club UI", async () => {
   const clubHtml = await (await fetch(`${baseUrl}/slots-club`)).text();
-  assert.match(clubHtml, /All Slots \(14\)/);
+  assert.match(clubHtml, /All Slots \(15\)/);
   assert.match(clubHtml, /5×4 Variance \(5\)/);
-  assert.match(clubHtml, /5×3 Signature \(8\)/);
+  assert.match(clubHtml, /5×3 Signature \(9\)/);
   assert.match(clubHtml, /data-gallery-machine="jungle"/);
   assert.match(clubHtml, /data-gallery-machine="norse"/);
   assert.match(clubHtml, /data-gallery-machine="neon"/);
   assert.match(clubHtml, /data-gallery-machine="loungevault"/);
+  assert.match(clubHtml, /data-gallery-machine="tenochtitlan"/);
   assert.match(clubHtml, /slot_machine_neon_1797013645520\.jpg/);
   assert.match(clubHtml, /slot_cabinet_jungle_1797013646763\.jpg/);
   assert.match(clubHtml, /slot_cabinet_norse_1797013648097\.jpg/);
+  assert.match(clubHtml, /slot_cabinet_tenochtitlan\.svg/);
   assert.match(clubHtml, /id="slots-particle-canvas"/);
 
   const indexHtml = await (await fetch(`${baseUrl}/`)).text();
-  assert.match(indexHtml, /14 CABINETS · DEDICATED SLOTS LOBBY/);
+  assert.match(indexHtml, /15 CABINETS · DEDICATED SLOTS LOBBY/);
   assert.match(indexHtml, /Neon Royale Jackpot/);
   assert.match(indexHtml, /Jungle Temple Riches/);
   assert.match(indexHtml, /Asgard Thunder Reels/);
   assert.match(indexHtml, /Lounge Vault 777/);
+  assert.match(indexHtml, /Tenochtitlan: Sun Stone/);
   assert.match(indexHtml, /slot_machine_neon_1797013645520\.jpg/);
+  assert.match(indexHtml, /slot_cabinet_tenochtitlan\.svg/);
 
   for (const svgPath of [
     "/src/assets/images/slot_cabinet_jungle.svg",
     "/src/assets/images/slot_cabinet_norse.svg",
     "/src/assets/images/slot_machine_neon.svg",
+    "/src/assets/images/slot_cabinet_tenochtitlan.svg",
   ]) {
     const svgText = await (await fetch(`${baseUrl}${svgPath}`)).text();
     assert.doesNotMatch(svgText, /\bw="/, `${svgPath} should use valid width= attributes`);
@@ -2405,11 +2410,13 @@ test("supports Jungle, Norse, Neon Royale, and Lounge Vault 777 slot machines, p
   assert.match(particlesJs, /jungle:/);
   assert.match(particlesJs, /norse:/);
   assert.match(particlesJs, /neon:/);
+  assert.match(particlesJs, /tenochtitlan:/);
 
   const sfxJs = await (await fetch(`${baseUrl}/slots-sfx.js`)).text();
   assert.match(sfxJs, /jungle:/);
   assert.match(sfxJs, /norse:/);
   assert.match(sfxJs, /neon:/);
+  assert.match(sfxJs, /tenochtitlan:/);
 
   const stateRes = await fetch(`${baseUrl}/api/slots/progress`);
   assert.equal(stateRes.status, 200);
@@ -2418,6 +2425,7 @@ test("supports Jungle, Norse, Neon Royale, and Lounge Vault 777 slot machines, p
   const cases = [
     { game: "jungle-slots", lineBet: 1, expectedBet: 10, expectedLines: 10, expectedRows: 3 },
     { game: "norse-slots", lineBet: 1, expectedBet: 15, expectedLines: 15, expectedRows: 3 },
+    { game: "tenochtitlan-sun-stone", lineBet: 1, expectedBet: 20, expectedLines: 20, expectedRows: 3 },
     { game: "neon-royale", lineBet: 1, expectedBet: 40, expectedLines: 40, expectedRows: 4 },
   ];
 
@@ -2841,6 +2849,7 @@ test("Guest HTTP /api/play succeeds cleanly across slots and table games without
     { game: "neon-royale", bet: 1 },
     { game: "jungle-slots", bet: 1 },
     { game: "norse-slots", bet: 1 },
+    { game: "tenochtitlan-sun-stone", bet: 1 },
     { game: "baccarat", bet: 5, choice: "player" },
     { game: "roulette", bet: 5, choice: 0 },
     { game: "craps", bet: 5, choice: "pass" },
@@ -2912,7 +2921,7 @@ test("Lounge Vault 777 serves VIP Host artwork, Dark Neon Lounge styling, redire
   assert.match(clubHtml, /Gemini_Generated_Image_itgjwkitgjwkitgj_9ac59fe8\.jpeg/);
 
   assert.match(indexHtml, /Lounge Vault 777/);
-  assert.match(indexHtml, /Fourteen Bespoke Slot Cabinets/);
+  assert.match(indexHtml, /Fifteen Bespoke Slot Cabinets/);
 
   assert.match(themesCss, /\[data-realm="loungevault"\]/);
   assert.match(clubCss, /body\[data-realm="loungevault"\]/);
@@ -2961,7 +2970,7 @@ test("exposes direct game routes, /api/games catalog, and enhanced lounge/club c
   assert.equal(catalog.routes.tableRoom, "/table-room");
   assert.equal(catalog.routes.slotsClub, "/slots-club");
   assert.equal(catalog.tables.length, 8);
-  assert.equal(catalog.slots.length, 14);
+  assert.equal(catalog.slots.length, 15);
   for (const table of catalog.tables) {
     assert.equal(typeof table.enabled, "boolean");
     assert.match(table.route, /^\/table-room\?game=/);
@@ -2980,6 +2989,7 @@ test("exposes direct game routes, /api/games catalog, and enhanced lounge/club c
   assert.match(gamesHtml, /class="slot-showcase-browser"/);
   assert.match(gamesHtml, /data-slot-filter="variance"/);
   assert.match(gamesHtml, /data-machine="loungevault"/);
+  assert.match(gamesHtml, /data-machine="tenochtitlan"/);
   assert.equal((gamesHtml.match(/<article class="destination-card">/g) ?? []).length, 3);
   assert.match(gamesHtml, /href="\/table-room">Enter Table Room/);
 
@@ -2989,6 +2999,8 @@ test("exposes direct game routes, /api/games catalog, and enhanced lounge/club c
     ["/tables/poker", "/table-room?game=poker"],
     ["/blackjack", "/table-room?game=blackjack"],
     ["/slots/loungevault", "/slots-club?machine=loungevault"],
+    ["/slots/tenochtitlan", "/slots-club?machine=tenochtitlan"],
+    ["/games/tenochtitlan-sun-stone", "/slots-club?machine=tenochtitlan"],
     ["/slots-club/roaring", "/slots-club?machine=roaring"],
     ["/arcade/neon", "/slots-club?machine=neon"],
     ["/games/lounge-vault-777", "/slots-club?machine=loungevault"],
@@ -3010,8 +3022,8 @@ test("exposes direct game routes, /api/games catalog, and enhanced lounge/club c
   ]);
 
   assert.match(clubHtml, /href="\/table-room">Switch to Table Room/);
-  assert.match(welcomeHtml, /14 Signature Cabinets/);
-  assert.match(welcomeHtml, /href="\/slots-club">Try 14 Slots Cabinets/);
+  assert.match(welcomeHtml, /15 Signature Cabinets/);
+  assert.match(welcomeHtml, /href="\/slots-club">Try 15 Slots Cabinets/);
   assert.match(appJs, /function filterSlotShowcase\s*\(/);
   assert.match(appJs, /\.game-card, \.destination-card, \.slot-showcase-card/);
 });

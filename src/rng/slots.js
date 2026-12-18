@@ -26,6 +26,23 @@ const THEMED_PAYTABLE = Object.freeze({
   CHERRY: Object.freeze({ 3: 1, 4: 2, 5: 5 }),
 });
 
+const TENOCHTITLAN_PAYTABLE = Object.freeze({
+  wild: Object.freeze({ 3: 40, 4: 120, 5: 350 }),
+  scatter: Object.freeze({ 3: 15, 4: 60, 5: 200 }),
+  montezuma: Object.freeze({ 3: 24, 4: 75, 5: 220 }),
+  quetzal: Object.freeze({ 3: 20, 4: 60, 5: 180 }),
+  jaguar: Object.freeze({ 3: 16, 4: 48, 5: 140 }),
+  eagle: Object.freeze({ 3: 14, 4: 40, 5: 110 }),
+  tlaloc: Object.freeze({ 3: 12, 4: 32, 5: 90 }),
+  pyramid: Object.freeze({ 3: 10, 4: 26, 5: 70 }),
+  jade: Object.freeze({ 3: 8, 4: 20, 5: 55 }),
+  obsidian: Object.freeze({ 3: 6, 4: 16, 5: 45 }),
+  goblet: Object.freeze({ 3: 5, 4: 14, 5: 38 }),
+  tonatiuh: Object.freeze({ 3: 5, 4: 12, 5: 32 }),
+});
+
+export const TENOCHTITLAN_SYMBOLS = Object.freeze(Object.keys(TENOCHTITLAN_PAYTABLE));
+
 export const CURRENCY_CONFIG = Object.freeze({
   USD: Object.freeze({
     code: "USD",
@@ -89,6 +106,29 @@ export const PAYLINES_15 = Object.freeze([
   Object.freeze([0, 2, 1, 2, 0]),
 ]);
 
+export const PAYLINES_20 = Object.freeze([
+  Object.freeze([1, 1, 1, 1, 1]),
+  Object.freeze([0, 0, 0, 0, 0]),
+  Object.freeze([2, 2, 2, 2, 2]),
+  Object.freeze([0, 1, 2, 1, 0]),
+  Object.freeze([2, 1, 0, 1, 2]),
+  Object.freeze([0, 0, 1, 0, 0]),
+  Object.freeze([2, 2, 1, 2, 2]),
+  Object.freeze([1, 0, 0, 0, 1]),
+  Object.freeze([1, 2, 2, 2, 1]),
+  Object.freeze([0, 1, 1, 1, 0]),
+  Object.freeze([2, 1, 1, 1, 2]),
+  Object.freeze([1, 0, 1, 0, 1]),
+  Object.freeze([1, 2, 1, 2, 1]),
+  Object.freeze([0, 1, 0, 1, 0]),
+  Object.freeze([2, 1, 2, 1, 2]),
+  Object.freeze([0, 2, 0, 2, 0]),
+  Object.freeze([2, 0, 2, 0, 2]),
+  Object.freeze([0, 0, 2, 0, 0]),
+  Object.freeze([2, 2, 0, 2, 2]),
+  Object.freeze([1, 1, 0, 1, 1]),
+]);
+
 const SLOT_COUNT = 5;
 const ROW_COUNT = 3;
 const BONUS_SIZE = 3;
@@ -99,10 +139,15 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "cosmic-slots": Object.freeze({
     id: "cosmic-slots",
     theme: "cosmic",
+    family: "signature",
+    rows: 3,
+    paylineCount: 10,
+    isVariance: false,
     name: "Cosmic Fortune",
     subtitle: "Celestial Star Crown 2× Boost",
     featureName: "Starlight Crown 2×",
     featureRule: "Payline wins led by Star Crown pay 2× multiplier.",
+    aliases: Object.freeze(["cosmic", "cosmic-slots", "cosmic-reel", "cosmic-fortune"]),
     weights: Object.freeze({ SEVEN: 2, WATERMELON: 3, GRAPES: 3, ORANGE: 4, CHERRY: 4 }),
     wheelOdds: 14,
     bonusMultiplier: 1,
@@ -112,10 +157,15 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "pharaoh-slots": Object.freeze({
     id: "pharaoh-slots",
     theme: "pharaoh",
+    family: "signature",
+    rows: 3,
+    paylineCount: 10,
+    isVariance: false,
     name: "Pharaoh's Golden Tomb",
     subtitle: "2× Tomb Relic Crossword Bonus",
     featureName: "Tomb Relic 2×",
     featureRule: "Every completed 3×3 Tomb Relic row or column pays 2× line bet.",
+    aliases: Object.freeze(["pharaoh", "pharaoh-slots", "pharaoh-tomb", "pharaohs-tomb", "egypt"]),
     weights: Object.freeze({ SEVEN: 2, WATERMELON: 3, GRAPES: 3, ORANGE: 4, CHERRY: 4 }),
     wheelOdds: 15,
     bonusMultiplier: 2,
@@ -125,10 +175,15 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "dragon-slots": Object.freeze({
     id: "dragon-slots",
     theme: "dragon",
+    family: "signature",
+    rows: 3,
+    paylineCount: 10,
+    isVariance: false,
     name: "Imperial Dragon Dynasty",
     subtitle: "Imperial Dragon Triple-Pay Reels",
     featureName: "Dragon Dynasty 3×",
     featureRule: "Imperial Dragon top-symbol paylines pay 3× line multiplier.",
+    aliases: Object.freeze(["dragon", "dragon-slots", "dragon-fortune", "dragon-dynasty", "emerald"]),
     weights: Object.freeze({ SEVEN: 2, WATERMELON: 3, GRAPES: 3, ORANGE: 4, CHERRY: 4 }),
     wheelOdds: 14,
     bonusMultiplier: 1,
@@ -138,10 +193,15 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "cyber-slots": Object.freeze({
     id: "cyber-slots",
     theme: "cyber",
+    family: "signature",
+    rows: 3,
+    paylineCount: 10,
+    isVariance: false,
     name: "Cyber Vault 2099",
     subtitle: "Overclocked 1-in-10 Vault Wheel",
     featureName: "Overclock Wheel (1/10)",
     featureRule: "Vault Wheel triggers on 1 in 10 spins for 1×–10× bonus multipliers.",
+    aliases: Object.freeze(["cyber", "cyber-slots", "cyber-jackpot", "cyber-vault-2099"]),
     weights: Object.freeze({ SEVEN: 2, WATERMELON: 3, GRAPES: 4, ORANGE: 4, CHERRY: 4 }),
     wheelOdds: 10,
     bonusMultiplier: 1,
@@ -151,10 +211,15 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "pirate-slots": Object.freeze({
     id: "pirate-slots",
     theme: "pirate",
+    family: "signature",
+    rows: 3,
+    paylineCount: 10,
+    isVariance: false,
     name: "Corsair Kraken Plunder",
     subtitle: "3+ Treasure Chest Scatter Pays",
     featureName: "Kraken Chest Scatter",
     featureRule: "3 or more Treasure Chests anywhere on the 5×3 reels award +3× line bet.",
+    aliases: Object.freeze(["pirate", "pirate-slots", "pirate-gold", "corsair-plunder", "abyssal"]),
     weights: Object.freeze({ SEVEN: 2, WATERMELON: 4, GRAPES: 3, ORANGE: 3, CHERRY: 4 }),
     wheelOdds: 15,
     bonusMultiplier: 1,
@@ -164,10 +229,15 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "western-slots": Object.freeze({
     id: "western-slots",
     theme: "western",
+    family: "signature",
+    rows: 3,
+    paylineCount: 10,
+    isVariance: false,
     name: "Outlaw Gold Rush",
     subtitle: "High-Hit Sheriff Star & Bounty Wheel",
     featureName: "Gold Bounty (1/12)",
     featureRule: "2× Sheriff Star paylines plus 1-in-12 Bounty Wheel triggers.",
+    aliases: Object.freeze(["western", "western-slots", "western-gold", "outlaw-gold-rush", "crimson"]),
     weights: Object.freeze({ SEVEN: 2, WATERMELON: 3, GRAPES: 3, ORANGE: 4, CHERRY: 4 }),
     wheelOdds: 12,
     bonusMultiplier: 1,
@@ -177,11 +247,13 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "roaring-forties": Object.freeze({
     id: "roaring-forties",
     theme: "roaring",
+    family: "variance",
     name: "Roaring Forties",
     category: "CLASSIC",
     subtitle: "40 Lines · Stacked WILD",
     featureName: "BONUS: STACKED WILD",
     featureRule: "Stacked Wild covers reels 2, 3 & 4. Golden Scatter pays 20×–500× Total Bet.",
+    aliases: Object.freeze(["roaring", "roaringforties", "roaring-forties"]),
     rows: 4,
     paylineCount: 40,
     isVariance: true,
@@ -204,11 +276,13 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "aztec-temple": Object.freeze({
     id: "aztec-temple",
     theme: "aztec",
+    family: "variance",
     name: "Aztec Sun Temple",
     category: "ADVENTURE",
     subtitle: "Solar Bonus · Up to ×10",
     featureName: "SOLAR BONUS: UP TO ×10",
     featureRule: "Solar Multiplier ignites random wins up to ×10; 3+ Temples unlock Free Spins.",
+    aliases: Object.freeze(["aztec", "aztectemple", "aztec-temple", "aztec-sun-temple"]),
     rows: 4,
     paylineCount: 25,
     isVariance: true,
@@ -231,11 +305,13 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "cyber-vault": Object.freeze({
     id: "cyber-vault",
     theme: "cybervault",
+    family: "variance",
     name: "Cyber Neon Vault",
     category: "NEON",
     subtitle: "Vault Hack · Up to ×12",
     featureName: "VAULT HACK: UP TO ×12",
     featureRule: "Vault Hack amplifies line hits up to ×12 with stacked Hack Wilds on reels 2–4.",
+    aliases: Object.freeze(["cybervault", "cyberneonvault", "cyber-vault", "cyber-neon-vault"]),
     rows: 4,
     paylineCount: 30,
     isVariance: true,
@@ -258,11 +334,13 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "jungle-slots": Object.freeze({
     id: "jungle-slots",
     theme: "jungle",
+    family: "signature",
     name: "Jungle Temple Riches",
     category: "JUNGLE",
     subtitle: "Vine Wilds ×2 · Monkey Scatter Pays Anywhere",
     featureName: "VINE WILDS: ×2 MULTIPLIER",
     featureRule: "Jungle Vine Wilds substitute and double line wins; 3+ Monkey Scatters pay anywhere.",
+    aliases: Object.freeze(["jungle", "jungle-slots", "jungle-temple-riches"]),
     rows: 3,
     paylineCount: 10,
     isVariance: false,
@@ -285,11 +363,13 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "norse-slots": Object.freeze({
     id: "norse-slots",
     theme: "norse",
+    family: "signature",
     name: "Asgard Thunder Reels",
     category: "NORSE",
     subtitle: "Hammer Wilds Stack · Rune Bonus Wheel 1/14",
     featureName: "THOR'S HAMMER: STACKED WILD",
     featureRule: "Hammer Wilds stack on the center reel and award a 1-in-14 Thunder Bonus Wheel spin.",
+    aliases: Object.freeze(["norse", "norse-slots", "asgard-thunder-reels"]),
     rows: 3,
     paylineCount: 15,
     isVariance: false,
@@ -309,14 +389,60 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
     maxFeatureMultiplier: 3,
     crownBoost: 1,
   }),
+  "tenochtitlan-sun-stone": Object.freeze({
+    id: "tenochtitlan-sun-stone",
+    theme: "tenochtitlan",
+    family: "signature",
+    name: "Tenochtitlan: Sun Stone",
+    category: "AZTEC",
+    subtitle: "20 Lines · Frozen Wilds & 3× Solar Spins",
+    featureName: "FROZEN WILDS · 3× SOLAR SPINS",
+    featureRule: "Quetzalcoatl Wilds freeze for 1 spin; 3+ Sun Stone Scatters trigger 8 Solar Free Spins at 3× wins.",
+    aliases: Object.freeze([
+      "tenochtitlan",
+      "tenochtitlan-sun-stone",
+      "tenochtitlan-slots",
+      "sunstone",
+      "sun-stone",
+    ]),
+    rows: 3,
+    paylineCount: 20,
+    isVariance: false,
+    supportsFrozenWilds: true,
+    freeSpinsTrigger: 3,
+    freeSpinsAward: 8,
+    freeSpinMultiplier: 3,
+    weights: Object.freeze({
+      wild: 5,
+      scatter: 4,
+      montezuma: 7,
+      quetzal: 8,
+      jaguar: 9,
+      eagle: 10,
+      tlaloc: 11,
+      pyramid: 13,
+      jade: 14,
+      obsidian: 15,
+      goblet: 16,
+      tonatiuh: 16,
+    }),
+    wheelOdds: 0,
+    bonusMultiplier: 1,
+    scatterSymbol: "scatter",
+    stackedWildCols: Object.freeze([]),
+    maxFeatureMultiplier: 3,
+    crownBoost: 1,
+  }),
   "neon-royale": Object.freeze({
     id: "neon-royale",
     theme: "neon",
+    family: "variance",
     name: "Neon Royale Jackpot",
     category: "NEON",
     subtitle: "5×4 Neon Variance · 40 Lines · Stacked Neon Wilds & 500× Jackpot Scatter",
     featureName: "NEON JACKPOT: STACKED WILD",
     featureRule: "Stacked Neon Wilds expand on reels 2–4 across 40 paylines; 5× Jackpot Scatters pay 500×.",
+    aliases: Object.freeze(["neon", "neon-royale", "neon-royale-jackpot"]),
     rows: 4,
     paylineCount: 40,
     isVariance: true,
@@ -339,11 +465,20 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
   "lounge-vault-777": Object.freeze({
     id: "lounge-vault-777",
     theme: "loungevault",
+    family: "variance",
     name: "Lounge Vault 777",
     category: "NEON",
     subtitle: "5×4 Dark Neon Lounge · 40 Lines · Royal Cocktail Spins & Midnight Wilds",
     featureName: "ROYAL COCKTAIL SPINS · MIDNIGHT WILDS",
     featureRule: "Midnight Wilds expand across reels 2–4 with VIP Host multipliers up to 10×; 3+ Scatters trigger Royal Cocktail Spins.",
+    aliases: Object.freeze([
+      "loungevault",
+      "lounge-vault",
+      "lounge-vault-777",
+      "royal-cocktail",
+      "royal-cocktail-spins",
+      "midnight-wilds",
+    ]),
     rows: 4,
     paylineCount: 40,
     isVariance: true,
@@ -371,13 +506,72 @@ export const THEMED_SLOT_MACHINES = Object.freeze({
 });
 
 export const THEMED_SLOT_IDS = Object.freeze(Object.keys(THEMED_SLOT_MACHINES));
-export const VARIANCE_SLOT_IDS = Object.freeze([
+export const VARIANCE_SLOT_IDS = Object.freeze(
+  THEMED_SLOT_IDS.filter((id) => THEMED_SLOT_MACHINES[id].isVariance),
+);
+
+// Canonical catalog entries combining Lucky Classic + all themed cabinets
+const LUCKY_CLASSIC_CATALOG_ENTRY = Object.freeze({
+  id: "lucky",
+  playId: "slots",
+  name: "Lucky Slots",
+  family: "classic",
+  rows: ROW_COUNT,
+  paylines: PAYLINES.length,
+  aliases: Object.freeze(["slots", "fortune-slots", "mechanical-slots", "slots-3d", "lucky", "lucky-slots"]),
+});
+
+const CATALOG_ORDER = Object.freeze([
+  "lounge-vault-777",
   "roaring-forties",
   "aztec-temple",
   "cyber-vault",
   "neon-royale",
-  "lounge-vault-777",
+  "tenochtitlan-sun-stone",
+  "cosmic-slots",
+  "pharaoh-slots",
+  "dragon-slots",
+  "cyber-slots",
+  "pirate-slots",
+  "western-slots",
+  "jungle-slots",
+  "norse-slots",
 ]);
+
+export function getSlotCatalogEntries() {
+  const themed = CATALOG_ORDER.map((playId) => {
+    const m = THEMED_SLOT_MACHINES[playId];
+    return {
+      id: m.theme,
+      playId: m.id,
+      name: m.name,
+      family: m.family || (m.isVariance ? "variance" : "signature"),
+      rows: m.rows ?? ROW_COUNT,
+      paylines: m.paylineCount ?? PAYLINES.length,
+      subtitle: m.subtitle,
+      featureName: m.featureName,
+      featureRule: m.featureRule,
+      aliases: [...(m.aliases || [m.theme, m.id])],
+    };
+  });
+  return [...themed, { ...LUCKY_CLASSIC_CATALOG_ENTRY, aliases: [...LUCKY_CLASSIC_CATALOG_ENTRY.aliases] }];
+}
+
+export function getSlotKnownGameIds() {
+  return ["slots", "fortune-slots", ...THEMED_SLOT_IDS];
+}
+
+export function getSlotRouteAliasMap() {
+  const map = {};
+  for (const entry of getSlotCatalogEntries()) {
+    map[entry.id] = entry.id;
+    map[entry.playId] = entry.id;
+    for (const alias of entry.aliases || []) {
+      map[String(alias).toLowerCase()] = entry.id;
+    }
+  }
+  return map;
+}
 
 // 40 distinct 5-column x 4-row paylines (rows 0..3)
 export const PAYLINES_5X4 = Object.freeze([
@@ -526,6 +720,7 @@ export function getSlotConfiguration() {
       + FORTUNE_WHEEL_MULTIPLIERS.reduce((sum, multiplier) => sum + multiplier, 0)
         / FORTUNE_WHEEL_MULTIPLIERS.length / FORTUNE_TRIGGER_OUTCOMES / PAYLINES.length,
     machines: getSlotMachines(),
+    catalog: getSlotCatalogEntries(),
   };
 }
 
@@ -566,93 +761,56 @@ function createGrid(strip, rows, columns, nextRandomInt) {
   ));
 }
 
-function evaluatePaylines(
-  grid,
-  lineBet,
-  crownBoost = 1,
-  paytable = PAYTABLE,
-  { paylineCount = PAYLINES.length, wildMultiplier = 1 } = {},
-) {
-  const activeLines = PAYLINES_15.slice(0, paylineCount);
-  const wins = [];
-  let payout = 0;
-
-  activeLines.forEach((line, index) => {
-    let symbol = null;
-    for (let col = 0; col < SLOT_COUNT; col += 1) {
-      const cell = grid[line[col]][col];
-      if (cell === "SCATTER") {
-        if (col < 3) return;
-        break;
-      }
-      if (cell !== "WILD") {
-        symbol = cell;
-        break;
-      }
-    }
-    if (!symbol) {
-      symbol = "SEVEN";
-    }
-
-    let matchingCount = 0;
-    let hasWild = false;
-    while (matchingCount < SLOT_COUNT) {
-      const cell = grid[line[matchingCount]][matchingCount];
-      if (cell === symbol || cell === "WILD") {
-        if (cell === "WILD") hasWild = true;
-        matchingCount += 1;
-      } else {
-        break;
-      }
-    }
-
-    if (matchingCount < 3) return;
-    if (!paytable[symbol]) return;
-    const baseMultiplier = paytable[symbol][matchingCount];
-    const effectiveBoost = symbol === "SEVEN" ? crownBoost : 1;
-    const wildBoost = hasWild && wildMultiplier > 1 ? wildMultiplier : 1;
-    const multiplier = baseMultiplier * effectiveBoost * wildBoost;
-    const linePayout = multiplier * lineBet;
-    payout += linePayout;
-    wins.push({
-      line: index + 1,
-      symbol,
-      symbols: matchingCount,
-      multiplier,
-      payout: linePayout,
-      rows: [...line],
-    });
-  });
-
-  return { wins, payout };
+function gridToColumnReels(grid, rows = grid.length, columns = SLOT_COUNT) {
+  return Array.from({ length: columns }, (_, column) => (
+    Array.from({ length: rows }, (_, row) => grid[row][column])
+  ));
 }
 
-function evaluateVariancePaylines(grid, lineBet, paylineCount, paytable) {
-  const activeLines = PAYLINES_5X4.slice(0, paylineCount);
+/**
+ * Unified left-to-right payline evaluator used across all slot families:
+ * Classic 5×3 (10 lines), Themed 5×3 (10/15/20 lines), and Variance 5×4 (25/30/40 lines).
+ */
+export function evaluateGridPaylines({
+  grid,
+  lineBet,
+  paylines,
+  paytable,
+  wildSymbol = "WILD",
+  scatterSymbol = "SCATTER",
+  defaultWildTarget = "SEVEN",
+  crownSymbol = "SEVEN",
+  crownBoost = 1,
+  wildMultiplier = 1,
+  lineMultiplier = 1,
+}) {
   const wins = [];
   let payout = 0;
 
-  activeLines.forEach((line, index) => {
+  paylines.forEach((line, index) => {
     let targetSymbol = null;
     for (let col = 0; col < SLOT_COUNT; col += 1) {
       const cell = grid[line[col]][col];
-      if (cell === "SCATTER") {
+      if (scatterSymbol && cell === scatterSymbol) {
         if (col < 3) return;
         break;
       }
-      if (cell !== "WILD") {
+      if (cell !== wildSymbol) {
         targetSymbol = cell;
         break;
       }
     }
     if (!targetSymbol) {
-      targetSymbol = paytable.VAULT ? "VAULT" : "SEVEN";
+      targetSymbol = defaultWildTarget;
     }
+    if (scatterSymbol && targetSymbol === scatterSymbol) return;
 
     let matchingCount = 0;
-    for (let col = 0; col < SLOT_COUNT; col += 1) {
-      const cell = grid[line[col]][col];
-      if (cell === targetSymbol || cell === "WILD") {
+    let hasWild = false;
+    while (matchingCount < SLOT_COUNT) {
+      const cell = grid[line[matchingCount]][matchingCount];
+      if (cell === targetSymbol || cell === wildSymbol) {
+        if (cell === wildSymbol) hasWild = true;
         matchingCount += 1;
       } else {
         break;
@@ -662,8 +820,12 @@ function evaluateVariancePaylines(grid, lineBet, paylineCount, paytable) {
     if (matchingCount < 3) return;
     const tableEntry = paytable[targetSymbol];
     if (!tableEntry) return;
-    const multiplier = tableEntry[matchingCount] ?? 0;
-    if (multiplier <= 0) return;
+    const baseMultiplier = tableEntry[matchingCount] ?? 0;
+    if (baseMultiplier <= 0) return;
+
+    const effectiveCrownBoost = targetSymbol === crownSymbol ? crownBoost : 1;
+    const effectiveWildBoost = hasWild && wildMultiplier > 1 ? wildMultiplier : 1;
+    const multiplier = baseMultiplier * effectiveCrownBoost * effectiveWildBoost * lineMultiplier;
     const linePayout = multiplier * lineBet;
     payout += linePayout;
     wins.push({
@@ -697,6 +859,25 @@ function evaluatePatternBonus(grid, lineBet, bonusMultiplier = 1) {
   return { matches, payout: matches.length * lineBet * bonusMultiplier };
 }
 
+function rollJackpotTier(lineBet, nextRandomInt) {
+  if (nextRandomInt(90) === 0) {
+    return { tier: "GRAND", multiplier: 100, payout: 100 * lineBet };
+  }
+  if (nextRandomInt(45) === 0) {
+    return { tier: "MAJOR", multiplier: 40, payout: 40 * lineBet };
+  }
+  if (nextRandomInt(18) === 0) {
+    return { tier: "MINI", multiplier: 15, payout: 15 * lineBet };
+  }
+  return { tier: null, multiplier: 0, payout: 0 };
+}
+
+function normalizeFrozenWildMatrix(matrix) {
+  return Array.from({ length: SLOT_COUNT }, (_, c) =>
+    Array.from({ length: ROW_COUNT }, (_, r) => Boolean(matrix?.[c]?.[r])),
+  );
+}
+
 export function spinReels(lineBet, nextRandomInt = randomInt) {
   if (!Number.isSafeInteger(lineBet) || lineBet < 1) {
     throw new RangeError("Slot line bet must be a positive whole number.");
@@ -705,7 +886,12 @@ export function spinReels(lineBet, nextRandomInt = randomInt) {
   const strip = createReelStrip(SYMBOL_WEIGHTS);
   const grid = createGrid(strip, ROW_COUNT, SLOT_COUNT, nextRandomInt);
   const bonusGrid = createGrid(strip, BONUS_SIZE, BONUS_SIZE, nextRandomInt);
-  const paylines = evaluatePaylines(grid, lineBet);
+  const paylines = evaluateGridPaylines({
+    grid,
+    lineBet,
+    paylines: PAYLINES,
+    paytable: PAYTABLE,
+  });
   const patternBonus = evaluatePatternBonus(bonusGrid, lineBet);
   const payout = paylines.payout + patternBonus.payout;
   const messages = [];
@@ -724,9 +910,7 @@ export function spinReels(lineBet, nextRandomInt = randomInt) {
   return {
     payout,
     result: {
-      reels: Array.from({ length: SLOT_COUNT }, (_, column) => (
-        Array.from({ length: ROW_COUNT }, (_, row) => grid[row][column])
-      )),
+      reels: gridToColumnReels(grid, ROW_COUNT, SLOT_COUNT),
       paylines: paylines.wins,
       linePayout: paylines.payout,
       bonusGrid,
@@ -751,6 +935,123 @@ export function spinFortuneReels(lineBet, nextRandomInt = randomInt) {
       message: triggered
         ? `${spin.result.paylines.length || spin.result.bonusLines.length ? spin.result.message : "No paylines or pattern bonus matched."} Fortune Wheel: ${multiplier}× line bet pays ${payout} credits.`
         : spin.result.message,
+    },
+  };
+}
+
+function spinTenochtitlanMachine(
+  machine,
+  lineBet,
+  { streak = 0, useFreeSpin = false, machineState = null } = {},
+  nextRandomInt = randomInt,
+) {
+  const prevFrozen = normalizeFrozenWildMatrix(machineState?.frozenWilds);
+  const strip = createReelStrip(machine.weights);
+  const grid = createGrid(strip, ROW_COUNT, SLOT_COUNT, nextRandomInt);
+
+  // Enforce server-authoritative Frozen Wilds (column-major prevFrozen[c][r] -> grid[r][c])
+  for (let c = 0; c < SLOT_COUNT; c += 1) {
+    for (let r = 0; r < ROW_COUNT; r += 1) {
+      if (prevFrozen[c][r]) {
+        grid[r][c] = "wild";
+      }
+    }
+  }
+
+  const freeSpinMult = useFreeSpin ? (machine.freeSpinMultiplier ?? 3) : 1;
+  const paylines = evaluateGridPaylines({
+    grid,
+    lineBet,
+    paylines: PAYLINES_20,
+    paytable: TENOCHTITLAN_PAYTABLE,
+    wildSymbol: "wild",
+    scatterSymbol: "scatter",
+    defaultWildTarget: "wild",
+    crownSymbol: "montezuma",
+    crownBoost: 1,
+    wildMultiplier: 1,
+    lineMultiplier: freeSpinMult,
+  });
+
+  let scatterCount = 0;
+  for (let r = 0; r < ROW_COUNT; r += 1) {
+    for (let c = 0; c < SLOT_COUNT; c += 1) {
+      if (grid[r][c] === "scatter") scatterCount += 1;
+    }
+  }
+
+  let scatterPayout = 0;
+  let freeSpinsAwarded = 0;
+  if (scatterCount >= (machine.freeSpinsTrigger ?? 3)) {
+    freeSpinsAwarded = machine.freeSpinsAward ?? 8;
+    const baseScatter = TENOCHTITLAN_PAYTABLE.scatter[Math.min(scatterCount, 5)] ?? 0;
+    scatterPayout = baseScatter * lineBet * freeSpinMult;
+  }
+
+  // Newly landed natural wilds freeze for next spin only; previously frozen wilds thaw
+  const nextFrozenWilds = Array.from({ length: SLOT_COUNT }, (_, c) =>
+    Array.from({ length: ROW_COUNT }, (_, r) => !prevFrozen[c][r] && grid[r][c] === "wild"),
+  );
+
+  const jackpot = rollJackpotTier(lineBet, nextRandomInt);
+  const cleanStreak = Number.isInteger(streak) && streak > 0 ? streak : 0;
+  const heatMultiplier = cleanStreak >= 4 ? 3 : cleanStreak >= 2 ? 2 : 1;
+  const baseWin = paylines.payout + scatterPayout;
+  const heatBonusPayout = baseWin > 0 && heatMultiplier > 1
+    ? Math.round(baseWin * (heatMultiplier - 1) * 0.25)
+    : 0;
+
+  const totalPayout = baseWin + heatBonusPayout + jackpot.payout;
+  const messages = [];
+  if (jackpot.tier) {
+    messages.push(`${jackpot.tier} JACKPOT! +${jackpot.payout} credits.`);
+  }
+  if (freeSpinsAwarded > 0) {
+    messages.push(`SUN STONE! +${freeSpinsAwarded} Solar Free Spins (3×) unlocked! Scatter paid ${scatterPayout} credits.`);
+  }
+  if (paylines.wins.length) {
+    messages.push(
+      `${paylines.wins.length} Aztec line${paylines.wins.length === 1 ? "" : "s"} paid ${paylines.payout} credits${freeSpinMult > 1 ? ` (${freeSpinMult}× Solar)` : ""}.`,
+    );
+  }
+  if (heatBonusPayout > 0) {
+    messages.push(`${heatMultiplier}× Hot Streak Combo: +${heatBonusPayout} credits!`);
+  }
+  const newlyFrozenCount = nextFrozenWilds.flat().filter(Boolean).length;
+  if (newlyFrozenCount > 0) {
+    messages.push(`${newlyFrozenCount} Quetzalcoatl Wild${newlyFrozenCount === 1 ? "" : "s"} frozen for next spin!`);
+  }
+
+  const primaryReels = gridToColumnReels(grid, ROW_COUNT, SLOT_COUNT);
+
+  return {
+    payout: totalPayout,
+    result: {
+      machine: machine.id,
+      theme: machine.theme,
+      machineName: machine.name,
+      rows: ROW_COUNT,
+      paylineCount: PAYLINES_20.length,
+      reels: primaryReels,
+      initialReels: primaryReels,
+      expandedWildCols: [],
+      paylines: paylines.wins,
+      linePayout: paylines.payout,
+      bonusGrid: [],
+      bonusLines: [],
+      bonusPayout: 0,
+      scatterCount,
+      scatterPayout,
+      heatMultiplier,
+      heatBonusPayout,
+      freeSpinMultiplier: freeSpinMult,
+      frozenWilds: prevFrozen,
+      nextFrozenWilds,
+      feverRespin: { triggered: false, payout: 0, paylines: [], reels: null },
+      jackpot,
+      freeSpinsAwarded,
+      fortuneWheel: { triggered: false, index: null, multiplier: 0, payout: 0 },
+      message: messages.join(" ") || (useFreeSpin ? "Solar Spins continue…" : "Spin to awaken the Sun Stone!"),
     },
   };
 }
@@ -788,7 +1089,13 @@ function spinVarianceMachine(machine, lineBet, { fortune = false, streak = 0 }, 
   }
 
   const paytable = VARIANCE_PAYTABLES[machine.id] ?? VARIANCE_PAYTABLES["roaring-forties"];
-  const paylines = evaluateVariancePaylines(grid, lineBet, paylineCount, paytable);
+  const paylines = evaluateGridPaylines({
+    grid,
+    lineBet,
+    paylines: PAYLINES_5X4.slice(0, paylineCount),
+    paytable,
+    defaultWildTarget: paytable.VAULT ? "VAULT" : "SEVEN",
+  });
 
   let scatterCount = 0;
   for (let r = 0; r < rows; r += 1) {
@@ -823,14 +1130,7 @@ function spinVarianceMachine(machine, lineBet, { fortune = false, streak = 0 }, 
   const wheelMultiplier = index === null ? 0 : FORTUNE_WHEEL_MULTIPLIERS[index];
   const wheelPayout = wheelMultiplier * lineBet * 4;
 
-  let jackpot = { tier: null, multiplier: 0, payout: 0 };
-  if (nextRandomInt(90) === 0) {
-    jackpot = { tier: "GRAND", multiplier: 100, payout: 100 * lineBet };
-  } else if (nextRandomInt(45) === 0) {
-    jackpot = { tier: "MAJOR", multiplier: 40, payout: 40 * lineBet };
-  } else if (nextRandomInt(18) === 0) {
-    jackpot = { tier: "MINI", multiplier: 15, payout: 15 * lineBet };
-  }
+  const jackpot = rollJackpotTier(lineBet, nextRandomInt);
 
   const cleanStreak = Number.isInteger(streak) && streak > 0 ? streak : 0;
   const heatMultiplier = cleanStreak >= 4 ? 3 : cleanStreak >= 2 ? 2 : 1;
@@ -882,9 +1182,7 @@ function spinVarianceMachine(machine, lineBet, { fortune = false, streak = 0 }, 
     );
   }
 
-  const primaryReels = Array.from({ length: SLOT_COUNT }, (_, column) => (
-    Array.from({ length: rows }, (_, row) => grid[row][column])
-  ));
+  const primaryReels = gridToColumnReels(grid, rows, SLOT_COUNT);
 
   return {
     payout: totalPayout,
@@ -922,7 +1220,7 @@ function spinVarianceMachine(machine, lineBet, { fortune = false, streak = 0 }, 
 export function spinThemedSlotMachine(
   machineId,
   lineBet,
-  { fortune = false, streak = 0 } = {},
+  { fortune = false, streak = 0, useFreeSpin = false, machineState = null } = {},
   nextRandomInt = randomInt,
 ) {
   if (!Number.isSafeInteger(lineBet) || lineBet < 1) {
@@ -931,6 +1229,14 @@ export function spinThemedSlotMachine(
   const machine = THEMED_SLOT_MACHINES[machineId];
   if (!machine) {
     throw new Error("Unsupported slot machine.");
+  }
+  if (machine.id === "tenochtitlan-sun-stone") {
+    return spinTenochtitlanMachine(
+      machine,
+      lineBet,
+      { streak, useFreeSpin, machineState },
+      nextRandomInt,
+    );
   }
   if (machine.isVariance) {
     return spinVarianceMachine(machine, lineBet, { fortune, streak }, nextRandomInt);
@@ -955,14 +1261,19 @@ export function spinThemedSlotMachine(
   let activeGrid = grid;
   const bonusGrid = createGrid(strip, BONUS_SIZE, BONUS_SIZE, nextRandomInt);
   const paylineCount = machine.paylineCount ?? PAYLINES.length;
+  const activeLines = PAYLINES_15.slice(0, paylineCount);
   const wildMultiplier = machine.id === "jungle-slots" ? 2 : 1;
-  let paylines = evaluatePaylines(grid, lineBet, machine.crownBoost, THEMED_PAYTABLE, {
-    paylineCount,
+  let paylines = evaluateGridPaylines({
+    grid,
+    lineBet,
+    paylines: activeLines,
+    paytable: THEMED_PAYTABLE,
+    crownBoost: machine.crownBoost,
     wildMultiplier,
   });
   const patternBonus = evaluatePatternBonus(bonusGrid, lineBet, machine.bonusMultiplier);
 
-  // Addictive Fever Lock & Re-spin when first two columns tease a high symbol without a line hit
+  // Fever Lock & Re-spin when first two columns tease a high symbol without a line hit
   let feverRespin = { triggered: false, payout: 0, paylines: [], reels: null };
   if (
     paylines.wins.length === 0
@@ -975,7 +1286,6 @@ export function spinThemedSlotMachine(
         respinGrid[r][c] = pickSymbol(strip, nextRandomInt);
       }
     }
-    // Boost column 3 center or top symbol on fever respin so respin feels rewarding
     if (nextRandomInt(2) === 0) {
       const targetRow = grid[1][0] === grid[1][1] ? 1 : 0;
       respinGrid[targetRow][2] = respinGrid[targetRow][0];
@@ -993,17 +1303,19 @@ export function spinThemedSlotMachine(
         }
       }
     }
-    const respinEval = evaluatePaylines(respinGrid, lineBet, machine.crownBoost, THEMED_PAYTABLE, {
-      paylineCount,
+    const respinEval = evaluateGridPaylines({
+      grid: respinGrid,
+      lineBet,
+      paylines: activeLines,
+      paytable: THEMED_PAYTABLE,
+      crownBoost: machine.crownBoost,
       wildMultiplier,
     });
     feverRespin = {
       triggered: true,
       payout: respinEval.payout,
       paylines: respinEval.wins,
-      reels: Array.from({ length: SLOT_COUNT }, (_, column) => (
-        Array.from({ length: ROW_COUNT }, (_, row) => respinGrid[row][column])
-      )),
+      reels: gridToColumnReels(respinGrid, ROW_COUNT, SLOT_COUNT),
     };
     paylines = respinEval;
     activeGrid = respinGrid;
@@ -1032,17 +1344,8 @@ export function spinThemedSlotMachine(
   const wheelMultiplier = index === null ? 0 : FORTUNE_WHEEL_MULTIPLIERS[index];
   const wheelPayout = wheelMultiplier * lineBet;
 
-  // Mystery Jackpot Tiers (Mini 15x, Major 40x, Grand 100x line bet)
-  let jackpot = { tier: null, multiplier: 0, payout: 0 };
-  if (nextRandomInt(90) === 0) {
-    jackpot = { tier: "GRAND", multiplier: 100, payout: 100 * lineBet };
-  } else if (nextRandomInt(45) === 0) {
-    jackpot = { tier: "MAJOR", multiplier: 40, payout: 40 * lineBet };
-  } else if (nextRandomInt(18) === 0) {
-    jackpot = { tier: "MINI", multiplier: 15, payout: 15 * lineBet };
-  }
+  const jackpot = rollJackpotTier(lineBet, nextRandomInt);
 
-  // Hot Streak Combo Heat Multiplier (1x -> 2x -> 3x on active streak wins)
   const cleanStreak = Number.isInteger(streak) && streak > 0 ? streak : 0;
   const heatMultiplier = cleanStreak >= 4 ? 3 : cleanStreak >= 2 ? 2 : 1;
   const baseLineAndBonus = paylines.payout + patternBonus.payout + scatterPayout;
@@ -1050,7 +1353,6 @@ export function spinThemedSlotMachine(
     ? baseLineAndBonus * (heatMultiplier - 1)
     : 0;
 
-  // Award Free Bonus Spins on high wheels, multi-payline hits, scatter triggers, or jackpot drops
   let freeSpinsAwarded = 0;
   if (
     jackpot.tier
@@ -1099,9 +1401,7 @@ export function spinThemedSlotMachine(
     messages.push(`+${freeSpinsAwarded} Free Bonus Spin${freeSpinsAwarded === 1 ? "" : "s"} unlocked!`);
   }
 
-  const primaryReels = Array.from({ length: SLOT_COUNT }, (_, column) => (
-    Array.from({ length: ROW_COUNT }, (_, row) => grid[row][column])
-  ));
+  const primaryReels = gridToColumnReels(grid, ROW_COUNT, SLOT_COUNT);
 
   return {
     payout: totalPayout,

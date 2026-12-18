@@ -254,6 +254,9 @@ function renderKpis({ animate = true } = {}) {
 
   dailyBannerMoney.textContent = formatMoney(100);
   dailyCheckinBanner.hidden = !walletState.dailyRewardAvailable;
+  if (walletClaimDailyBtn) {
+    walletClaimDailyBtn.disabled = !walletState.dailyRewardAvailable;
+  }
 }
 
 function getDefaultMethodChoice() {
@@ -706,6 +709,7 @@ function resetWalletState() {
   transferMethodOptions?.replaceChildren();
   ledgerBody?.replaceChildren();
   if (transferReceipt) transferReceipt.hidden = true;
+  if (walletClaimDailyBtn) walletClaimDailyBtn.disabled = false;
   showFeedback(transferFeedback, "");
   showFeedback(methodFeedback, "");
 }

@@ -1949,8 +1949,8 @@ button:disabled { opacity: 0.46; cursor: not-allowed; }
 }
 
 .variance-stepper button {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 8px;
   border: 1px solid rgba(148, 163, 184, 0.25);
   background: #1e293b;
@@ -3858,7 +3858,6 @@ body[data-realm="loungevault"] .lv-side-panel {
 }
 
 .lv-symbol-badge {
-  display: inline-block;
   width: 28px;
   height: 28px;
   border-radius: 6px;
@@ -4012,9 +4011,17 @@ body[data-realm="loungevault"] .variance-stepper {
 }
 
 body[data-realm="loungevault"] .variance-stepper button {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   background: #141c30;
+}
+
+@media (pointer: coarse), (max-width: 780px) {
+  .variance-stepper button,
+  body[data-realm="loungevault"] .variance-stepper button {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 body[data-realm="loungevault"] .variance-info-btn,
@@ -4435,9 +4442,51 @@ body.club-fullscreen[data-realm="loungevault"] .club-cabinet.is-variance-cabinet
   .reel-cell.win,
   .reel-cell.is-winning,
   .reel-cell.sym-WILD.win,
-  .reel-cell.is-expanded-wild {
+  .reel-cell.is-expanded-wild,
+  .reel-cell.is-frozen-wild {
     animation: none;
     filter: none;
     transform: none;
   }
 }
+
+/* Tenochtitlan: Sun Stone — Obsidian & Frozen Wild Lock Styling */
+body[data-realm="tenochtitlan"] {
+  --realm-accent: #f6c453;
+  --realm-trim: #48e5ff;
+  --realm-aura: rgba(246, 196, 83, 0.36);
+}
+
+@keyframes frozenWildPulse {
+  0%, 100% {
+    box-shadow: inset 0 0 14px rgba(72, 229, 255, 0.42), 0 0 14px rgba(72, 229, 255, 0.45);
+  }
+  50% {
+    box-shadow: inset 0 0 22px rgba(72, 229, 255, 0.68), 0 0 22px rgba(246, 196, 83, 0.52);
+  }
+}
+
+.reel-cell.is-frozen-wild {
+  position: relative;
+  border-color: #48e5ff !important;
+  background: radial-gradient(circle at 50% 35%, rgba(72, 229, 255, 0.2), rgba(8, 61, 48, 0.45));
+  animation: frozenWildPulse 1.6s ease-in-out infinite;
+}
+
+.frozen-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(8, 47, 73, 0.92);
+  border: 1px solid #48e5ff;
+  color: #e0f7ff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 3;
+}
+

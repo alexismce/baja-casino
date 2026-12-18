@@ -81,6 +81,14 @@ test("Escape cancels an active takeover", () => {
   assert.equal(player.controller.isActive(), false);
 });
 
+test("pointermove listener is not registered so cursor motion never cuts off celebrations", () => {
+  const player = setup();
+  player.controller.triggerTakeover({ preset: "bonus", seed: 9 });
+  assert.equal(player.listeners.has("pointermove"), false);
+  assert.equal(player.controller.isActive(), true);
+  player.controller.stop();
+});
+
 test("bonus takeover avoids expensive shadowBlur and caps full-screen DPR at 1.25", () => {
   let shadowBlurSet = 0;
   let lastCtx;

@@ -57,6 +57,7 @@ import {
   formatRewardMoney,
   getSlotConfiguration,
   getSlotPaylineCount,
+  getSlotRouteAliasMap,
   isSlotGameId,
   normalizeCurrency,
 } from "./rng/slots.js";
@@ -71,10 +72,13 @@ import {
   requestIdFrom,
   achievementLabels,
   getSlotHeat,
+  getMachineSlotState,
+  updateSlotHeatAfterSpin,
 } from "./game/service.js";
 
 const rateLimits = new Map();
 const slotHeatByScope = new Map();
+const scopeLocks = new Map();
 let activeSocketCount = 0;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
@@ -89,6 +93,39 @@ const storeIsAsync = sessionStore._async === true;
 async function storeCall(store, method, ...args) {
   const result = store[method](...args);
   return result instanceof Promise ? await result : result;
+}
+
+/**
+ * Serialize balance/state mutations per account (when signed in) or guest session
+ * so concurrent HTTP requests and Socket.IO frames cannot race on stale balances.
+ */
+async function withScopeLock(key, fn) {
+  const lockKey = String(key || "global");
+  const previous = scopeLocks.get(lockKey) ?? Promise.resolve();
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const tail = previous.then(() => gate, () => gate);
+  scopeLocks.set(lockKey, tail);
+  await previous.catch(() => {});
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (scopeLocks.get(lockKey) === tail) {
+      scopeLocks.delete(lockKey);
+    }
+  }
+}
+
+async function withSessionLock(sessionId, fn, store = sessionStore) {
+  if (!sessionId) return fn();
+  const session = await storeCall(store, "get", sessionId);
+  const lockKey = session?.userId
+    ? `user:${session.userId}`
+    : `session:${sessionId}`;
+  return withScopeLock(lockKey, fn);
 }
 
 /**
@@ -223,6 +260,10 @@ const staticFiles = new Map([
   [
     "/src/assets/images/slot_machine_neon.svg",
     ["src/assets/images/slot_machine_neon.svg", "image/svg+xml"],
+  ],
+  [
+    "/src/assets/images/slot_cabinet_tenochtitlan.svg",
+    ["src/assets/images/slot_cabinet_tenochtitlan.svg", "image/svg+xml"],
   ],
   [
     "/src/assets/images/slot_cabinet_jungle_1797013646763.jpg",
@@ -772,9 +813,12 @@ async function playForSession(store, sessionId, input) {
 
   const isThemedSlot = THEMED_SLOT_IDS.includes(input.game);
   const usingFreeSpin = Boolean(input.useFreeSpin) && isThemedSlot && progress.freeSpins > 0;
+  const machineState = isThemedSlot ? getMachineSlotState(scopeId, input.game, slotHeatByScope) : null;
   const { payout, result } = playGame({
     ...input,
     streak: isThemedSlot ? progress.streak : 0,
+    useFreeSpin: usingFreeSpin,
+    machineState,
   });
   const isSlots = isSlotGameId(input.game);
   const rouletteCount =
@@ -801,16 +845,16 @@ async function playForSession(store, sessionId, input) {
   let nextStreak = progress.streak;
   let nextFreeSpins = progress.freeSpins;
   if (isThemedSlot) {
-    nextStreak = payout > 0 ? progress.streak + 1 : 0;
-    nextFreeSpins = Math.max(
-      0,
-      progress.freeSpins - (usingFreeSpin ? 1 : 0) + (result.freeSpinsAwarded || 0),
-    );
-    if (slotHeatByScope.size > 2000) {
-      const firstKey = slotHeatByScope.keys().next().value;
-      if (firstKey) slotHeatByScope.delete(firstKey);
-    }
-    slotHeatByScope.set(scopeId, { streak: nextStreak, freeSpins: nextFreeSpins });
+    const updatedProgress = updateSlotHeatAfterSpin({
+      scopeId,
+      gameId: input.game,
+      heatMap: slotHeatByScope,
+      payout,
+      usingFreeSpin,
+      result,
+    });
+    nextStreak = updatedProgress.streak;
+    nextFreeSpins = updatedProgress.freeSpins;
   }
 
   const currency = normalizeCurrency(input.currency);
@@ -1231,11 +1275,12 @@ export function attachRealtime(io, store = sessionStore) {
     videoPokerResponse,
     publicBlackjackState,
     publicVideoPokerState,
+    withSessionLock: (sessionId, fn) => withSessionLock(sessionId, fn, store),
     onSocketConnect: () => {
       activeSocketCount += 1;
     },
     onSocketDisconnect: () => {
-      activeSocketCount -= 1;
+      activeSocketCount = Math.max(0, activeSocketCount - 1);
     },
   });
 
@@ -1339,6 +1384,7 @@ export function createApp(store = sessionStore) {
     startingBalance: STARTING_BALANCE,
     dailyReward: DAILY_REWARD,
     isDemoWalletEnabled,
+    withSessionLock: (sessionId, fn, targetStore = store) => withSessionLock(sessionId, fn, targetStore),
     achievementsCatalog: Object.entries(ACHIEVEMENTS).map(([id, value]) => ({ id, ...value })),
   });
 
@@ -1398,68 +1444,7 @@ export function createApp(store = sessionStore) {
           "coin-toss": "coin",
           "coin-flip": "coin",
         };
-        const MACHINE_ROUTE_MAP = {
-          slots: "lucky",
-          "fortune-slots": "lucky",
-          "mechanical-slots": "lucky",
-          "slots-3d": "lucky",
-          lucky: "lucky",
-          "lucky-slots": "lucky",
-          roaring: "roaring",
-          roaringforties: "roaring",
-          "roaring-forties": "roaring",
-          aztec: "aztec",
-          aztectemple: "aztec",
-          "aztec-temple": "aztec",
-          "aztec-sun-temple": "aztec",
-          cybervault: "cybervault",
-          cyberneonvault: "cybervault",
-          "cyber-vault": "cybervault",
-          "cyber-neon-vault": "cybervault",
-          cosmic: "cosmic",
-          "cosmic-slots": "cosmic",
-          "cosmic-reel": "cosmic",
-          "cosmic-fortune": "cosmic",
-          pharaoh: "pharaoh",
-          "pharaoh-slots": "pharaoh",
-          "pharaoh-tomb": "pharaoh",
-          "pharaohs-tomb": "pharaoh",
-          egypt: "pharaoh",
-          dragon: "dragon",
-          "dragon-slots": "dragon",
-          "dragon-fortune": "dragon",
-          "dragon-dynasty": "dragon",
-          emerald: "dragon",
-          cyber: "cyber",
-          "cyber-slots": "cyber",
-          "cyber-jackpot": "cyber",
-          "cyber-vault-2099": "cyber",
-          pirate: "pirate",
-          "pirate-slots": "pirate",
-          "pirate-gold": "pirate",
-          "corsair-plunder": "pirate",
-          abyssal: "pirate",
-          western: "western",
-          "western-slots": "western",
-          "western-gold": "western",
-          "outlaw-gold-rush": "western",
-          crimson: "western",
-          norse: "norse",
-          "norse-slots": "norse",
-          "asgard-thunder-reels": "norse",
-          jungle: "jungle",
-          "jungle-slots": "jungle",
-          "jungle-temple-riches": "jungle",
-          neon: "neon",
-          "neon-royale": "neon",
-          "neon-royale-jackpot": "neon",
-          loungevault: "loungevault",
-          "lounge-vault": "loungevault",
-          "lounge-vault-777": "loungevault",
-          "royal-cocktail": "loungevault",
-          "royal-cocktail-spins": "loungevault",
-          "midnight-wilds": "loungevault",
-        };
+        const MACHINE_ROUTE_MAP = getSlotRouteAliasMap();
 
         const resolveSlotTarget = (rawSlug) => {
           const slug = String(rawSlug || "").trim().toLowerCase();

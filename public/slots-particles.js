@@ -1,6 +1,6 @@
 /* ==========================================================================
    Slots Club — Lightweight Canvas Particle Engine
-   Drop-in ambient & win-burst particle effects for all 14 slot cabinets.
+   Drop-in ambient & win-burst particle effects for all 15 slot cabinets.
    Usage:
      const fx = new window.SlotsParticleEngine(canvasEl, "cosmic");
      fx.start();
@@ -149,6 +149,16 @@
       vx: [-0.25, 0.25],
       vy: [-0.72, -0.2],
       size: [1.8, 4.2],
+      twinkle: true,
+    },
+    tenochtitlan: {
+      count: 50,
+      colors: ["#f6c453", "#ffd35c", "#48e5ff", "#50f2b0"],
+      shape: "diamond",
+      mode: "rise",
+      vx: [-0.26, 0.26],
+      vy: [-0.68, -0.18],
+      size: [1.6, 4.0],
       twinkle: true,
     },
   };

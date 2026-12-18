@@ -33,6 +33,7 @@ const ALL_SLOT_REALMS = [
   "jungle",
   "norse",
   "neon",
+  "tenochtitlan",
 ];
 
 test("every Table Room Phaser game uses native wide table geometry and stays free of slot code", () => {
@@ -76,6 +77,12 @@ test("Table Room supports only board and table games and redirects legacy slot q
       "blackjack",
       "gallery",
       "/slots-club?machine=loungevault",
+    ],
+    [
+      "?game=tenochtitlan-sun-stone",
+      "blackjack",
+      "gallery",
+      "/slots-club?machine=tenochtitlan",
     ],
   ]) {
     const redirects = [];
@@ -170,7 +177,7 @@ test("switching games updates the shareable URL only when the switch succeeds", 
   );
 });
 
-test("Slots Club defines distinct SVG artwork per machine across all 14 cabinets", () => {
+test("Slots Club defines distinct SVG artwork per machine across all 15 cabinets", () => {
   const fnStart = slotsClubSource.indexOf("function symbolSvgMarkup(realm, symbol)");
   const fnEnd = slotsClubSource.indexOf("\n  function createSymbolSvg", fnStart);
   assert.ok(fnStart > -1 && fnEnd > fnStart);
@@ -212,7 +219,7 @@ test("Slots Club defines distinct SVG artwork per machine across all 14 cabinets
   );
 });
 
-test("Slots SFX engine configures distinct sound profiles and theme FX cues for all 14 machines", () => {
+test("Slots SFX engine configures distinct sound profiles and theme FX cues for all 15 machines", () => {
   const sfxWindow = {};
   vm.runInNewContext(slotsSfxSource, {
     window: sfxWindow,
@@ -254,7 +261,7 @@ test("Slots Club gallery opens without auto-starting any machine unless selected
   assert.match(slotsClubSource, /if \(hasExplicitMachine \|\| wantsFullscreen\) \{\s*[\s\S]*?enterMachine\(targetKey/);
   assert.match(slotsClubSource, /\} else \{\s*[\s\S]*?syncSlotsView\("gallery", \{ pushHistory: false, updateUrl: false \}\);/);
   assert.match(rngSlotsSource, /wheelOdds:\s*0/);
-  assert.match(slotsClubSource, /const hideWheel = key === "roaring";[\s\S]*clubCheckWrapEl\.hidden = hideWheel/);
+  assert.match(slotsClubSource, /const hideWheel = key === "roaring" \|\| key === "tenochtitlan";[\s\S]*clubCheckWrapEl\.hidden = hideWheel/);
 });
 
 test("Roaring Forties, Aztec Temple, Cyber Vault, and Lounge Vault 777 variance RNG compute post-respin scatters accurately", () => {
@@ -293,6 +300,45 @@ test("Lounge Vault 777 renders bespoke Dark Neon Lounge SVG icons for every cabi
   for (const markup of rendered) {
     assert.ok(markup.length > 30);
   }
+});
+
+test("Tenochtitlan: Sun Stone renders 12 unique Aztec SVG icons with unique gradient IDs and Frozen Wild CSS", async () => {
+  const fnStart = slotsClubSource.indexOf("function symbolSvgMarkup(realm, symbol)");
+  const fnEnd = slotsClubSource.indexOf("\n  function createSymbolSvg", fnStart);
+  const symbolSvgMarkup = vm.runInNewContext(
+    `(${slotsClubSource.slice(fnStart, fnEnd)})`,
+    {},
+  );
+  const aztecSymbols = [
+    "wild",
+    "scatter",
+    "montezuma",
+    "quetzal",
+    "jaguar",
+    "eagle",
+    "tlaloc",
+    "pyramid",
+    "jade",
+    "obsidian",
+    "goblet",
+    "tonatiuh",
+  ];
+  const rendered = new Set(aztecSymbols.map((sym) => symbolSvgMarkup("tenochtitlan", sym)));
+  assert.equal(rendered.size, aztecSymbols.length);
+  for (const sym of aztecSymbols) {
+    const markup = symbolSvgMarkup("tenochtitlan", sym);
+    assert.ok(markup.length > 30, `tenochtitlan ${sym} svg missing`);
+    if (markup.includes("teno-g-")) {
+      assert.match(markup, new RegExp(`id="teno-g-${sym}"`));
+    }
+  }
+
+  const slotsCss = (
+    await readFile(new URL("../public/slots-club.css", import.meta.url), "utf8")
+  ).replaceAll("\r\n", "\n");
+  assert.match(slotsCss, /body\[data-realm="tenochtitlan"\]/);
+  assert.match(slotsCss, /\.reel-cell\.is-frozen-wild/);
+  assert.match(slotsCss, /\.frozen-badge/);
 });
 
 test("Slots SFX engine synthesizes Western horse gallop and cleans up spin ambience timers with AudioContext", () => {

@@ -1,6 +1,6 @@
 /* ==========================================================================
    Slots Club — Per-Cabinet Theme Palettes & Visual Treatments
-   Drop-in CSS custom properties for all 14 slot cabinets.
+   Drop-in CSS custom properties for all 15 slot cabinets.
    Activate by setting `data-realm="<key>"` (or `data-machine="<key>"`)
    on <body> or the Slots Club stage container.
    ========================================================================== */
@@ -301,6 +301,26 @@
   --slot-reel-frame: rgba(255, 59, 127, 0.54);
   --slot-win-flash: #f5c869;
   --slot-marquee-grad: linear-gradient(135deg, #2ee6ff 0%, #f5c869 52%, #ff3b7f 100%);
+}
+
+/* 15. Tenochtitlan: Sun Stone (Obsidian, Gold & Frost Jade) */
+[data-realm="tenochtitlan"],
+[data-machine="tenochtitlan"] {
+  --slot-bg-deep: #0b0907;
+  --slot-bg-mid: #1a120a;
+  --slot-surface: #1b140d;
+  --slot-surface-raised: #291e12;
+  --slot-primary: #f6c453;
+  --slot-secondary: #48e5ff;
+  --slot-accent: #50f2b0;
+  --slot-glow: rgba(246, 196, 83, 0.44);
+  --slot-border: rgba(246, 196, 83, 0.48);
+  --slot-text: #fdf8ee;
+  --slot-text-muted: #d6c3a1;
+  --slot-reel-bg: rgba(12, 9, 6, 0.94);
+  --slot-reel-frame: rgba(72, 229, 255, 0.52);
+  --slot-win-flash: #ffd35c;
+  --slot-marquee-grad: linear-gradient(135deg, #ffd35c 0%, #f6c453 50%, #48e5ff 100%);
 }
 
 /* ==========================================================================

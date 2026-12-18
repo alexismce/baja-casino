@@ -15,6 +15,7 @@ export function createGameSocketHandlers({
   publicVideoPokerState,
   onSocketConnect,
   onSocketDisconnect,
+  withSessionLock = (_sessionId, fn) => fn(),
 }) {
   return function registerGameSocketHandlers(io, targetStore = store) {
     io.on("connection", async (socket) => {
@@ -41,6 +42,8 @@ export function createGameSocketHandlers({
           });
         };
 
+        const safePayload = (input) => (input && typeof input === "object" && !Array.isArray(input) ? input : null);
+
         socket.on("video_poker_resume", async () => {
           try {
             const current = await targetStore.get(sessionId);
@@ -58,7 +61,12 @@ export function createGameSocketHandlers({
         });
 
         socket.on("video_poker_deal", async (input) => {
-          const requestId = requestIdFrom(input);
+          const payload = safePayload(input);
+          const requestId = requestIdFrom(payload);
+          if (!payload) {
+            rejectGameRequest(requestId, "Invalid request payload.");
+            return;
+          }
           const playable = assertGamePlayable("poker");
           if (!playable.ok) {
             rejectGameRequest(requestId, playable.error);
@@ -69,7 +77,9 @@ export function createGameSocketHandlers({
             return;
           }
           try {
-            const response = await videoPokerResponse(targetStore, sessionId, "deal", input);
+            const response = await withSessionLock(sessionId, () =>
+              videoPokerResponse(targetStore, sessionId, "deal", payload),
+            );
             if (response.error) {
               rejectGameRequest(requestId, response.error);
               return;
@@ -86,13 +96,25 @@ export function createGameSocketHandlers({
         });
 
         socket.on("video_poker_draw", async (input) => {
-          const requestId = requestIdFrom(input);
+          const payload = safePayload(input);
+          const requestId = requestIdFrom(payload);
+          if (!payload) {
+            rejectGameRequest(requestId, "Invalid request payload.");
+            return;
+          }
+          const playable = assertGamePlayable("poker");
+          if (!playable.ok) {
+            rejectGameRequest(requestId, playable.error);
+            return;
+          }
           if (!checkRateLimit(sessionId)) {
             rejectGameRequest(requestId, "Too many requests. Please wait a moment.");
             return;
           }
           try {
-            const response = await videoPokerResponse(targetStore, sessionId, "draw", input);
+            const response = await withSessionLock(sessionId, () =>
+              videoPokerResponse(targetStore, sessionId, "draw", payload),
+            );
             if (response.error) {
               rejectGameRequest(requestId, response.error);
               return;
@@ -106,8 +128,13 @@ export function createGameSocketHandlers({
         });
 
         socket.on("place_bet", async (input) => {
-          const requestId = requestIdFrom(input);
-          const requestedGame = typeof input?.game === "string" ? input.game : "slots";
+          const payload = safePayload(input);
+          const requestId = requestIdFrom(payload);
+          if (!payload) {
+            rejectGameRequest(requestId, "Invalid request payload.");
+            return;
+          }
+          const requestedGame = typeof payload.game === "string" ? payload.game : "slots";
           const playable = assertGamePlayable(requestedGame);
           if (!playable.ok) {
             rejectGameRequest(requestId, playable.error);
@@ -119,7 +146,9 @@ export function createGameSocketHandlers({
           }
 
           try {
-            const response = await playForSession(targetStore, sessionId, input);
+            const response = await withSessionLock(sessionId, () =>
+              playForSession(targetStore, sessionId, payload),
+            );
             if (response.error) {
               rejectGameRequest(requestId, response);
               return;
@@ -128,7 +157,7 @@ export function createGameSocketHandlers({
             if (!response.replayed) socket.emit("balance_update", response.balance);
             socket.emit("spin_result", {
               ...response,
-              game: input.game,
+              game: payload.game,
               requestId,
             });
           } catch (error) {
@@ -155,7 +184,12 @@ export function createGameSocketHandlers({
         });
 
         socket.on("blackjack_deal", async (input) => {
-          const requestId = requestIdFrom(input);
+          const payload = safePayload(input);
+          const requestId = requestIdFrom(payload);
+          if (!payload) {
+            rejectGameRequest(requestId, "Invalid request payload.");
+            return;
+          }
           const playable = assertGamePlayable("blackjack");
           if (!playable.ok) {
             rejectGameRequest(requestId, playable.error);
@@ -167,7 +201,9 @@ export function createGameSocketHandlers({
           }
 
           try {
-            const response = await blackjackResponse(targetStore, sessionId, "deal", input);
+            const response = await withSessionLock(sessionId, () =>
+              blackjackResponse(targetStore, sessionId, "deal", payload),
+            );
             if (response.error) {
               rejectGameRequest(requestId, response.error);
               return;
@@ -181,14 +217,26 @@ export function createGameSocketHandlers({
         });
 
         socket.on("blackjack_action", async (input) => {
-          const requestId = requestIdFrom(input);
+          const payload = safePayload(input);
+          const requestId = requestIdFrom(payload);
+          if (!payload) {
+            rejectGameRequest(requestId, "Invalid request payload.");
+            return;
+          }
+          const playable = assertGamePlayable("blackjack");
+          if (!playable.ok) {
+            rejectGameRequest(requestId, playable.error);
+            return;
+          }
           if (!checkRateLimit(sessionId)) {
             rejectGameRequest(requestId, "Too many requests. Please wait a moment.");
             return;
           }
 
           try {
-            const response = await blackjackResponse(targetStore, sessionId, "action", input);
+            const response = await withSessionLock(sessionId, () =>
+              blackjackResponse(targetStore, sessionId, "action", payload),
+            );
             if (response.error) {
               rejectGameRequest(requestId, response.error);
               return;

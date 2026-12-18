@@ -245,7 +245,7 @@
             </div>
 
             <div class="panel-block">
-              <h2 class="font-display">Per-game kill-switches (all 16 engines)</h2>
+              <h2 class="font-display">Per-game kill-switches (<span id="game-switches-count">all</span> engines)</h2>
               <p class="muted">Immediately shut down or re-enable any specific slot machine, table game, or quick-play round.</p>
               <div id="game-toggles" class="game-switches-grid"></div>
             </div>
@@ -259,7 +259,7 @@
                   <p id="health-captured-at" class="muted">Live diagnostics for the active database driver, connection pool, and ledger integrity.</p>
                 </div>
                 <button id="refresh-health" type="button" class="secondary">Check health</button>
-                <label class="checkbox-inline" style="margin-left:12px; font-size:0.9rem;">
+                <label class="checkbox-inline health-live-toggle">
                   <input id="health-live-poll" name="livePoll" type="checkbox" checked>
                   <span>Live polling (pauses when hidden)</span>
                 </label>

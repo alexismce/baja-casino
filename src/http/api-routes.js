@@ -2,6 +2,7 @@ import { createSupportTicket } from "../operator-controls.js";
 import { BACCARAT_CHOICES, CRAPS_CHOICES, THREECARD_CHOICES } from "../table-games.js";
 import {
   CURRENCY_CONFIG,
+  getSlotCatalogEntries,
   getSlotConfiguration as getSlotConfigDefault,
 } from "../rng/slots.js";
 import { commandScope } from "../application/game-idempotency.js";
@@ -50,6 +51,7 @@ export function createApiRoutesHandler({
   startingBalance: STARTING_BALANCE = 1000,
   dailyReward: DAILY_REWARD = 100,
   isDemoWalletEnabled = () => process.env.ENABLE_DEMO_WALLET === "true",
+  withSessionLock = (_sessionId, fn) => fn(),
   achievementsCatalog = [],
 }) {
   const readBody = readJsonBody || readJson;
@@ -71,13 +73,25 @@ export function createApiRoutesHandler({
   const accountLoginFailures = new Map();
   // normalized identifier -> { count: number, lockedUntil: number }
 
+  function pruneLoginFailures(now = Date.now()) {
+    if (accountLoginFailures.size < 500) return;
+    for (const [key, entry] of accountLoginFailures) {
+      const expiredLock = entry.lockedUntil && now >= entry.lockedUntil;
+      const staleUnlocks = !entry.lockedUntil && now - (entry.updatedAt ?? 0) >= LOGIN_LOCKOUT_WINDOW_MS;
+      if (expiredLock || staleUnlocks) {
+        accountLoginFailures.delete(key);
+      }
+    }
+  }
+
   function recordLoginFailure(identifier) {
     const now = Date.now();
+    pruneLoginFailures(now);
     const previous = accountLoginFailures.get(identifier);
     const count = (previous?.count ?? 0) + 1;
     const lockedUntil =
       count >= FAILED_LOGIN_LIMIT ? now + LOGIN_LOCKOUT_WINDOW_MS : 0;
-    accountLoginFailures.set(identifier, { count, lockedUntil });
+    accountLoginFailures.set(identifier, { count, lockedUntil, updatedAt: now });
     return { count, lockedUntil };
   }
 
@@ -215,23 +229,13 @@ export function createApiRoutesHandler({
             enabled: !maintenance && !disabledSet.has(entry.id),
           }));
 
-          const slots = [
-            { id: "loungevault", playId: "lounge-vault-777", name: "Lounge Vault 777", family: "variance", rows: 4, paylines: 40 },
-            { id: "roaring", playId: "roaring-forties", name: "Roaring Forties", family: "variance", rows: 4, paylines: 40 },
-            { id: "aztec", playId: "aztec-temple", name: "Aztec Sun Temple", family: "variance", rows: 4, paylines: 25 },
-            { id: "cybervault", playId: "cyber-vault", name: "Cyber Neon Vault", family: "variance", rows: 4, paylines: 30 },
-            { id: "neon", playId: "neon-royale", name: "Neon Royale Jackpot", family: "variance", rows: 4, paylines: 40 },
-            { id: "cosmic", playId: "cosmic-slots", name: "Cosmic Fortune", family: "signature", rows: 3, paylines: 10 },
-            { id: "pharaoh", playId: "pharaoh-slots", name: "Pharaoh's Golden Tomb", family: "signature", rows: 3, paylines: 10 },
-            { id: "dragon", playId: "dragon-slots", name: "Imperial Dragon Dynasty", family: "signature", rows: 3, paylines: 10 },
-            { id: "cyber", playId: "cyber-slots", name: "Cyber Vault 2099", family: "signature", rows: 3, paylines: 10 },
-            { id: "pirate", playId: "pirate-slots", name: "Corsair Kraken Plunder", family: "signature", rows: 3, paylines: 10 },
-            { id: "western", playId: "western-slots", name: "Outlaw Gold Rush", family: "signature", rows: 3, paylines: 10 },
-            { id: "jungle", playId: "jungle-slots", name: "Jungle Temple Riches", family: "signature", rows: 3, paylines: 10 },
-            { id: "norse", playId: "norse-slots", name: "Asgard Thunder Reels", family: "signature", rows: 3, paylines: 15 },
-            { id: "lucky", playId: "slots", name: "Lucky Slots", family: "classic", rows: 3, paylines: 10 },
-          ].map((entry) => ({
-            ...entry,
+          const slots = getSlotCatalogEntries().map((entry) => ({
+            id: entry.id,
+            playId: entry.playId,
+            name: entry.name,
+            family: entry.family,
+            rows: entry.rows,
+            paylines: entry.paylines,
             route: `/slots-club?machine=${entry.id}`,
             directRoute: `/slots/${entry.id}`,
             enabled: !maintenance && !disabledSet.has(entry.playId),
@@ -358,7 +362,7 @@ export function createApiRoutesHandler({
                   currency: resolveAccountCurrency(session.account),
                 }
               : {}),
-            slotProgress: slotHeatByScope.get(scopeId) ?? { streak: 0, freeSpins: 0 },
+            slotProgress: slotHeatByScope.get(scopeId) ?? { streak: 0, freeSpins: 0, machineStates: {} },
           });
           return true;
         }
@@ -426,7 +430,17 @@ export function createApiRoutesHandler({
             });
             return true;
           }
-          const result = await activeStore.demoWalletTransfer(session.id, input);
+          const result = await withSessionLock(
+            session.id,
+            () =>
+              activeStore.demoWalletTransfer(session.id, {
+                requestId: requestIdFrom(input),
+                kind: input.kind,
+                method: input.method,
+                amount: input.amount,
+              }),
+            activeStore,
+          );
           if (result.error) {
             sendJson(response, 409, { error: result.error });
             return true;
@@ -652,16 +666,21 @@ export function createApiRoutesHandler({
             bank: "Bank Transfer",
             paypal: "PayPal",
           };
-          const result = await activeStore.walletTransfer(session.id, {
-            requestId: requestIdFrom(input),
-            referenceCode: `LL-${randomBytes(3).toString("hex").toUpperCase()}`,
-            kind,
-            methodId,
-            methodType: methodType || "card",
-            methodLabel: fallbackLabels[methodType] ?? "Instant Card",
-            amount,
-            currency,
-          });
+          const result = await withSessionLock(
+            session.id,
+            () =>
+              activeStore.walletTransfer(session.id, {
+                requestId: requestIdFrom(input),
+                referenceCode: `LL-${randomBytes(3).toString("hex").toUpperCase()}`,
+                kind,
+                methodId,
+                methodType: methodType || "card",
+                methodLabel: fallbackLabels[methodType] ?? "Instant Card",
+                amount,
+                currency,
+              }),
+            activeStore,
+          );
           if (result.error) {
             sendJson(response, result.status ?? 409, { error: result.error });
             return true;
@@ -939,10 +958,15 @@ export function createApiRoutesHandler({
             });
             return true;
           }
-          const reward = await activeStore.claimDailyReward(currentSession.id, {
-            amount: DAILY_REWARD,
-            day: new Date().toISOString().slice(0, 10),
-          });
+          const reward = await withSessionLock(
+            currentSession.id,
+            () =>
+              activeStore.claimDailyReward(currentSession.id, {
+                amount: DAILY_REWARD,
+                day: new Date().toISOString().slice(0, 10),
+              }),
+            activeStore,
+          );
           if (reward.error) {
             sendJson(response, 409, { error: reward.error });
             return true;
@@ -964,22 +988,38 @@ export function createApiRoutesHandler({
             });
             return true;
           }
-          if (session.account) {
-            sendJson(response, 400, {
-              error: "Signed-in players use Cashier Wallet or Daily Rewards to add credits.",
-            });
+          const outcome = await withSessionLock(
+            session.id,
+            async () => {
+              const current = (await Promise.resolve(activeStore.get(session.id))) ?? session;
+              if (current.account) {
+                return {
+                  status: 400,
+                  error: "Signed-in players use Cashier Wallet or Daily Rewards to add credits.",
+                };
+              }
+              if (current.balance >= 100) {
+                return {
+                  status: 409,
+                  error: "Guest demo refills unlock once your demo credits drop below 100.",
+                };
+              }
+              const updated = await activeStore.resetGuestBalance(current.id, STARTING_BALANCE);
+              return {
+                status: 200,
+                balance: updated?.balance ?? STARTING_BALANCE,
+                authenticated: false,
+              };
+            },
+            activeStore,
+          );
+          if (outcome.error) {
+            sendJson(response, outcome.status, { error: outcome.error });
             return true;
           }
-          if (session.balance >= 100) {
-            sendJson(response, 409, {
-              error: "Guest demo refills unlock once your demo credits drop below 100.",
-            });
-            return true;
-          }
-          const updated = await activeStore.resetGuestBalance(session.id, STARTING_BALANCE);
           sendJson(response, 200, {
-            balance: updated?.balance ?? STARTING_BALANCE,
-            authenticated: false,
+            balance: outcome.balance,
+            authenticated: outcome.authenticated,
           });
           return true;
         }
@@ -993,7 +1033,11 @@ export function createApiRoutesHandler({
             return true;
           }
           const input = await readBody(request);
-          const gameResponse = await playForSession(activeStore, session.id, input);
+          const gameResponse = await withSessionLock(
+            session.id,
+            () => playForSession(activeStore, session.id, input),
+            activeStore,
+          );
           if (gameResponse.error) {
             sendJson(response, gameResponse.status ?? 400, {
               error: gameResponse.error,

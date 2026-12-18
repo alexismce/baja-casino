@@ -206,6 +206,7 @@ h1, h2 {
 
 .panel-head-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
@@ -929,6 +930,17 @@ button:disabled {
   }
   .ledger-controls input {
     width: 100%;
+  }
+}
+
+@media (pointer: coarse), (max-width: 780px) {
+  .seg-tab,
+  .pct-btn,
+  .small-btn,
+  .danger-small-btn,
+  .link-inline-btn,
+  .pack-btn {
+    min-height: 44px;
   }
 }
 

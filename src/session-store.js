@@ -1580,6 +1580,25 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
     return toSession(row, achievementIds);
   }
 
+  async function fetchSessionForUpdate(id, client) {
+    if (!id) return undefined;
+    const sessionRows = await queryRows(
+      client,
+      "SELECT id, user_id FROM sessions WHERE id = $1 FOR UPDATE",
+      [id],
+    );
+    const base = sessionRows[0];
+    if (!base) return undefined;
+    if (base.user_id) {
+      await queryRows(
+        client,
+        "SELECT id FROM accounts WHERE id = $1 FOR UPDATE",
+        [base.user_id],
+      );
+    }
+    return fetchSession(id, client);
+  }
+
   function normalizePaymentMethodRow(row) {
     return {
       ...row,
@@ -1759,7 +1778,7 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        const session = await fetchSession(id, client);
+        const session = await fetchSessionForUpdate(id, client);
         if (!session || session.userId) {
           await client.query("ROLLBACK");
           return null;
@@ -1781,15 +1800,42 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
       }
     },
     async update(id, changes) {
-      const session = await this.get(id);
-      if (!session) throw new Error("Cannot update a missing player session.");
-      const saved = await this.persist(session, changes);
-      return saved.session;
+      await ensureInitialized();
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const session = await fetchSessionForUpdate(id, client);
+        if (!session) throw new Error("Cannot update a missing player session.");
+        const saved = await this.persist(session, changes, client);
+        await client.query("COMMIT");
+        return saved.session;
+      } catch (error) {
+        try {
+          await client.query("ROLLBACK");
+        } catch {}
+        throw error;
+      } finally {
+        client.release();
+      }
     },
     async recordGame(id, changes) {
-      const session = await this.get(id);
-      if (!session) throw new Error("Cannot update a missing player session.");
-      return this.persist(session, changes);
+      await ensureInitialized();
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const session = await fetchSessionForUpdate(id, client);
+        if (!session) throw new Error("Cannot update a missing player session.");
+        const outcome = await this.persist(session, changes, client);
+        await client.query("COMMIT");
+        return outcome;
+      } catch (error) {
+        try {
+          await client.query("ROLLBACK");
+        } catch {}
+        throw error;
+      } finally {
+        client.release();
+      }
     },
     async persist(session, changes, externalClient = null) {
       const { balance, gameResult } = changes;
@@ -1859,7 +1905,8 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
             }
           }
         }
-        return { session: await fetchSession(session.id, client), newAchievements: unlocked };
+        const finalSession = unlocked.length > 0 ? await fetchSession(session.id, client) : user;
+        return { session: finalSession, newAchievements: unlocked };
       };
 
       if (externalClient) {
@@ -1919,7 +1966,7 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        const session = await fetchSession(id, client);
+        const session = await fetchSessionForUpdate(id, client);
         if (!session?.userId) {
           await client.query("ROLLBACK");
           return { error: "Sign in to claim the daily demo-credit grant." };
@@ -1960,7 +2007,7 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        const session = await fetchSession(id, client);
+        const session = await fetchSessionForUpdate(id, client);
         if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to use the demo wallet." }; }
         const previous = await queryRows(
           client,
@@ -2152,7 +2199,7 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        const session = await fetchSession(id, client);
+        const session = await fetchSessionForUpdate(id, client);
         if (!session?.userId) { await client.query("ROLLBACK"); return { error: "Sign in to use the Cashier Wallet.", status: 401 }; }
         const previous = await queryRows(
           client,
@@ -2313,7 +2360,7 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
         const lookup = String(identifier ?? email ?? "").trim().toLowerCase();
         const rows = await queryRows(
           client,
-          'SELECT id, email, username, display_name AS "displayName", balance FROM accounts WHERE LOWER(email) = $1 OR LOWER(username) = $1',
+          'SELECT id, email, username, display_name AS "displayName", balance FROM accounts WHERE LOWER(email) = $1 OR LOWER(username) = $1 FOR UPDATE',
           [lookup]
         );
         const user = rows[0];

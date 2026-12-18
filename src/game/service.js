@@ -14,13 +14,74 @@ import {
 } from "../table-games.js";
 
 /**
- * Return the slot heat/progress for a scope, defaulting to a fresh streak.
+ * Return the slot heat/progress for a scope, defaulting to a fresh streak and empty machineStates.
  * @param {string} scopeId
- * @param {Map<string, { streak: number, freeSpins: number }>} heatMap
- * @returns {{ streak: number, freeSpins: number }}
+ * @param {Map<string, { streak?: number, freeSpins?: number, machineStates?: Record<string, any> }>} heatMap
+ * @returns {{ streak: number, freeSpins: number, machineStates: Record<string, any> }}
  */
 export function getSlotHeat(scopeId, heatMap) {
-  return heatMap.get(scopeId) ?? { streak: 0, freeSpins: 0 };
+  const entry = heatMap.get(scopeId);
+  if (!entry) {
+    return { streak: 0, freeSpins: 0, machineStates: {} };
+  }
+  return {
+    streak: entry.streak ?? 0,
+    freeSpins: entry.freeSpins ?? 0,
+    machineStates:
+      entry.machineStates && typeof entry.machineStates === "object"
+        ? entry.machineStates
+        : {},
+  };
+}
+
+/**
+ * Return persisted per-machine slot state (such as 1-spin frozen wilds) for a scope and cabinet id.
+ * @param {string} scopeId
+ * @param {string} gameId
+ * @param {Map<string, { streak?: number, freeSpins?: number, machineStates?: Record<string, any> }>} heatMap
+ * @returns {Record<string, any> | null}
+ */
+export function getMachineSlotState(scopeId, gameId, heatMap) {
+  const progress = getSlotHeat(scopeId, heatMap);
+  return progress.machineStates?.[gameId] ?? null;
+}
+
+/**
+ * Update streak, remaining free spins, and per-machine state after a themed slot spin.
+ */
+export function updateSlotHeatAfterSpin({
+  scopeId,
+  gameId,
+  heatMap,
+  payout = 0,
+  usingFreeSpin = false,
+  result = {},
+  maxScopes = 2000,
+}) {
+  const current = getSlotHeat(scopeId, heatMap);
+  const nextStreak = payout > 0 ? current.streak + 1 : 0;
+  const nextFreeSpins = Math.max(
+    0,
+    current.freeSpins - (usingFreeSpin ? 1 : 0) + (result?.freeSpinsAwarded || 0),
+  );
+  const nextMachineStates = { ...(current.machineStates || {}) };
+  if (Array.isArray(result?.nextFrozenWilds)) {
+    nextMachineStates[gameId] = {
+      ...(nextMachineStates[gameId] || {}),
+      frozenWilds: result.nextFrozenWilds,
+    };
+  }
+  if (heatMap.size > maxScopes) {
+    const firstKey = heatMap.keys().next().value;
+    if (firstKey) heatMap.delete(firstKey);
+  }
+  const updated = {
+    streak: nextStreak,
+    freeSpins: nextFreeSpins,
+    machineStates: nextMachineStates,
+  };
+  heatMap.set(scopeId, updated);
+  return updated;
 }
 
 /**

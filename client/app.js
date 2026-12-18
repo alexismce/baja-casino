@@ -218,7 +218,9 @@ const GAME_HEADER_COPY = {
 const isMobile = () =>
   /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
     navigator.userAgent,
-  );
+  ) ||
+  Boolean(window.matchMedia?.("(pointer: coarse)")?.matches) ||
+  window.innerWidth <= 900;
 const isWideTableMode = () => gameContainer.classList.contains("wide-mode");
 const ensureWideModeOnMobile = () => {
   if (isMobile() && !gameContainer.classList.contains("wide-mode")) {
@@ -260,6 +262,11 @@ const SLOT_REDIRECT_MAP = {
   loungevault: "loungevault",
   "lounge-vault": "loungevault",
   "lounge-vault-777": "loungevault",
+  tenochtitlan: "tenochtitlan",
+  "tenochtitlan-sun-stone": "tenochtitlan",
+  "tenochtitlan-slots": "tenochtitlan",
+  sunstone: "tenochtitlan",
+  "sun-stone": "tenochtitlan",
 };
 const requestedParams = new URLSearchParams(window.location.search);
 const requestedMode = requestedParams.get("game");
@@ -778,12 +785,18 @@ async function toggleTableFullscreen(forceState = null) {
     ) {
       try {
         await gameCard.requestFullscreen();
+        usedNativeFullscreen = document.fullscreenElement === gameCard;
+      } catch {
+        usedNativeFullscreen = false;
+      }
+    }
+  } else {
+    usedNativeFullscreen = false;
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try {
+        await document.exitFullscreen();
       } catch {}
     }
-  } else if (document.fullscreenElement && document.exitFullscreen) {
-    try {
-      await document.exitFullscreen();
-    } catch {}
   }
 }
 
@@ -806,6 +819,17 @@ document.addEventListener("fullscreenchange", () => {
     setTableFullscreenActive(nativeForCard);
   }
 });
+
+let viewportScaleTimer = null;
+const refreshViewportLayout = () => {
+  ensureWideModeOnMobile();
+  window.clearTimeout(viewportScaleTimer);
+  viewportScaleTimer = window.setTimeout(() => {
+    loungeScene?.scale?.refresh();
+  }, 80);
+};
+window.addEventListener("resize", refreshViewportLayout, { passive: true });
+window.addEventListener("orientationchange", refreshViewportLayout, { passive: true });
 
 window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
@@ -4757,7 +4781,6 @@ async function enterImmersiveGame() {
   if (immersiveActive) return;
   immersiveActive = true;
   document.body.classList.add("immersive-game");
-  console.debug("[IMMERSIVE] enterImmersiveGame class added, fullscreenEnabled=", Boolean(document.fullscreenEnabled));
   if (document.fullscreenElement === gameCard) {
     try {
       await document.exitFullscreen();
@@ -5245,11 +5268,6 @@ boardGalleryLink?.addEventListener("click", () => {
   returnToTableGallery({ pushHistory: true });
 });
 exitToLobbyBtn?.addEventListener("click", () => {
-  void playCue("ui");
-  if (tableFullscreenActive) {
-    void toggleTableFullscreen(false);
-  }
-  exitImmersiveGame();
   returnToTableGallery({ pushHistory: true });
 });
 window.addEventListener("popstate", () => {

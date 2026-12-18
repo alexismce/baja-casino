@@ -85,15 +85,20 @@ function playDiceRoll(randomInt, bet, choice) {
 }
 
 /**
- * @param {{ game: string, bet: number, choice: unknown, fortune: unknown, streak?: number }} param0
+ * @param {{ game: string, bet: number, choice: unknown, fortune: unknown, streak?: number, useFreeSpin?: unknown, machineState?: unknown }} param0
  * @param {(max: number) => number} [randomInt]
  */
 export function playGame(
-  { game, bet, choice, fortune, streak = 0 },
+  { game, bet, choice, fortune, streak = 0, useFreeSpin = false, machineState = null },
   randomInt = (max) => getSecureRandomNumber(0, max - 1),
 ) {
   if (THEMED_SLOT_IDS.includes(game)) {
-    return spinThemedSlotMachine(game, bet, { fortune: Boolean(fortune), streak }, randomInt);
+    return spinThemedSlotMachine(
+      game,
+      bet,
+      { fortune: Boolean(fortune), streak, useFreeSpin: Boolean(useFreeSpin), machineState },
+      randomInt,
+    );
   }
   switch (game) {
     case "slots":

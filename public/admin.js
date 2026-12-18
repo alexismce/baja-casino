@@ -56,6 +56,7 @@ const KNOWN_GAMES = [
   ["lounge-vault-777", "Lounge Vault 777"],
   ["jungle-slots", "Jungle Temple Riches"],
   ["norse-slots", "Asgard Thunder Reels"],
+  ["tenochtitlan-sun-stone", "Tenochtitlan: Sun Stone"],
   ["coin", "Coin Toss"],
   ["dice", "Dice Roll"],
 ];
@@ -302,11 +303,11 @@ async function refreshHealth() {
 }
 
 function startHealthPolling() {
-  if (healthPollTimer) return;
+  if (healthPollTimer || !dashboardLoaded || selectedTab !== "health") return;
   healthPolling = healthLivePoll ? healthLivePoll.checked : false;
   if (!healthPolling) return;
   healthPollTimer = setInterval(() => {
-    if (document.visibilityState === "visible" && healthPolling) {
+    if (document.visibilityState === "visible" && healthPolling && selectedTab === "health") {
       void refreshHealth();
     }
   }, 10000);
@@ -321,14 +322,14 @@ function stopHealthPolling() {
 
 function toggleHealthPolling() {
   healthPolling = healthLivePoll ? healthLivePoll.checked : false;
-  if (healthPolling) startHealthPolling();
+  if (healthPolling && selectedTab === "health") startHealthPolling();
   else stopHealthPolling();
 }
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
     stopHealthPolling();
-  } else if (healthPolling) {
+  } else if (dashboardLoaded && selectedTab === "health" && healthLivePoll?.checked) {
     startHealthPolling();
   }
 });
@@ -464,6 +465,10 @@ function renderControlsState(ctrl) {
     const serverGames = Array.isArray(ctrl.knownGames) && ctrl.knownGames.length
       ? ctrl.knownGames.map((slug) => [slug, knownMap.get(slug) ?? slug])
       : KNOWN_GAMES;
+    const countEl = document.querySelector("#game-switches-count");
+    if (countEl) {
+      countEl.textContent = String(serverGames.length);
+    }
 
     gameTogglesContainer.replaceChildren(...serverGames.map(([slug, label]) => {
       const isDisabled = disabledSet.has(slug);
@@ -765,6 +770,16 @@ adminSignOutBtn?.addEventListener("click", async () => {
   } finally {
     adminToken = "";
     dashboardLoaded = false;
+    selectedTab = "overview";
+    if (workspaceTitle) workspaceTitle.textContent = tabTitles.overview;
+    adminTabs.forEach((tab) => {
+      const selected = tab.dataset.adminTab === "overview";
+      tab.classList.toggle("active", selected);
+      tab.setAttribute("aria-selected", String(selected));
+    });
+    adminPanels.forEach((panel) => {
+      panel.hidden = panel.id !== "overview-panel";
+    });
     dashboard.hidden = true;
     if (adminAuthGate) adminAuthGate.hidden = false;
     adminSignOutBtn.hidden = true;

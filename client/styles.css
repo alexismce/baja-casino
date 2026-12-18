@@ -4216,6 +4216,22 @@ body.game-room[data-auth-state="guest"] .artifacts-vault {
   }
 }
 
+@media (pointer: coarse), (max-width: 760px) {
+  .game-room .experience-button,
+  .game-room .sound-toggle,
+  .game-room .bet-preset,
+  .game-room .gallery-back-btn,
+  .game-room .guest-refill-btn {
+    min-height: 44px;
+  }
+}
+
+.balance-box strong,
+.session-insights dd,
+.route-balance-readout strong {
+  font-variant-numeric: tabular-nums;
+}
+
 [hidden] {
   display: none !important;
 }

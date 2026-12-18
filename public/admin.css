@@ -195,6 +195,11 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 
+.health-live-toggle {
+  margin-left: 12px;
+  font-size: 0.9rem;
+}
+
 button {
   min-height: 40px;
   padding: 8px 14px;
@@ -655,6 +660,16 @@ a:focus-visible {
   .row {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+@media (pointer: coarse), (max-width: 780px) {
+  button,
+  button.small-btn,
+  .admin-tabs button,
+  input:not([type="checkbox"]),
+  select {
+    min-height: 44px;
   }
 }
 

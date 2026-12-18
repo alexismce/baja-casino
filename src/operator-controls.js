@@ -3,7 +3,7 @@
 import { isDemoAccountsDisabled } from "./config.js";
 import { sessionStore } from "./session-store.js";
 import { publish } from "./events.js";
-import { resetSlotWeights, updateSlotWeights } from "./rng/slots.js";
+import { getSlotKnownGameIds, resetSlotWeights, updateSlotWeights } from "./rng/slots.js";
 
 /**
  * @typedef {Object} OperatorState
@@ -41,21 +41,7 @@ import { resetSlotWeights, updateSlotWeights } from "./rng/slots.js";
  * @returns {OperatorState}
  */
 const KNOWN_GAMES = [
-  "slots",
-  "fortune-slots",
-  "cosmic-slots",
-  "pharaoh-slots",
-  "dragon-slots",
-  "cyber-slots",
-  "pirate-slots",
-  "western-slots",
-  "roaring-forties",
-  "aztec-temple",
-  "cyber-vault",
-  "neon-royale",
-  "lounge-vault-777",
-  "jungle-slots",
-  "norse-slots",
+  ...getSlotKnownGameIds(),
   "blackjack",
   "baccarat",
   "poker",
@@ -293,6 +279,10 @@ function enqueuePgWrite(task) {
     .catch((err) => {
       console.warn("Operator control persistence failed:", err?.message || err);
     });
+}
+
+export function flushOperatorWrites() {
+  return pgWriteQueue;
 }
 
 /** @param {string} key @param {unknown} value */

@@ -39,7 +39,7 @@
     let enabled = true;
     let volume = 0.72;
     let musicEnabled = true;
-    let currentTrack = "neon";
+    let currentTrack = "lounge";
     let currentRealm = "cosmic";
     let musicState = "idle";
     let activeLoopRunning = false;
@@ -219,6 +219,18 @@
         loopMs: 290,
         fanfareScale: [440.0, 523.25, 659.25, 880.0, 1046.5, 1318.51],
       },
+      tenochtitlan: {
+        cue: "sunstone",
+        tickWave: "triangle",
+        tickBase: 252,
+        stopWave: "sine",
+        stopBase: 128,
+        hypeWave: "triangle",
+        launchStart: 175,
+        launchEnd: 510,
+        loopMs: 280,
+        fanfareScale: [293.66, 349.23, 440.0, 523.25, 659.25, 880.0],
+      },
     };
 
     function activeProfile() {
@@ -240,6 +252,7 @@
         }
       }
       if (localStorage.getItem("lucky-lounge-sound") === "off") enabled = false;
+      if (localStorage.getItem("lucky-lounge-music") === "off") musicEnabled = false;
     } catch {
       // Ignore storage failures.
     }
@@ -497,6 +510,14 @@
         playTone(118, 0.09, "sine", 0.065, 72);
         return;
       }
+      if (cue === "sunstone") {
+        // Tenochtitlan teponaztli wooden slit-drum + obsidian shaker
+        const slitNotes = [196.0, 233.08, 293.66, 233.08];
+        const note = slitNotes[step % slitNotes.length];
+        playTone(note, 0.09, "triangle", 0.065, note * 0.92);
+        playNoiseBurst({ duration: 0.055, filterType: "bandpass", freq: 2450, q: 2.4, gainPeak: 0.035 });
+        return;
+      }
       if (cue === "stepper") {
         // Lucky Classic physical reel ratchet gear
         playNoiseBurst({ duration: 0.028, filterType: "bandpass", freq: 1450, q: 3.5, gainPeak: 0.055 });
@@ -675,6 +696,9 @@
       isEnabled: () => enabled,
       setMusicEnabled(flag) {
         musicEnabled = Boolean(flag);
+        try {
+          localStorage.setItem("lucky-lounge-music", musicEnabled ? "on" : "off");
+        } catch {}
         if (musicEnabled && enabled) startBackgroundMusic(true);
         else stopBackgroundMusic();
       },
@@ -705,6 +729,9 @@
           playNoiseBurst({ duration: 0.1, filterType: "highpass", freq: 2900, gainPeak: 0.07 });
         } else if (p.cue === "airlock") {
           playNoiseBurst({ duration: 0.14, filterType: "bandpass", freq: 1800, endFreq: 420, gainPeak: 0.07 });
+        } else if (p.cue === "sunstone") {
+          playTone(196, 0.16, "triangle", 0.09, 293.66);
+          playNoiseBurst({ duration: 0.1, filterType: "bandpass", freq: 2100, q: 2.2, gainPeak: 0.05 });
         }
       },
       playReelTick(col = 0) {
@@ -766,6 +793,13 @@
           playNoiseBurst({ duration: 0.04, filterType: "bandpass", freq: 1950, q: 3.0, gainPeak: 0.07 });
           playTone(p.stopBase + col * 22, 0.085, "sine", 0.13, 82);
           if (hype) playTone(659.25 + col * 65, 0.18, "sine", 0.09, 880, 0.03);
+          return;
+        }
+        if (p.cue === "sunstone") {
+          // Carved obsidian stone lock + pentatonic chime on scatter/line hype
+          playTone(p.stopBase + col * 22, 0.09, "triangle", 0.12, 68);
+          playNoiseBurst({ duration: 0.04, filterType: "bandpass", freq: 1400, q: 2.6, gainPeak: 0.05 });
+          if (hype) playTone(587.33 + col * 65, 0.19, "sine", 0.1, 880, 0.025);
           return;
         }
 
