@@ -4770,6 +4770,12 @@ async function enterImmersiveGame() {
       await Promise.race([fullscreenPromise, fullscreenTimeout]).catch(() => {});
       await new Promise((resolve) => window.setTimeout(resolve, 60));
       usedNativeFullscreen = Boolean(document.fullscreenElement);
+      const isMobileViewport =
+        window.matchMedia?.("(pointer: coarse)")?.matches ||
+        window.innerWidth <= 960;
+      if (usedNativeFullscreen && isMobileViewport && screen.orientation?.lock) {
+        await screen.orientation.lock("landscape").catch(() => {});
+      }
     }
   } catch (error) {
     usedNativeFullscreen = false;
@@ -4780,6 +4786,7 @@ async function enterImmersiveGame() {
   }
   if (exitToLobbyBtn) exitToLobbyBtn.hidden = false;
   window.setTimeout(() => loungeScene?.scale?.refresh(), 50);
+  window.setTimeout(() => loungeScene?.scale?.refresh(), 180);
 }
 
 async function exitImmersiveGame() {
@@ -4791,6 +4798,9 @@ async function exitImmersiveGame() {
   window.clearInterval(splashFxTimer);
   splashFxTimer = undefined;
   if (typeof takeoverFx !== "undefined") takeoverFx.stop();
+  try {
+    screen.orientation?.unlock?.();
+  } catch {}
   try {
     if (document.fullscreenElement && document.exitFullscreen) {
       await document.exitFullscreen();

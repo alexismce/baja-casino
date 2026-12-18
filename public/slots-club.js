@@ -1031,11 +1031,11 @@
       return `<circle cx="26" cy="36" r="11" fill="#eab308" stroke="#fef08a" stroke-width="2"/><circle cx="39" cy="28" r="11" fill="#f59e0b" stroke="#fef08a" stroke-width="2"/>`;
     }
     if (realm === "western") {
-      if (symbol === "SEVEN") return `<polygon points="32,10 38,24 53,24 41,33 45,48 32,39 19,48 23,33 11,24 26,24" fill="#f59e0b" stroke="#fef3c7" stroke-width="2.2"/><circle cx="32" cy="31" r="5" fill="#78350f"/>`;
-      if (symbol === "WATERMELON") return `<polygon points="14,38 22,26 46,26 38,38" fill="#facc15" stroke="#fef08a" stroke-width="2"/><polygon points="18,48 26,36 50,36 42,48" fill="#eab308" stroke="#fef08a" stroke-width="2"/>`;
-      if (symbol === "GRAPES") return `<path d="M20 16 V34 C20 45 44 45 44 34 V16" fill="none" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>`;
-      if (symbol === "ORANGE") return `<rect x="23" y="21" width="18" height="29" rx="3" fill="#b45309" stroke="#fde68a" stroke-width="2"/><rect x="26" y="30" width="12" height="10" fill="#fef3c7"/>`;
-      return `<rect x="16" y="11" width="32" height="42" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><path d="M32 23 C25 30 23 35 27 38 C30 40 32 37 32 37 C32 37 34 40 37 38 C41 35 39 30 32 23 Z" fill="#0f172a"/>`;
+      if (symbol === "SEVEN") return `<rect x="7" y="7" width="50" height="50" rx="12" fill="#271307" stroke="#f59e0b" stroke-width="2.2"/><polygon points="32,12 37,25 51,25 40,33 44,47 32,39 20,47 24,33 13,25 27,25" fill="#fbbf24" stroke="#fef3c7" stroke-width="2"/><circle cx="32" cy="31" r="4.8" fill="#78350f"/>`;
+      if (symbol === "WATERMELON") return `<rect x="8" y="8" width="48" height="48" rx="11" fill="#261207" stroke="#f59e0b" stroke-width="2.2"/><path d="M13 43 C15 35 21 30 27 29 L33 22 L40 16 L43 21 L49 19 L46 25 C50 28 53 33 50 42 L45 45 L46 37 L38 35 L33 44 L29 36 L21 45 L17 42 Z" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 47 H46 M18 50 H38" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" opacity="0.8"/>`;
+      if (symbol === "GRAPES") return `<circle cx="32" cy="32" r="22" fill="#1e120a" stroke="#d97706" stroke-width="2"/><path d="M21 17 V33 C21 44 43 44 43 33 V17" fill="none" stroke="#e2e8f0" stroke-width="5.5" stroke-linecap="round"/><circle cx="23" cy="24" r="1.4" fill="#0f172a"/><circle cx="41" cy="24" r="1.4" fill="#0f172a"/><circle cx="26" cy="36" r="1.4" fill="#0f172a"/><circle cx="38" cy="36" r="1.4" fill="#0f172a"/>`;
+      if (symbol === "ORANGE") return `<rect x="19" y="19" width="26" height="30" rx="4" fill="#92400e" stroke="#fde68a" stroke-width="2"/><path d="M24 19 V14 M32 19 V13 M40 19 V14" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/><rect x="24" y="29" width="16" height="10" rx="2" fill="#fef3c7"/><circle cx="43" cy="13" r="2.2" fill="#fde047"/>`;
+      return `<rect x="15" y="10" width="34" height="44" rx="5" fill="#fefce8" stroke="#f59e0b" stroke-width="2.2"/><path d="M32 22 C24 29 22 35 26 39 C29 41 31 38 32 37 C33 38 35 41 38 39 C42 35 40 29 32 22 Z" fill="#1c1917"/><path d="M32 36 L29 45 H35 Z" fill="#1c1917"/>`;
     }
     if (realm === "lucky") {
       if (symbol === "SEVEN") return `<rect x="7" y="7" width="50" height="50" rx="12" fill="#0b281d" stroke="#f3d996" stroke-width="2.5"/><text x="32" y="48" text-anchor="middle" font-family="Georgia, serif" font-size="44" font-weight="900" fill="#f3d996" stroke="#b45309" stroke-width="1.2">7</text>`;
@@ -1097,6 +1097,13 @@
       }
       return `<rect x="10" y="10" width="44" height="44" rx="10" fill="#141928" stroke="#2ee6ff" stroke-width="2.2"/><text x="32" y="40" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="900" fill="#f5c869">777</text>`;
     }
+    if (realm === "cosmic") {
+      if (symbol === "SEVEN") return `<rect x="7" y="7" width="50" height="50" rx="12" fill="#121338" stroke="#c084fc" stroke-width="2.5"/><polygon points="32,12 37,24 50,24 40,33 44,46 32,38 20,46 24,33 14,24 27,24" fill="#38bdf8" stroke="#fde68a" stroke-width="1.6"/>`;
+      if (symbol === "WATERMELON") return `<circle cx="32" cy="32" r="20" fill="#1e1b4b" stroke="#38bdf8" stroke-width="2.4"/><circle cx="32" cy="32" r="10" fill="#a855f7"/><ellipse cx="32" cy="32" rx="23" ry="7.5" fill="none" stroke="#67e8f9" stroke-width="2.2" transform="rotate(-24 32 32)"/>`;
+      if (symbol === "GRAPES") return `<circle cx="32" cy="32" r="20" fill="#0f172a" stroke="#8b5cf6" stroke-width="2.2"/><path d="M38 15 A15 15 0 1 0 48 41 A12 12 0 1 1 38 15 Z" fill="#f5dda5" stroke="#fde68a" stroke-width="1.6"/>`;
+      if (symbol === "ORANGE") return `<circle cx="32" cy="32" r="13" fill="#f472b6" stroke="#fbcfe8" stroke-width="2"/><ellipse cx="32" cy="32" rx="24" ry="7" fill="none" stroke="#38bdf8" stroke-width="2.2" transform="rotate(-18 32 32)"/>`;
+      return `<polygon points="32,11 48,28 32,53 16,28" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2.2"/><polygon points="32,19 41,28 32,44 23,28" fill="#c084fc"/>`;
+    }
     if (symbol === "SEVEN") return `<rect x="7" y="7" width="50" height="50" rx="12" fill="#14231e" stroke="#e8c981" stroke-width="2.5"/><polygon points="32,13 37,25 50,25 40,33 44,46 32,38 20,46 24,33 14,25 27,25" fill="#e8c981"/>`;
     if (symbol === "WATERMELON") return `<circle cx="32" cy="32" r="20" fill="#172d26" stroke="#7ec8c0" stroke-width="2.5"/><circle cx="32" cy="32" r="10" fill="#48d597"/><ellipse cx="32" cy="32" rx="22" ry="7" fill="none" stroke="#e8c981" stroke-width="2" transform="rotate(-24 32 32)"/>`;
     if (symbol === "GRAPES") return `<path d="M38 14 A17 17 0 1 0 49 41 A13 13 0 1 1 38 14 Z" fill="#f5dda5" stroke="#fff4d4" stroke-width="1.8"/>`;
@@ -1109,12 +1116,7 @@
     svg.setAttribute("viewBox", "0 0 64 64");
     svg.setAttribute("class", "reel-symbol-svg");
     svg.setAttribute("aria-hidden", "true");
-    const asset = realmOverride === "loungevault" ? null : slotAssetCache.get(symbol);
-    if (asset) {
-      svg.innerHTML = asset;
-    } else {
-      svg.innerHTML = symbolSvgMarkup(realmOverride, symbol);
-    }
+    svg.innerHTML = symbolSvgMarkup(realmOverride, symbol);
     return svg;
   }
 
@@ -1243,20 +1245,27 @@
     }, 3200);
   }
 
-  function spawnCoinShower(count = 24) {
+  function spawnCoinShower(count = 20) {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
     const symbol = activeCurrency === "MXN" ? "P" : activeCurrency === "credits" ? "C" : "$";
-    for (let i = 0; i < count; i += 1) {
+    const safeCount = Math.max(6, Math.min(20, Number(count) || 20));
+    const fragment = document.createDocumentFragment();
+    const spawned = [];
+    for (let i = 0; i < safeCount; i += 1) {
       const coin = document.createElement("span");
       coin.className = "coin-particle";
       coin.textContent = symbol;
       coin.style.left = `${Math.random() * 96}%`;
       coin.style.setProperty("--drift-x", `${(-50 + Math.random() * 100).toFixed(0)}px`);
-      coin.style.setProperty("--fall-ms", `${1500 + Math.floor(Math.random() * 1200)}ms`);
-      coin.style.animationDelay = `${Math.floor(Math.random() * 480)}ms`;
-      coinShowerEl.appendChild(coin);
-      setTimeout(() => coin.remove(), 3200);
+      coin.style.setProperty("--fall-ms", `${1400 + Math.floor(Math.random() * 1000)}ms`);
+      coin.style.animationDelay = `${Math.floor(Math.random() * 420)}ms`;
+      fragment.appendChild(coin);
+      spawned.push(coin);
     }
+    coinShowerEl.appendChild(fragment);
+    setTimeout(() => {
+      for (const coin of spawned) coin.remove();
+    }, 2950);
   }
 
   function animateMoneyCounter(targetCredits) {
@@ -1889,11 +1898,21 @@
     } else {
       const locked = targetOutcome?._feverShown ? new Set([0, 1]) : new Set();
       updateReelColumn(col, new Set(), new Set(), locked);
+      const colEl = reelGridEl.children[col];
+      if (colEl) {
+        colEl.classList.remove("is-anticipation");
+        colEl.classList.add("is-landing");
+        setTimeout(() => colEl.classList.remove("is-landing"), 340);
+      }
+      if (hype && col < 4 && columnTimers[col + 1]) {
+        reelGridEl.children[col + 1]?.classList.add("is-anticipation");
+      }
     }
   }
 
   function slamAllColumns() {
     clearScheduledTimers();
+    audio.stopSpinAmbience?.();
     for (let c = 0; c < 5; c += 1) {
       if (columnTimers[c]) {
         clearInterval(columnTimers[c]);
@@ -1901,6 +1920,7 @@
         if (targetReels?.[c]) columnsState[c] = [...targetReels[c]];
         stopButtons[c].disabled = true;
       }
+      reelGridEl.children[c]?.classList.remove("is-anticipation");
     }
     if (targetOutcome) handleRevealComplete(targetOutcome);
   }
@@ -1949,6 +1969,10 @@
   function finalizeSpin(data) {
     clearScheduledTimers();
     clearColumnIntervals();
+    audio.stopSpinAmbience?.();
+    for (let c = 0; c < 5; c += 1) {
+      reelGridEl.children[c]?.classList.remove("is-anticipation");
+    }
     spinning = false;
     slamBtn.disabled = true;
     resetVarianceSpinButton();
@@ -2248,6 +2272,7 @@
       : `Spinning ${MACHINES[activeRealm].title} for ${formatDisplayValue(totalBet, activeCurrency)}…`;
 
     audio.playSpinLaunch();
+    audio.startSpinAmbience?.(activeRealm, { turbo: turboMode });
     particleFx?.burst("spin");
 
     let tickCounter = 0;
@@ -2305,6 +2330,7 @@
     } catch (error) {
       clearScheduledTimers();
       clearColumnIntervals();
+      audio.stopSpinAmbience?.();
       renderReels();
       spinning = false;
       slamBtn.disabled = true;
@@ -2397,7 +2423,9 @@
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && !spinning) {
+    if (document.visibilityState === "hidden") {
+      audio.stopSpinAmbience?.();
+    } else if (document.visibilityState === "visible" && !spinning) {
       void loadInitialState();
     }
   });
@@ -2764,22 +2792,37 @@
           await document.documentElement.requestFullscreen();
           usedNativeFullscreen = true;
         }
+        const isMobileViewport =
+          window.matchMedia?.("(pointer: coarse)")?.matches ||
+          window.innerWidth <= 960;
+        if (usedNativeFullscreen && isMobileViewport && screen.orientation?.lock) {
+          await screen.orientation.lock("landscape").catch(() => {});
+        }
       } catch {
         usedNativeFullscreen = false;
       }
-    } else if (document.fullscreenElement && document.exitFullscreen) {
+      window.setTimeout(() => particleFx?.resize(), 180);
+    } else {
       try {
-        await document.exitFullscreen();
-      } catch {
-        // Ignore fullscreen exit rejections.
+        screen.orientation?.unlock?.();
+      } catch {}
+      if (document.fullscreenElement && document.exitFullscreen) {
+        try {
+          await document.exitFullscreen();
+        } catch {
+          // Ignore fullscreen exit rejections.
+        }
+        usedNativeFullscreen = false;
       }
-      usedNativeFullscreen = false;
     }
   }
 
   document.addEventListener("fullscreenchange", () => {
     if (usedNativeFullscreen && !document.fullscreenElement && document.body.classList.contains("club-fullscreen")) {
       usedNativeFullscreen = false;
+      try {
+        screen.orientation?.unlock?.();
+      } catch {}
       setFullscreenActive(false);
     }
   });
@@ -2894,21 +2937,24 @@
   function preloadSlotAssets() {
     if (slotAssetsReady) return Promise.resolve();
     slotAssetsReady = true;
-    const syms = ["SEVEN", "BELL", "WATERMELON", "GRAPES", "ORANGE", "CHERRY", "WILD", "SCATTER"];
-    const lvAssets = [
-      ...Object.values(LOUNGE_VAULT_SPRITES),
-      ...Object.values(LOUNGE_VAULT_HOST_ART),
-      "/assets/aistudio/lv/crest.webp",
-      "/assets/aistudio/lv/banner-megawin.webp",
-      "/assets/aistudio/lv/banner-freespins.webp",
+    const backdropUrls = [
+      "/src/assets/images/slot_backdrop_western_1797573712324.jpg",
+      "/src/assets/images/slot_backdrop_dragon_1797573712175.jpg",
+      "/src/assets/images/slot_backdrop_norse_1797573715201.jpg",
+      "/src/assets/images/slot_backdrop_jungle_1797573715686.jpg",
+      "/src/assets/images/slot_backdrop_neon_1797573715886.jpg",
+      "/src/assets/images/slot_backdrop_roaring_1796861337531.jpg",
+      "/src/assets/images/slot_backdrop_aztec_1796861336716.jpg",
+      "/src/assets/images/slot_backdrop_pirate_1796861337113.jpg",
+      "/src/assets/images/slot_backdrop_pharaoh_1796861338744.jpg",
     ];
-    for (const url of lvAssets) {
+    for (const url of backdropUrls) {
       const img = new Image();
       img.decoding = "async";
       img.src = url;
     }
     return Promise.all(
-      syms.map((symbol) =>
+      SLOT_ASSET_SYMBOLS.map((symbol) =>
         fetch(`/client/assets/slots/${symbol.toLowerCase()}.svg`, { cache: "no-store" })
           .then((res) => (res.ok ? res.text() : ""))
           .then((svg) => {
@@ -2934,164 +2980,3 @@
   loadInitialState();
 })();
 
-// === ENHANCED PRO SLOT CONTROLS & ANIMATION CONTROLLER ===
-(() => {
-  if (typeof window === "undefined" || typeof document === "undefined") return;
-
-  const state = {
-    turbo: false,
-    spinning: false,
-    toastTimer: null,
-  };
-
-  function getBetInput() {
-    return document.querySelector("#bet-input, input[name=\"bet\"], .bet-input, input[type=\"number\"]");
-  }
-
-  function getSpinButton() {
-    return document.querySelector("#spin-btn, #spin-button, button[data-action=\"spin\"], .spin-btn, .spin-button");
-  }
-
-  function showWinToast(label) {
-    let toast = document.getElementById("slot-win-toast");
-    if (!toast) {
-      toast = document.createElement("div");
-      toast.id = "slot-win-toast";
-      toast.className = "slot-win-toast";
-      document.body.appendChild(toast);
-    }
-    toast.textContent = label;
-    toast.classList.add("is-visible");
-    clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 1650);
-  }
-
-  function setBetValue(nextVal) {
-    const input = getBetInput();
-    if (!input || input.disabled) return;
-    const min = Number(input.min) || 1;
-    const max = Number(input.max) || 500;
-    const clamped = Math.max(min, Math.min(max, Math.round(nextVal)));
-    input.value = String(clamped);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  }
-
-  function triggerSlamStop() {
-    const cols = document.querySelectorAll(".reel-col, .reel-strip");
-    if (!cols.length) return;
-    cols.forEach((col, idx) => {
-      col.classList.remove("is-spinning", "is-anticipation");
-      col.classList.add("is-landing");
-      setTimeout(() => col.classList.remove("is-landing"), 360 + idx * 35);
-    });
-    state.spinning = false;
-  }
-
-  function animateReelSequence(isTurbo) {
-    const cols = Array.from(document.querySelectorAll(".reel-col, .reel-strip"));
-    if (!cols.length) return;
-    state.spinning = true;
-    const baseDelay = isTurbo ? 120 : 280;
-    const stepDelay = isTurbo ? 55 : 135;
-
-    cols.forEach((col, idx) => {
-      col.classList.remove("is-landing", "is-anticipation");
-      col.classList.add("is-spinning");
-      const stopAt = baseDelay + idx * stepDelay;
-      setTimeout(() => {
-        if (!col.classList.contains("is-spinning")) return;
-        col.classList.remove("is-spinning", "is-anticipation");
-        col.classList.add("is-landing");
-        setTimeout(() => col.classList.remove("is-landing"), 360);
-        if (idx === cols.length - 1) state.spinning = false;
-      }, stopAt);
-    });
-  }
-
-  function injectProControls() {
-    const consoleBar = document.querySelector(".control-console, .slot-controls, .cabinet-controls");
-    if (!consoleBar || document.getElementById("slot-pro-controls")) return;
-
-    const bar = document.createElement("div");
-    bar.id = "slot-pro-controls";
-    bar.className = "slot-pro-controls";
-
-    const buttons = [
-      { id: "pro-bet-min", label: "MIN BET", cls: "slot-pro-btn", onClick: () => setBetValue(1) },
-      { id: "pro-bet-2x",  label: "2× BET",  cls: "slot-pro-btn", onClick: () => setBetValue((Number(getBetInput()?.value) || 1) * 2) },
-      { id: "pro-bet-max", label: "MAX BET", cls: "slot-pro-btn is-max", onClick: () => setBetValue(Number(getBetInput()?.max) || 100) },
-      {
-        id: "pro-turbo-toggle",
-        label: "⚡ TURBO: OFF",
-        cls: "slot-pro-btn",
-        onClick: (btn) => {
-          state.turbo = !state.turbo;
-          document.body.dataset.slotTurbo = state.turbo ? "1" : "0";
-          btn.textContent = state.turbo ? "⚡ TURBO: ON" : "⚡ TURBO: OFF";
-          btn.classList.toggle("is-active", state.turbo);
-        },
-      },
-      {
-        id: "pro-slam-stop",
-        label: "⏹ SLAM STOP",
-        cls: "slot-pro-btn",
-        onClick: () => triggerSlamStop(),
-      },
-    ];
-
-    for (const def of buttons) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = def.id;
-      btn.className = def.cls;
-      btn.textContent = def.label;
-      btn.addEventListener("click", () => def.onClick(btn));
-      bar.appendChild(btn);
-    }
-
-    consoleBar.appendChild(bar);
-
-    const spinBtn = getSpinButton();
-    if (spinBtn && !spinBtn.dataset.proHooked) {
-      spinBtn.dataset.proHooked = "1";
-      spinBtn.addEventListener("click", () => {
-        if (state.spinning) {
-          triggerSlamStop();
-        } else {
-          animateReelSequence(state.turbo);
-        }
-      });
-    }
-  }
-
-  document.addEventListener("keydown", (event) => {
-    const tag = event.target?.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-    if (event.code === "Space") {
-      const spinBtn = getSpinButton();
-      if (spinBtn && !spinBtn.disabled) {
-        event.preventDefault();
-        if (state.spinning) triggerSlamStop();
-        else spinBtn.click();
-      }
-    } else if (event.key === "t" || event.key === "T") {
-      document.getElementById("pro-turbo-toggle")?.click();
-    }
-  });
-
-  window.BajaSlotsPro = {
-    animateReelSequence,
-    triggerSlamStop,
-    showWinToast,
-    isTurbo: () => state.turbo,
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", injectProControls);
-  } else {
-    injectProControls();
-  }
-  const observer = new MutationObserver(() => injectProControls());
-  observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
-})();

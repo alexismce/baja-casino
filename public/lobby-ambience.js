@@ -37,9 +37,14 @@
       { pos: 0.82, spread: 0.12, speed: 0.00026, phase: 3.1, useAccentB: false },
     ];
 
+    let lastCssEnergy = -1;
+    let pointerRafId = 0;
+    let pendingPointerX = 0;
+    let pendingPointerY = 0;
+
     function seedSparks() {
       sparks.length = 0;
-      const count = Math.min(48, Math.max(20, Math.floor((width * height) / 38000)));
+      const count = Math.min(36, Math.max(16, Math.floor((width * height) / 48000)));
       for (let i = 0; i < count; i += 1) {
         sparks.push({
           x: Math.random() * Math.max(1, width),
@@ -54,7 +59,7 @@
 
     function resize() {
       if (!canvas || !ctx) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(1.25, window.devicePixelRatio || 1);
       const prevWidth = width;
       const prevHeight = height;
       width = window.innerWidth || 1280;
@@ -162,7 +167,10 @@
         ctx.fill();
       }
 
-      document.documentElement.style.setProperty("--lobby-glow-boost", pulseEnergy.toFixed(3));
+      if (Math.abs(pulseEnergy - lastCssEnergy) >= 0.025) {
+        lastCssEnergy = pulseEnergy;
+        document.documentElement.style.setProperty("--lobby-glow-boost", pulseEnergy.toFixed(2));
+      }
       if (!reducedMotion() && !document.hidden) {
         rafId = window.requestAnimationFrame(drawFrame);
       } else {
@@ -210,10 +218,14 @@
         document.documentElement.style.setProperty("--lobby-py", "0px");
         return;
       }
-      const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-      const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-      document.documentElement.style.setProperty("--lobby-px", (nx * -14).toFixed(1) + "px");
-      document.documentElement.style.setProperty("--lobby-py", (ny * -10).toFixed(1) + "px");
+      pendingPointerX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      pendingPointerY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      if (pointerRafId) return;
+      pointerRafId = window.requestAnimationFrame(() => {
+        pointerRafId = 0;
+        document.documentElement.style.setProperty("--lobby-px", (pendingPointerX * -14).toFixed(1) + "px");
+        document.documentElement.style.setProperty("--lobby-py", (pendingPointerY * -10).toFixed(1) + "px");
+      });
     }
 
     function onVisibility() {
@@ -227,6 +239,10 @@
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
+      }
+      if (pointerRafId) {
+        window.cancelAnimationFrame(pointerRafId);
+        pointerRafId = 0;
       }
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);

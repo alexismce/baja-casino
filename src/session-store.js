@@ -1174,7 +1174,39 @@ function pgPlaceholder(index) {
   return `$${index}`;
 }
 
-function createPostgresSessionStore(databaseUrl) {
+function parseDatabaseHost(databaseUrl) {
+  try {
+    return new URL(String(databaseUrl || "")).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+function isPrivateRailwayDatabaseUrl(databaseUrl) {
+  const host = parseDatabaseHost(databaseUrl);
+  return host === "railway.internal" || host.endsWith(".railway.internal");
+}
+
+function isUnreachableNetworkError(error) {
+  if (!error) return false;
+  const code = String(error.code || "");
+  if (
+    code === "ENOTFOUND" ||
+    code === "EAI_AGAIN" ||
+    code === "ECONNREFUSED" ||
+    code === "ETIMEDOUT" ||
+    code === "EHOSTUNREACH"
+  ) {
+    return true;
+  }
+  if (Array.isArray(error.errors) && error.errors.some(isUnreachableNetworkError)) {
+    return true;
+  }
+  const msg = String(error.message || "");
+  return msg.includes("ENOTFOUND") || msg.includes("EAI_AGAIN");
+}
+
+function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false } = {}) {
   let pool;
   try {
     pool = new Pool({
@@ -1182,6 +1214,7 @@ function createPostgresSessionStore(databaseUrl) {
       ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false,
       max: Number.parseInt(process.env.DB_POOL_MAX ?? "10", 10),
     });
+    pool.on("error", () => {});
   } catch (error) {
     console.error("Failed to create PostgreSQL pool:", error.message);
     throw error;
@@ -1189,6 +1222,19 @@ function createPostgresSessionStore(databaseUrl) {
 
   let initialized = false;
   let initializationPromise = null;
+  let fallbackStore = null;
+
+  function activateSqliteFallback(error) {
+    if (!fallbackStore) {
+      console.warn(
+        `Private Railway PostgreSQL host unreachable (${error?.code || error?.message || "network error"}); falling back to local SQLite store.`,
+      );
+      fallbackStore = createSqliteStore(openDatabase());
+      pool.end().catch(() => {});
+    }
+    return fallbackStore;
+  }
+
   function ensureInitialized() {
     if (initialized) return Promise.resolve();
     if (!initializationPromise) {
@@ -1313,7 +1359,10 @@ function createPostgresSessionStore(databaseUrl) {
           client.release();
         }
         initialized = true;
-      })();
+      })().catch((error) => {
+        initializationPromise = null;
+        throw error;
+      });
     }
     return initializationPromise;
   }
@@ -1366,7 +1415,7 @@ function createPostgresSessionStore(databaseUrl) {
     };
   }
 
-  return {
+  const pgStore = {
     _async: true,
     async get(id) {
       if (!id) return undefined;
@@ -2137,6 +2186,43 @@ function createPostgresSessionStore(databaseUrl) {
       await pool.end();
     },
   };
+
+  if (!allowInternalFallback) {
+    return pgStore;
+  }
+
+  return new Proxy(pgStore, {
+    get(target, prop) {
+      if (prop === "db") return fallbackStore?.db;
+      if (prop === "_async") return true;
+      if (prop === "close") {
+        return async () => {
+          if (fallbackStore) {
+            fallbackStore.close();
+            return;
+          }
+          await pool.end().catch(() => {});
+        };
+      }
+      const pgMethod = target[prop];
+      if (typeof pgMethod !== "function") return pgMethod;
+      return async (...args) => {
+        if (fallbackStore) {
+          return fallbackStore[prop](...args);
+        }
+        try {
+          await ensureInitialized();
+        } catch (error) {
+          if (!initialized && isUnreachableNetworkError(error)) {
+            const sqliteFallback = activateSqliteFallback(error);
+            return sqliteFallback[prop](...args);
+          }
+          throw error;
+        }
+        return pgMethod.apply(target, args);
+      };
+    },
+  });
 }
 
 /* ============================================================================
@@ -2148,9 +2234,21 @@ export function createSessionStore(database) {
   if (database) {
     return createSqliteStore(database);
   }
-  // Auto-detect: PostgreSQL when DATABASE_URL is configured, otherwise SQLite
+  // Auto-detect: PostgreSQL when DATABASE_URL is configured, otherwise SQLite.
+  // Private *.railway.internal URLs are only reachable inside Railway's VPC,
+  // so in AI Studio previews (APPLET_ID) or when DNS cannot resolve them we
+  // fall back cleanly to the local SQLite store.
   if (process.env.DATABASE_URL) {
-    return createPostgresSessionStore(process.env.DATABASE_URL);
+    const internalRailway = isPrivateRailwayDatabaseUrl(process.env.DATABASE_URL);
+    if (internalRailway && process.env.APPLET_ID) {
+      console.warn(
+        `Private Railway DATABASE_URL (${parseDatabaseHost(process.env.DATABASE_URL)}) is not reachable in AI Studio preview; using local SQLite store.`,
+      );
+      return createSqliteStore(openDatabase());
+    }
+    return createPostgresSessionStore(process.env.DATABASE_URL, {
+      allowInternalFallback: internalRailway,
+    });
   }
   return createSqliteStore(openDatabase());
 }

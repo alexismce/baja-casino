@@ -244,8 +244,7 @@ body {
     linear-gradient(#03050c22, #08041040 70%, #02020788);
 }
 .takeover-fx.ending { opacity: 0; transition-duration: .6s; }
-@supports (mix-blend-mode: screen) {
-  .takeover-fx.active { mix-blend-mode: screen; }
+@supports (transform: translateZ(0)) {
   .game-container canvas { transform: translateZ(0); }
 }
 .aurora {
@@ -1661,12 +1660,13 @@ body.immersive-game .game-card {
   min-height: 100dvh;
   max-width: none !important;
   margin: 0 !important;
-  padding: max(8px, env(safe-area-inset-top)) 10px max(18px, env(safe-area-inset-bottom)) 10px !important;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   background: var(--color-surface) !important;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
@@ -1677,7 +1677,8 @@ body.immersive-game .room-focus-header .balance-box { flex: 0 0 auto; width: aut
 
 body.immersive-game .game-container {
   flex: 0 0 auto;
-  margin: 8px 0 6px !important;
+  width: 100% !important;
+  margin: 4px 0 6px !important;
   border: 1px solid rgba(94, 234, 212, 0.35) !important;
   border-radius: 12px !important;
   overflow: hidden;
@@ -1687,7 +1688,7 @@ body.immersive-game .game-container {
 body.immersive-game .game-container canvas {
   width: 100% !important;
   max-width: none !important;
-  max-height: 52vh;
+  max-height: 46dvh;
   height: auto !important;
   border-radius: 10px;
   display: block;
@@ -1701,11 +1702,17 @@ body.immersive-game .wager-console,
 body.immersive-game .bonus-display {
   flex: 0 0 auto;
   width: 100% !important;
-  margin: 8px 0 0 !important;
+  margin: 6px 0 0 !important;
   max-width: none !important;
 }
 body.immersive-game .wager-console { padding: 8px 10px; }
 body.immersive-game #play-form { margin-top: 0 !important; }
+
+@media (max-width: 900px) and (orientation: portrait) {
+  body.immersive-game .room-focus-header {
+    padding-top: 40px;
+  }
+}
 
 .exit-to-lobby-btn {
   position: fixed;
@@ -1951,7 +1958,7 @@ body.game-room .route-topbar {
     grid-template-columns: 1fr;
   }
 }
-@media (max-height: 600px) and (pointer: coarse) and (orientation: landscape) {
+@media (max-height: 640px) and (orientation: landscape) {
   body.game-room .route-topbar,
   .game-room .room-enhancements-bar,
   .game-room .room-paytable-drawer,
@@ -2885,13 +2892,22 @@ body.game-room .footer-controls {
 /* ============================================================================
    Mobile Landscape (Full Wide 720:440 Stage + Focused Control Rail)
    ============================================================================ */
-@media (max-height: 600px) and (pointer: coarse) and (orientation: landscape) {
-  body.game-room .game-card {
+@media (max-height: 640px) and (orientation: landscape) {
+  body.immersive-game .exit-to-lobby-btn {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    transform: none;
+    padding: 6px 12px;
+  }
+
+  body.game-room .game-card,
+  body.immersive-game .game-card {
     display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 340px);
+    grid-template-columns: minmax(0, 1.45fr) minmax(250px, 340px);
     grid-template-rows: auto auto auto auto minmax(0, 1fr);
     gap: 5px 12px;
     align-items: start;
+    overflow: hidden;
   }
 
   .game-room .room-enhancements-bar,
@@ -2935,25 +2951,28 @@ body.game-room .footer-controls {
 
   .game-room .game-container,
   .game-room .game-container.wide-mode,
-  .game-room .game-container.slot-mode {
+  .game-room .game-container.slot-mode,
+  body.immersive-game .game-container {
     grid-column: 1;
     grid-row: 1 / 6;
     align-self: center;
-    width: 100%;
-    max-width: none;
-    max-height: calc(100dvh - 16px);
-    margin: 0;
-    border: 1.5px solid color-mix(in srgb, var(--game-accent) 46%, rgba(255, 255, 255, 0.2));
-    border-radius: 14px;
-    aspect-ratio: 720 / 440;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 16px) !important;
+    margin: 0 !important;
+    border: 1.5px solid color-mix(in srgb, var(--game-accent) 46%, rgba(255, 255, 255, 0.2)) !important;
+    border-radius: 14px !important;
+    aspect-ratio: 720 / 440 !important;
   }
 
-  .game-room .game-container canvas {
-    position: absolute;
-    inset: 0;
+  .game-room .game-container canvas,
+  body.immersive-game .game-container canvas {
+    position: absolute !important;
+    inset: 0 !important;
     width: 100% !important;
     height: 100% !important;
-    border-radius: 12px;
+    max-height: none !important;
+    border-radius: 12px !important;
   }
 
   .game-room .board-menu-shell {
@@ -3984,9 +4003,10 @@ body.game-room[data-room-view="stage"] .table-gallery-view {
   }
 }
 
-@media (max-height: 600px) and (pointer: coarse) and (orientation: landscape) {
+@media (max-height: 640px) and (orientation: landscape) {
   body.game-room[data-room-view="gallery"] .game-card {
     display: block;
+    overflow-y: auto;
   }
 }
 
@@ -4045,9 +4065,9 @@ body.slots-club-page .game-room .game-container.slot-mode canvas {
    viewport at 720:440 (wide mode). The narrow 360:440 non-wide variant is
    disabled on mobile so every device gets the full wide stage. */
 @media (max-width: 900px) {
-  body.game-room .game-container,
-  body.game-room .game-container.wide-mode,
-  body.game-room .game-container.slot-mode {
+  body.game-room:not(.immersive-game) .game-container,
+  body.game-room:not(.immersive-game) .game-container.wide-mode,
+  body.game-room:not(.immersive-game) .game-container.slot-mode {
     aspect-ratio: 720 / 440 !important;
     width: calc(100% + 20px) !important;
     max-width: none !important;
@@ -4082,23 +4102,28 @@ body.slots-club-page .game-room .game-container.slot-mode canvas {
   }
 }
 
-@media (max-height: 600px) and (pointer: coarse) and (orientation: landscape) {
+@media (max-height: 640px) and (orientation: landscape) {
   body.game-room .game-container,
   body.game-room .game-container.wide-mode,
-  body.game-room .game-container.slot-mode {
+  body.game-room .game-container.slot-mode,
+  body.immersive-game .game-container {
     aspect-ratio: 720 / 440 !important;
     width: 100% !important;
     max-width: none !important;
     max-height: calc(100dvh - 16px) !important;
+    margin: 0 !important;
+    border-radius: 14px !important;
   }
   body.game-room .game-container canvas,
   body.game-room .game-container.wide-mode canvas,
-  body.game-room .game-container.slot-mode canvas {
+  body.game-room .game-container.slot-mode canvas,
+  body.immersive-game .game-container canvas {
     position: absolute !important;
     inset: 0 !important;
     width: 100% !important;
     height: 100% !important;
     max-width: none !important;
+    max-height: none !important;
     aspect-ratio: 720 / 440 !important;
     border-radius: 12px !important;
   }

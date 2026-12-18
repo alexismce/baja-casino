@@ -80,3 +80,74 @@ test("Escape cancels an active takeover", () => {
   player.listeners.get("keydown")({ key: "Escape" });
   assert.equal(player.controller.isActive(), false);
 });
+
+test("bonus takeover avoids expensive shadowBlur and caps full-screen DPR at 1.25", () => {
+  let shadowBlurSet = 0;
+  let lastCtx;
+  const canvas = {
+    id: "",
+    className: "",
+    dataset: {},
+    style: {},
+    width: 0,
+    height: 0,
+    classList: {
+      values: new Set(),
+      add(...names) { names.forEach((name) => this.values.add(name)); },
+      remove(...names) { names.forEach((name) => this.values.delete(name)); },
+    },
+    setAttribute() {},
+    getContext() {
+      const ctx = {
+        setTransform() {},
+        clearRect() {},
+        save() {},
+        restore() {},
+        beginPath() {},
+        arc() {},
+        fill() {},
+        stroke() {},
+        lineTo() {},
+        moveTo() {},
+        set shadowBlur(v) {
+          if (v > 0) shadowBlurSet += 1;
+        },
+        get shadowBlur() {
+          return 0;
+        },
+      };
+      lastCtx = ctx;
+      return ctx;
+    },
+  };
+  const frames = [];
+  const win = {
+    innerWidth: 1920,
+    innerHeight: 1080,
+    devicePixelRatio: 3,
+    addEventListener() {},
+    LuckyTakeoverFX: undefined,
+  };
+  vm.runInNewContext(source, {
+    window: win,
+    document: { hidden: false, createElement: () => canvas, body: { appendChild() {} } },
+    performance: { now: () => 0 },
+    requestAnimationFrame: (cb) => { frames.push(cb); return frames.length; },
+    cancelAnimationFrame() {},
+  });
+  const controller = win.LuckyTakeoverFX.create({
+    getEffectScale: () => 1,
+    isSoundEnabled: () => false,
+    getAudioGraph: () => null,
+    isReducedMotion: () => false,
+  });
+  assert.equal(canvas.width, Math.floor(1920 * 1.25));
+  assert.equal(canvas.height, Math.floor(1080 * 1.25));
+  controller.triggerTakeover({ preset: "bonus", seed: 11 });
+  for (let i = 0; i < 6 && i < frames.length; i += 1) {
+    frames[i](100 + i * 220);
+  }
+  assert.ok(lastCtx);
+  assert.equal(shadowBlurSet, 0, "must not apply expensive per-particle shadowBlur");
+  controller.stop();
+});

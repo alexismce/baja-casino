@@ -1,6 +1,6 @@
 /* ==========================================================================
    Slots Club — Lightweight Canvas Particle Engine
-   Drop-in ambient & win-burst particle effects for all 10 slot cabinets.
+   Drop-in ambient & win-burst particle effects for all 14 slot cabinets.
    Usage:
      const fx = new window.SlotsParticleEngine(canvasEl, "cosmic");
      fx.start();
@@ -62,13 +62,13 @@
       twinkle: true,
     },
     western: {
-      count: 38,
-      colors: ["#fbbf24", "#d97706", "#f59e0b", "#fde68a"],
-      shape: "orb",
+      count: 46,
+      colors: ["#fbbf24", "#d97706", "#f59e0b", "#fde68a", "#fed7aa"],
+      shape: "ember",
       mode: "drift",
-      vx: [0.1, 0.45],
-      vy: [-0.25, 0.12],
-      size: [1.4, 3.2],
+      vx: [0.35, 0.95],
+      vy: [-0.28, 0.14],
+      size: [1.5, 3.4],
       twinkle: true,
     },
     roaring: {
@@ -113,7 +113,7 @@
     },
     jungle: {
       count: 48,
-      colors: ["#67e8f9", "#0ea5e9", "#22d3ee", "#bae6fd"],
+      colors: ["#4ade80", "#bef264", "#facc15", "#22d3ee"],
       shape: "orb",
       mode: "firefly",
       vx: [-0.36, 0.36],
@@ -122,18 +122,18 @@
       twinkle: true,
     },
     norse: {
-      count: 46,
-      colors: ["#93c5fd", "#3b82f6", "#22d3ee", "#e6f4ff"],
+      count: 48,
+      colors: ["#93c5fd", "#38bdf8", "#a5b4fc", "#e0f2fe"],
       shape: "shard",
       mode: "drift",
-      vx: [-0.28, 0.28],
+      vx: [-0.34, 0.34],
       vy: [-0.45, -0.1],
       size: [1.8, 4.0],
       twinkle: true,
     },
     neon: {
       count: 54,
-      colors: ["#22d3ee", "#3b82f6", "#7dd3fc", "#e6f4ff"],
+      colors: ["#22d3ee", "#f43f5e", "#f472b6", "#e6f4ff"],
       shape: "streak",
       mode: "rain",
       vx: [0, 0],
@@ -178,6 +178,15 @@
         window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 
       this._onResize = () => this.resize();
+      this._onVisibility = () => {
+        if (typeof document === "undefined") return;
+        if (document.hidden && this.rafId) {
+          window.cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        } else if (!document.hidden && this.running && !this.rafId) {
+          this.rafId = window.requestAnimationFrame(this._tick);
+        }
+      };
       this._tick = (now) => this.frame(now);
       this._resizeObserver = null;
     }
@@ -189,7 +198,7 @@
     resize() {
       if (!this.canvas || !this.ctx) return;
       const rect = this.canvas.getBoundingClientRect();
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (rect.width >= 2 && rect.height >= 2) {
         this.width = Math.floor(rect.width);
         this.height = Math.floor(rect.height);
@@ -243,14 +252,15 @@
     burst(type = "win") {
       if (this.reduceMotion || !this.ctx) return;
       const cfg = this.config;
-      const counts = { spin: 14, win: 34, bigwin: 64, bonus: 80 };
-      const count = counts[type] || 34;
+      const counts = { spin: 10, win: 26, bigwin: 44, bonus: 58 };
+      const count = counts[type] || 26;
       const cx = this.width * 0.5;
       const cy = this.height * 0.48;
 
       for (let i = 0; i < count; i += 1) {
+        if (this.burstParticles.length >= 110) break;
         const angle = rand(0, Math.PI * 2);
-        const speed = type === "spin" ? rand(1.2, 3.2) : rand(2.0, 6.2);
+        const speed = type === "spin" ? rand(1.2, 3.2) : rand(2.0, 6.0);
         this.burstParticles.push({
           x: cx + rand(-40, 40),
           y: cy + rand(-24, 24),
@@ -258,11 +268,11 @@
           vy: Math.sin(angle) * speed - (type === "spin" ? 0.4 : 1.2),
           gravity: cfg.shape === "ember" ? -0.02 : 0.07,
           drag: 0.985,
-          size: rand(cfg.size[0] * 1.1, cfg.size[1] * 1.65),
+          size: rand(cfg.size[0] * 1.1, cfg.size[1] * 1.55),
           color: pick(cfg.colors),
           alpha: 1,
           life: 1,
-          decay: rand(0.014, 0.028),
+          decay: rand(0.016, 0.03),
           angle: rand(0, Math.PI * 2),
           spin: rand(-0.12, 0.12),
         });
@@ -271,23 +281,24 @@
 
     drawParticle(p, shape, alpha) {
       const ctx = this.ctx;
-      ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-      ctx.fillStyle = p.color;
-      ctx.strokeStyle = p.color;
 
       if (shape === "streak") {
+        ctx.strokeStyle = p.color;
         ctx.lineWidth = Math.max(1, p.size * 0.65);
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(p.x, p.y + p.size * 6);
         ctx.stroke();
       } else if (shape === "bubble") {
+        ctx.strokeStyle = p.color;
         ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.stroke();
       } else if (shape === "diamond" || shape === "shard") {
+        ctx.fillStyle = p.color;
+        ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.angle);
         const s = p.size;
@@ -298,7 +309,10 @@
         ctx.lineTo(-s * 0.9, 0);
         ctx.closePath();
         ctx.fill();
+        ctx.restore();
       } else if (shape === "star") {
+        ctx.fillStyle = p.color;
+        ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.angle);
         const s = p.size * 1.2;
@@ -313,16 +327,21 @@
         ctx.lineTo(-s * 0.3, -s * 0.3);
         ctx.closePath();
         ctx.fill();
+        ctx.restore();
       } else {
+        ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.restore();
     }
 
     frame(now) {
       if (!this.running || !this.ctx) return;
+      if (typeof document !== "undefined" && document.hidden) {
+        this.rafId = null;
+        return;
+      }
       const cfg = this.config;
       const t = now * 0.002;
       this.ctx.clearRect(0, 0, this.width, this.height);
@@ -366,11 +385,13 @@
         b.life -= b.decay;
 
         if (b.life <= 0) {
-          this.burstParticles.splice(i, 1);
+          this.burstParticles[i] = this.burstParticles[this.burstParticles.length - 1];
+          this.burstParticles.pop();
           continue;
         }
         this.drawParticle(b, cfg.shape, b.life);
       }
+      this.ctx.globalAlpha = 1;
 
       this.rafId = window.requestAnimationFrame(this._tick);
     }
@@ -381,6 +402,9 @@
       this.populate();
       this.running = true;
       window.addEventListener("resize", this._onResize, { passive: true });
+      if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", this._onVisibility);
+      }
       if (typeof window.ResizeObserver === "function" && !this._resizeObserver) {
         this._resizeObserver = new window.ResizeObserver(() => this.resize());
         this._resizeObserver.observe(this.canvas.parentElement || this.canvas);
@@ -399,6 +423,9 @@
         this._resizeObserver = null;
       }
       window.removeEventListener("resize", this._onResize);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", this._onVisibility);
+      }
     }
 
     destroy() {

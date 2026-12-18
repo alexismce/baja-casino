@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import test from "node:test";
 import vm from "node:vm";
+import Database from "better-sqlite3";
+import { createApp } from "../src/app.js";
+import { createSessionStore } from "../src/session-store.js";
 import { playGame } from "../src/games.js";
 
 const tableClientSource = (
@@ -26,6 +30,9 @@ const ALL_SLOT_REALMS = [
   "pirate",
   "western",
   "lucky",
+  "jungle",
+  "norse",
+  "neon",
 ];
 
 test("every Table Room Phaser game uses native wide table geometry and stays free of slot code", () => {
@@ -163,7 +170,7 @@ test("switching games updates the shareable URL only when the switch succeeds", 
   );
 });
 
-test("Slots Club defines distinct SVG artwork per machine across all 10 cabinets", () => {
+test("Slots Club defines distinct SVG artwork per machine across all 14 cabinets", () => {
   const fnStart = slotsClubSource.indexOf("function symbolSvgMarkup(realm, symbol)");
   const fnEnd = slotsClubSource.indexOf("\n  function createSymbolSvg", fnStart);
   assert.ok(fnStart > -1 && fnEnd > fnStart);
@@ -205,7 +212,7 @@ test("Slots Club defines distinct SVG artwork per machine across all 10 cabinets
   );
 });
 
-test("Slots SFX engine configures distinct sound profiles and theme FX cues for all 10 machines", () => {
+test("Slots SFX engine configures distinct sound profiles and theme FX cues for all 14 machines", () => {
   const sfxWindow = {};
   vm.runInNewContext(slotsSfxSource, {
     window: sfxWindow,
@@ -285,5 +292,181 @@ test("Lounge Vault 777 renders bespoke Dark Neon Lounge SVG icons for every cabi
   assert.equal(rendered.size, lvSymbols.length);
   for (const markup of rendered) {
     assert.ok(markup.length > 30);
+  }
+});
+
+test("Slots SFX engine synthesizes Western horse gallop and cleans up spin ambience timers with AudioContext", () => {
+  const stats = {
+    oscillators: 0,
+    bufferSources: 0,
+    filters: 0,
+    intervalsCreated: 0,
+    intervalsCleared: 0,
+  };
+  const fakeParam = () => ({
+    value: 0,
+    setValueAtTime() {},
+    setTargetAtTime() {},
+    linearRampToValueAtTime() {},
+    exponentialRampToValueAtTime() {},
+  });
+  const fakeNode = () => ({
+    connect() {
+      return this;
+    },
+    disconnect() {},
+  });
+
+  class FakeAudioContext {
+    constructor() {
+      this.currentTime = 0;
+      this.sampleRate = 44100;
+      this.state = "running";
+      this.destination = fakeNode();
+    }
+    resume() {
+      return Promise.resolve();
+    }
+    createGain() {
+      return { ...fakeNode(), gain: fakeParam() };
+    }
+    createOscillator() {
+      stats.oscillators += 1;
+      return {
+        ...fakeNode(),
+        type: "sine",
+        frequency: fakeParam(),
+        start() {},
+        stop() {},
+      };
+    }
+    createBuffer(channels, length, sampleRate) {
+      return {
+        numberOfChannels: channels,
+        length,
+        sampleRate,
+        getChannelData: () => new Float32Array(length),
+      };
+    }
+    createBufferSource() {
+      stats.bufferSources += 1;
+      return {
+        ...fakeNode(),
+        buffer: null,
+        playbackRate: { value: 1 },
+        start() {},
+        stop() {},
+      };
+    }
+    createBiquadFilter() {
+      stats.filters += 1;
+      return {
+        ...fakeNode(),
+        type: "bandpass",
+        frequency: fakeParam(),
+        Q: { value: 1 },
+      };
+    }
+  }
+
+  const sfxWindow = {
+    AudioContext: FakeAudioContext,
+    webkitAudioContext: FakeAudioContext,
+  };
+  const scheduledTimeouts = [];
+  const trackedSetTimeout = (fn, ms) => {
+    const id = setTimeout(fn, ms);
+    scheduledTimeouts.push(id);
+    return id;
+  };
+  const trackedClearTimeout = (id) => clearTimeout(id);
+  const trackedSetInterval = (fn, ms) => {
+    stats.intervalsCreated += 1;
+    return setInterval(fn, ms);
+  };
+  const trackedClearInterval = (id) => {
+    if (id) {
+      stats.intervalsCleared += 1;
+      clearInterval(id);
+    }
+  };
+
+  vm.runInNewContext(slotsSfxSource, {
+    window: sfxWindow,
+    AudioContext: FakeAudioContext,
+    webkitAudioContext: FakeAudioContext,
+    setTimeout: trackedSetTimeout,
+    clearTimeout: trackedClearTimeout,
+    setInterval: trackedSetInterval,
+    clearInterval: trackedClearInterval,
+    fetch: () => Promise.reject(new Error("offline test")),
+  });
+
+  try {
+    const engine = sfxWindow.LuckySlotsFX.createEngine();
+    engine.setRealm("western");
+    engine.playSpinLaunch();
+    engine.startSpinAmbience("western", { turbo: false });
+    engine.playReelTick(0);
+    engine.playReelStop(1, true);
+    engine.playWildExpand();
+    engine.playScatterChime();
+    engine.playWinFanfare({ big: true });
+    engine.stopSpinAmbience();
+
+    assert.ok(stats.oscillators >= 6, "expected multiple synthesized oscillators");
+    assert.ok(stats.bufferSources >= 2, "expected filtered noise bursts for hoofbeats");
+    assert.ok(stats.filters >= 2, "expected biquad filters for Western hoof/whinny cues");
+    assert.equal(stats.intervalsCreated, 1);
+    assert.equal(stats.intervalsCleared, 1);
+  } finally {
+    for (const id of scheduledTimeouts) clearTimeout(id);
+  }
+});
+
+test("Slots Club drops 404 preload fixtures, drops BajaSlotsPro injector, and keeps balanced CSS braces", async () => {
+  const slotsCss = (
+    await readFile(new URL("../public/slots-club.css", import.meta.url), "utf8")
+  ).replaceAll("\r\n", "\n");
+
+  assert.doesNotMatch(slotsClubSource, /BajaSlotsPro/);
+  assert.doesNotMatch(slotsClubSource, /\/assets\/aistudio\/lv\//);
+  assert.doesNotMatch(slotsClubSource, /Object\.values\(LOUNGE_VAULT_/);
+
+  let opens = 0;
+  let closes = 0;
+  for (const ch of slotsCss) {
+    if (ch === "{") opens += 1;
+    if (ch === "}") closes += 1;
+  }
+  assert.equal(opens, closes, "slots-club.css must have balanced curly braces");
+});
+
+test("all 6 painted slot backdrop JPEGs are served by the HTTP app with 200 OK", async () => {
+  const database = new Database(":memory:");
+  const store = createSessionStore(database);
+  const server = createServer(createApp(store));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const addr = server.address();
+    const baseUrl = `http://127.0.0.1:${addr.port}`;
+    const paths = [
+      "/src/assets/images/slot_backdrop_western_1797573712324.jpg",
+      "/src/assets/images/slot_backdrop_dragon_1797573712175.jpg",
+      "/src/assets/images/slot_backdrop_norse_1797573715201.jpg",
+      "/src/assets/images/slot_backdrop_jungle_1797573715686.jpg",
+      "/src/assets/images/slot_backdrop_cosmic_1797573714092.jpg",
+      "/src/assets/images/slot_backdrop_neon_1797573715886.jpg",
+    ];
+    for (const p of paths) {
+      const res = await fetch(`${baseUrl}${p}`);
+      assert.equal(res.status, 200, `expected 200 for ${p}`);
+      assert.match(res.headers.get("content-type") || "", /image\/jpeg/i);
+      const buf = await res.arrayBuffer();
+      assert.ok(buf.byteLength > 1000, `expected non-empty image bytes for ${p}`);
+    }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    store.close();
   }
 });

@@ -237,6 +237,30 @@ const staticFiles = new Map([
     "/src/assets/images/slot_machine_neon_1797013645520.jpg",
     ["src/assets/images/slot_machine_neon_1797013645520.jpg", "image/jpeg"],
   ],
+  [
+    "/src/assets/images/slot_backdrop_western_1797573712324.jpg",
+    ["src/assets/images/slot_backdrop_western_1797573712324.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_backdrop_dragon_1797573712175.jpg",
+    ["src/assets/images/slot_backdrop_dragon_1797573712175.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_backdrop_norse_1797573715201.jpg",
+    ["src/assets/images/slot_backdrop_norse_1797573715201.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_backdrop_jungle_1797573715686.jpg",
+    ["src/assets/images/slot_backdrop_jungle_1797573715686.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_backdrop_cosmic_1797573714092.jpg",
+    ["src/assets/images/slot_backdrop_cosmic_1797573714092.jpg", "image/jpeg"],
+  ],
+  [
+    "/src/assets/images/slot_backdrop_neon_1797573715886.jpg",
+    ["src/assets/images/slot_backdrop_neon_1797573715886.jpg", "image/jpeg"],
+  ],
   ["/welcome", ["public/welcome.html", "text/html; charset=utf-8"]],
   ["/welcome/", ["public/welcome.html", "text/html; charset=utf-8"]],
   ["/join", ["public/welcome.html", "text/html; charset=utf-8"]],
