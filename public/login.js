@@ -391,19 +391,38 @@ signOutBtn.addEventListener("click", async () => {
   }
 });
 
+const demoAccountsBox = document.querySelector("#demo-test-accounts");
+let demoAccountsEnabled = false;
+
+async function syncDemoQuickFill() {
+  try {
+    const cfg = await apiRequest("/api/lobby-config");
+    demoAccountsEnabled = Boolean(cfg?.demoAccountsEnabled);
+    if (demoAccountsBox) {
+      demoAccountsBox.hidden = !demoAccountsEnabled;
+    }
+  } catch {
+    demoAccountsEnabled = false;
+    if (demoAccountsBox) demoAccountsBox.hidden = true;
+  }
+}
+
 document.querySelector("#fill-admin")?.addEventListener("click", () => {
+  if (!demoAccountsEnabled) return;
   setMode("login");
   emailInput.value = "admin";
   passwordInput.value = "TJ 1 2 3 4 5 6 678";
   showFeedback(authFeedback, "Filled Admin credentials. Click Sign in.", "success");
 });
 document.querySelector("#fill-rios")?.addEventListener("click", () => {
+  if (!demoAccountsEnabled) return;
   setMode("login");
   emailInput.value = "rios";
   passwordInput.value = "12345678";
   showFeedback(authFeedback, "Filled Rios (Admin) credentials. Click Sign in.", "success");
 });
 document.querySelector("#fill-test")?.addEventListener("click", () => {
+  if (!demoAccountsEnabled) return;
   setMode("login");
   emailInput.value = "test";
   passwordInput.value = "test";
@@ -411,5 +430,6 @@ document.querySelector("#fill-test")?.addEventListener("click", () => {
 });
 
 setMode(authMode);
+void syncDemoQuickFill();
 void refreshAccountState();
 

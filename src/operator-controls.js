@@ -1,5 +1,6 @@
 /// <reference types="node" />
 
+import { isDemoAccountsDisabled } from "./config.js";
 import { sessionStore } from "./session-store.js";
 import { publish } from "./events.js";
 import { resetSlotWeights, updateSlotWeights } from "./rng/slots.js";
@@ -102,6 +103,7 @@ export function isDevModeEnabled() {
 export function getPublicLobbyConfig() {
   return {
     mode: isDevModeEnabled() ? "dev" : "user",
+    demoAccountsEnabled: !isDemoAccountsDisabled(),
     maintenance: { ...state.maintenance },
     disabledGames: [...state.disabledGames],
     banner: { ...state.banner },
@@ -270,68 +272,106 @@ function ensureOperatorTables() {
   `);
 }
 
+let pgWriteQueue = Promise.resolve();
+
+function getAsyncOperatorStore() {
+  const store = /** @type {any} */ (sessionStore);
+  if (
+    store?._async === true &&
+    typeof store.loadOperatorControls === "function" &&
+    typeof store.saveOperatorConfigKey === "function"
+  ) {
+    return store;
+  }
+  return null;
+}
+
+/** @param {() => Promise<unknown>} task */
+function enqueuePgWrite(task) {
+  pgWriteQueue = pgWriteQueue
+    .then(() => task())
+    .catch((err) => {
+      console.warn("Operator control persistence failed:", err?.message || err);
+    });
+}
+
 /** @param {string} key @param {unknown} value */
 function saveConfigKey(key, value) {
+  const serialized = JSON.stringify(value);
   const db = getDb();
-  if (!db) return;
-  ensureOperatorTables();
-  db.prepare(`
-    INSERT INTO operator_config (key, value_json, updated_at)
-    VALUES (?, ?, ?)
-    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at
-  `).run(key, JSON.stringify(value), new Date().toISOString());
+  if (db) {
+    ensureOperatorTables();
+    db.prepare(`
+      INSERT INTO operator_config (key, value_json, updated_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at
+    `).run(key, serialized, new Date().toISOString());
+    return;
+  }
+  const asyncStore = getAsyncOperatorStore();
+  if (asyncStore) {
+    enqueuePgWrite(() => asyncStore.saveOperatorConfigKey(key, serialized, Date.now()));
+  }
 }
 
 /** @param {Deal} deal */
 function upsertDealRow(deal) {
   const db = getDb();
-  if (!db) return;
-  ensureOperatorTables();
-  db.prepare(`
-    INSERT INTO operator_deals (id, title, bonus_credits, description, active, created_at)
-    VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      title = excluded.title,
-      bonus_credits = excluded.bonus_credits,
-      description = excluded.description,
-      active = excluded.active
-  `).run(deal.id, deal.title, deal.bonusCredits, deal.description, deal.active ? 1 : 0, deal.createdAt);
+  if (db) {
+    ensureOperatorTables();
+    db.prepare(`
+      INSERT INTO operator_deals (id, title, bonus_credits, description, active, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        title = excluded.title,
+        bonus_credits = excluded.bonus_credits,
+        description = excluded.description,
+        active = excluded.active
+    `).run(deal.id, deal.title, deal.bonusCredits, deal.description, deal.active ? 1 : 0, deal.createdAt);
+    return;
+  }
+  const asyncStore = getAsyncOperatorStore();
+  if (asyncStore) {
+    enqueuePgWrite(() => asyncStore.upsertOperatorDeal(deal));
+  }
 }
 
 /** @param {Ticket} ticket */
 function upsertTicketRow(ticket) {
   const db = getDb();
-  if (!db) return;
-  ensureOperatorTables();
-  db.prepare(`
-    INSERT INTO support_tickets (id, email, subject, message, status, response, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      status = excluded.status,
-      response = excluded.response,
-      updated_at = excluded.updated_at
-  `).run(
-    ticket.id,
-    ticket.email,
-    ticket.subject,
-    ticket.message,
-    ticket.status,
-    ticket.response,
-    ticket.createdAt,
-    ticket.updatedAt
-  );
+  if (db) {
+    ensureOperatorTables();
+    db.prepare(`
+      INSERT INTO support_tickets (id, email, subject, message, status, response, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        status = excluded.status,
+        response = excluded.response,
+        updated_at = excluded.updated_at
+    `).run(
+      ticket.id,
+      ticket.email,
+      ticket.subject,
+      ticket.message,
+      ticket.status,
+      ticket.response,
+      ticket.createdAt,
+      ticket.updatedAt
+    );
+    return;
+  }
+  const asyncStore = getAsyncOperatorStore();
+  if (asyncStore) {
+    enqueuePgWrite(() => asyncStore.upsertSupportTicket(ticket));
+  }
 }
 
-function hydrateFromDb() {
-  const db = getDb();
-  if (!db) return;
-  ensureOperatorTables();
-
+/**
+ * @param {{ configRows?: { key: string, value_json: string }[], deals?: Deal[], tickets?: Ticket[] }} rows
+ */
+function applyHydratedRows({ configRows = [], deals = [], tickets = [] }) {
   const initial = createInitialState();
   let hasPersistedSlotWeights = false;
-  const configRows = /** @type {{ key: string, value_json: string }[]} */ (
-    db.prepare("SELECT key, value_json FROM operator_config").all()
-  );
   for (const row of configRows) {
     try {
       const parsed = JSON.parse(row.value_json);
@@ -355,35 +395,8 @@ function hydrateFromDb() {
     resetSlotWeights();
   }
 
-  initial.deals = db.prepare(
-    "SELECT id, title, bonus_credits, description, active, created_at FROM operator_deals ORDER BY created_at DESC, id DESC"
-  ).all().map(
-    /** @param {any} r */
-    (r) => ({
-      id: r.id,
-      title: r.title,
-      bonusCredits: Number(r.bonus_credits) || 0,
-      description: r.description || "",
-      active: Boolean(r.active),
-      createdAt: r.created_at,
-    }),
-  );
-
-  initial.tickets = db.prepare(
-    "SELECT id, email, subject, message, status, response, created_at, updated_at FROM support_tickets ORDER BY created_at DESC, id DESC"
-  ).all().map(
-    /** @param {any} r */
-    (r) => ({
-    id: r.id,
-    email: r.email || "",
-    subject: r.subject,
-    message: r.message,
-    status: r.status || "pending",
-    response: r.response || "",
-    createdAt: r.created_at,
-    updatedAt: r.updated_at || r.created_at,
-  }));
-
+  initial.deals = deals;
+  initial.tickets = tickets;
   state = initial;
   const maxDealNum = initial.deals.reduce((max, d) => {
     const n = Number(String(d.id || "").replace(/^deal_/, ""));
@@ -397,7 +410,67 @@ function hydrateFromDb() {
   nextTicketId = maxTicketNum + 1;
 }
 
+function hydrateFromDb() {
+  const db = getDb();
+  if (!db) return;
+  ensureOperatorTables();
+
+  const configRows = /** @type {{ key: string, value_json: string }[]} */ (
+    db.prepare("SELECT key, value_json FROM operator_config").all()
+  );
+
+  const deals = db.prepare(
+    "SELECT id, title, bonus_credits, description, active, created_at FROM operator_deals ORDER BY created_at DESC, id DESC"
+  ).all().map(
+    /** @param {any} r */
+    (r) => ({
+      id: r.id,
+      title: r.title,
+      bonusCredits: Number(r.bonus_credits) || 0,
+      description: r.description || "",
+      active: Boolean(r.active),
+      createdAt: r.created_at,
+    }),
+  );
+
+  const tickets = db.prepare(
+    "SELECT id, email, subject, message, status, response, created_at, updated_at FROM support_tickets ORDER BY created_at DESC, id DESC"
+  ).all().map(
+    /** @param {any} r */
+    (r) => ({
+      id: r.id,
+      email: r.email || "",
+      subject: r.subject,
+      message: r.message,
+      status: r.status || "pending",
+      response: r.response || "",
+      createdAt: r.created_at,
+      updatedAt: r.updated_at || r.created_at,
+    }),
+  );
+
+  applyHydratedRows({ configRows, deals, tickets });
+}
+
 hydrateFromDb();
+
+export async function initOperatorControls() {
+  const db = getDb();
+  if (db) {
+    hydrateFromDb();
+    return getAdminConfig();
+  }
+  const asyncStore = getAsyncOperatorStore();
+  if (asyncStore) {
+    const loaded = await asyncStore.loadOperatorControls();
+    if (getDb()) {
+      hydrateFromDb();
+    } else if (loaded && typeof loaded === "object") {
+      applyHydratedRows(loaded);
+    }
+  }
+  return getAdminConfig();
+}
 
 export function reloadOperatorControlsFromDb() {
   hydrateFromDb();
@@ -507,5 +580,10 @@ export function resetOperatorControlsForTest() {
   if (db) {
     ensureOperatorTables();
     db.exec("DELETE FROM operator_config; DELETE FROM operator_deals; DELETE FROM support_tickets;");
+    return;
+  }
+  const asyncStore = getAsyncOperatorStore();
+  if (asyncStore && typeof asyncStore.clearOperatorControls === "function") {
+    enqueuePgWrite(() => asyncStore.clearOperatorControls());
   }
 }

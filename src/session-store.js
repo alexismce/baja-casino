@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
 import { isDemoAccountsDisabled } from "./config.js";
+import { isSlotGameId } from "./rng/slots.js";
 
 const defaultDatabasePath = fileURLToPath(new URL("../data/casino.db", import.meta.url));
 
@@ -602,7 +603,7 @@ function createSqliteStore(database = openDatabase()) {
       balance,
       completed,
       gameResult?.won ? 1 : 0,
-      (gameResult?.game === "slots" || gameResult?.game === "fortune-slots" || gameResult?.game === "roaring-forties" || gameResult?.game === "aztec-temple" || gameResult?.game === "cyber-vault" || gameResult?.game === "neon-royale" || String(gameResult?.game || "").endsWith("-slots")) ? 1 : 0,
+      isSlotGameId(gameResult?.game) ? 1 : 0,
       gameResult?.game === "blackjack" ? 1 : 0,
       gameResult?.game === "roulette" ? 1 : 0,
       gameResult?.game === "coin" ? 1 : 0,
@@ -1271,7 +1272,7 @@ export const POSTGRES_BOOTSTRAP_SQL = `
     coin_played INTEGER NOT NULL DEFAULT 0,
     dice_played INTEGER NOT NULL DEFAULT 0,
     country TEXT NOT NULL DEFAULT 'US',
-    preferred_currency TEXT CHECK (preferred_currency IN ('USD', 'MXN')),
+    preferred_currency TEXT CHECK (preferred_currency IN ('USD', 'MXN', 'credits')),
     leaderboard_opt_in INTEGER NOT NULL DEFAULT 0 CHECK (leaderboard_opt_in IN (0, 1)),
     last_daily_reward_day TEXT,
     blackjack_state TEXT,
@@ -1360,6 +1361,29 @@ export const POSTGRES_BOOTSTRAP_SQL = `
     UNIQUE (user_id, request_id)
   );
   CREATE INDEX IF NOT EXISTS wallet_ledger_user_idx ON wallet_ledger (user_id, id DESC);
+  CREATE TABLE IF NOT EXISTS operator_config (
+    key TEXT PRIMARY KEY,
+    value_json TEXT NOT NULL,
+    updated_at BIGINT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS operator_deals (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    bonus_credits INTEGER NOT NULL,
+    description TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at BIGINT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS support_tickets (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    message TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    response TEXT NOT NULL DEFAULT '',
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
+  );
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS username TEXT;
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user';
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS dice_played INTEGER NOT NULL DEFAULT 0;
@@ -1368,6 +1392,8 @@ export const POSTGRES_BOOTSTRAP_SQL = `
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS threecard_played INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS country TEXT NOT NULL DEFAULT 'US';
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS preferred_currency TEXT;
+  ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_preferred_currency_check;
+  ALTER TABLE accounts ADD CONSTRAINT accounts_preferred_currency_check CHECK (preferred_currency IN ('USD', 'MXN', 'credits'));
   ALTER TABLE accounts ALTER COLUMN balance TYPE BIGINT;
   ALTER TABLE accounts ALTER COLUMN best_balance TYPE BIGINT;
   ALTER TABLE sessions ALTER COLUMN balance TYPE BIGINT;
@@ -1782,10 +1808,7 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
           return { session: await fetchSession(session.id, client), newAchievements: [] };
         }
         const completed = gameResult ? 1 : 0;
-        const isSlots = gameResult?.game === "slots" || gameResult?.game === "fortune-slots"
-          || gameResult?.game === "roaring-forties" || gameResult?.game === "aztec-temple"
-          || gameResult?.game === "cyber-vault" || gameResult?.game === "neon-royale"
-          || String(gameResult?.game || "").endsWith("-slots");
+        const isSlots = isSlotGameId(gameResult?.game);
         const result = await client.query(
           `UPDATE accounts SET
             balance = $1, blackjack_state = $2, poker_state = $3,
@@ -2473,6 +2496,79 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
       }
       diagnostics.ok = diagnostics.connectivity && diagnostics.integrity !== false && (diagnostics.malformedSessions ?? 0) === 0;
       return diagnostics;
+    },
+    async loadOperatorControls() {
+      const configRows = await q("SELECT key, value_json FROM operator_config");
+      const dealRows = await q(
+        "SELECT id, title, bonus_credits, description, active, created_at FROM operator_deals ORDER BY created_at DESC, id DESC",
+      );
+      const ticketRows = await q(
+        "SELECT id, email, subject, message, status, response, created_at, updated_at FROM support_tickets ORDER BY created_at DESC, id DESC",
+      );
+      return {
+        configRows,
+        deals: dealRows.map((r) => ({
+          id: r.id,
+          title: r.title,
+          bonusCredits: Number(r.bonus_credits) || 0,
+          description: r.description || "",
+          active: Boolean(r.active),
+          createdAt: new Date(Number(r.created_at) || Date.now()).toISOString(),
+        })),
+        tickets: ticketRows.map((r) => {
+          const createdIso = new Date(Number(r.created_at) || Date.now()).toISOString();
+          const updatedIso = r.updated_at ? new Date(Number(r.updated_at)).toISOString() : createdIso;
+          return {
+            id: r.id,
+            email: r.email || "",
+            subject: r.subject,
+            message: r.message,
+            status: r.status || "pending",
+            response: r.response || "",
+            createdAt: createdIso,
+            updatedAt: updatedIso,
+          };
+        }),
+      };
+    },
+    async saveOperatorConfigKey(key, valueJson, updatedAtMs = Date.now()) {
+      await q(
+        `INSERT INTO operator_config (key, value_json, updated_at)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (key) DO UPDATE SET value_json = EXCLUDED.value_json, updated_at = EXCLUDED.updated_at`,
+        [key, valueJson, updatedAtMs],
+      );
+    },
+    async upsertOperatorDeal(deal) {
+      const createdAtMs = Date.parse(deal.createdAt) || Date.now();
+      await q(
+        `INSERT INTO operator_deals (id, title, bonus_credits, description, active, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (id) DO UPDATE SET
+           title = EXCLUDED.title,
+           bonus_credits = EXCLUDED.bonus_credits,
+           description = EXCLUDED.description,
+           active = EXCLUDED.active`,
+        [deal.id, deal.title, deal.bonusCredits, deal.description, deal.active ? 1 : 0, createdAtMs],
+      );
+    },
+    async upsertSupportTicket(ticket) {
+      const createdAtMs = Date.parse(ticket.createdAt) || Date.now();
+      const updatedAtMs = Date.parse(ticket.updatedAt) || createdAtMs;
+      await q(
+        `INSERT INTO support_tickets (id, email, subject, message, status, response, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (id) DO UPDATE SET
+           status = EXCLUDED.status,
+           response = EXCLUDED.response,
+           updated_at = EXCLUDED.updated_at`,
+        [ticket.id, ticket.email, ticket.subject, ticket.message, ticket.status, ticket.response, createdAtMs, updatedAtMs],
+      );
+    },
+    async clearOperatorControls() {
+      await q("DELETE FROM operator_config");
+      await q("DELETE FROM operator_deals");
+      await q("DELETE FROM support_tickets");
     },
     async close() {
       await pool.end();

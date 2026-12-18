@@ -215,8 +215,10 @@ async function request(path, options) {
     ...options,
     headers: { ...(options?.headers ?? {}), ...(options?.body ? { "Content-Type": "application/json" } : {}) },
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? "The request failed.");
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(typeof data.error === "string" ? data.error : `Request failed (HTTP ${response.status}).`);
+  }
   return data;
 }
 

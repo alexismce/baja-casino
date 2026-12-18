@@ -75,7 +75,6 @@ import {
 
 const rateLimits = new Map();
 const slotHeatByScope = new Map();
-const loginAttempts = new Map();
 let activeSocketCount = 0;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
@@ -300,10 +299,6 @@ const staticFiles = new Map([
   ["/cashier/", ["public/wallet.html", "text/html; charset=utf-8"]],
   ["/wallet.css", ["public/wallet.css", "text/css; charset=utf-8"]],
   ["/wallet.js", ["public/wallet.js", "text/javascript; charset=utf-8"]],
-  ["/architecture", ["public/architecture.html", "text/html; charset=utf-8"]],
-  ["/architecture/", ["public/architecture.html", "text/html; charset=utf-8"]],
-  ["/architecture.css", ["public/architecture.css", "text/css; charset=utf-8"]],
-  ["/architecture.js", ["public/architecture.js", "text/javascript; charset=utf-8"]],
   [
     "/assets/aistudio/baja-casino-bg_0c940577.jpg",
     ["public/assets/aistudio/baja-casino-bg_0c940577.jpg", "image/jpeg"],
@@ -693,7 +688,7 @@ function checkRateLimit(key) {
   return true;
 }
 
-async function readJson(request) {
+async function readJson(request, maxBytes = 1024) {
   if (
     !request.headers["content-type"]
       ?.toLowerCase()
@@ -707,7 +702,7 @@ async function readJson(request) {
   let body = "";
   for await (const chunk of request) {
     body += chunk;
-    if (Buffer.byteLength(body) > 1024) {
+    if (Buffer.byteLength(body) > maxBytes) {
       throw Object.assign(new Error("Request body is too large."), {
         status: 413,
       });
@@ -1351,10 +1346,17 @@ export function createApp(store = sessionStore) {
     setSecurityHeaders(response);
 
     try {
-      const url = new URL(
-        request.url,
-        `http://${request.headers.host ?? "localhost"}`,
-      );
+      let url;
+      try {
+        const rawHost = String(request.headers.host ?? "localhost");
+        if (/[\r\n\s]/.test(rawHost)) {
+          throw new Error("Invalid Host header");
+        }
+        url = new URL(request.url, `http://${rawHost || "localhost"}`);
+      } catch {
+        sendJson(response, 400, { error: "Malformed request URL or Host header." });
+        return;
+      }
       if (url.pathname.startsWith("/api/")) {
         response.setHeader("Cache-Control", "no-store");
         if (!isSameOrigin(request)) {
@@ -1501,6 +1503,11 @@ export function createApp(store = sessionStore) {
           });
           response.end();
         };
+
+        if (url.pathname === "/architecture" || url.pathname === "/architecture/") {
+          sendRedirect("/admin");
+          return;
+        }
 
         if (
           url.pathname === "/table-room" ||

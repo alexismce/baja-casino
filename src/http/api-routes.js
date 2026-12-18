@@ -267,7 +267,6 @@ export function createApiRoutesHandler({
               { path: "/table-room", name: "Table Room", kind: "realtime" },
               { path: "/arcade", name: "Arcade Vault", kind: "multi-theme" },
               { path: "/slots-club", name: "VIP Slots Club", kind: "slots-club" },
-              { path: "/architecture", name: "Architecture Studio", kind: "visualizer" },
               { path: "/wallet", name: "Cashier Wallet", kind: "wallet" },
               { path: "/admin", name: "Operator Console", kind: "admin" },
             ],
@@ -287,7 +286,7 @@ export function createApiRoutesHandler({
         }
 
                 if (request.method === "POST" && url.pathname === "/api/tickets") {
-          const input = await readBody(request);
+          const input = await readBody(request, 8192);
           try {
             const ticket = createSupportTicket(input ?? {});
             sendJson(response, 201, { ticket, message: "Support ticket received." });

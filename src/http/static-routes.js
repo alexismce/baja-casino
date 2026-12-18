@@ -135,6 +135,16 @@ export function createStaticHandler({
     }
 
     // 3. Resolve general public pages and assets against publicDir
+    if (pathname.startsWith("/assets/aistudio/")) {
+      const base = path.posix.basename(pathname);
+      if (
+        /^paste_/i.test(base) ||
+        /\.(?:txt|pdf)$/i.test(base)
+      ) {
+        return false;
+      }
+    }
+
     const cleanRel =
       pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
     const candidates = [cleanRel];

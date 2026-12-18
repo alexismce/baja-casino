@@ -253,9 +253,9 @@ function renderHealth(data) {
   const values = [
     ["Status", data.status.toUpperCase()],
     ["Driver", data.driver || "sqlite"],
-    ["Response time", db.responseTimeMs ? `${db.responseTimeMs} ms` : "—"],
+    ["Response time", db.responseTimeMs !== undefined && db.responseTimeMs !== null ? `${db.responseTimeMs} ms` : "—"],
     ["Integrity", db.integrity ?? "—"],
-    ["Journal mode", String(db.journalMode).toUpperCase() || "—"],
+    ["Journal mode", db.journalMode ? String(db.journalMode).toUpperCase() : "—"],
     ["Foreign keys", db.foreignKeysEnabled ? "Enabled" : "Disabled"],
     ["Foreign-key violations", db.foreignKeyViolations !== undefined ? db.foreignKeyViolations.toLocaleString() : "—"],
     ["Malformed sessions", db.malformedSessions !== undefined ? db.malformedSessions.toLocaleString() : "—"],

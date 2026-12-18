@@ -3,6 +3,7 @@ import { Server } from "socket.io";
 import { attachRealtime, createApp, isSameOrigin } from "./src/app.js";
 import { sessionStore } from "./src/session-store.js";
 import { validateProductionEnv, isDemoWalletEnabled } from "./src/config.js";
+import { initOperatorControls } from "./src/operator-controls.js";
 
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
 const host = process.env.HOST ?? "0.0.0.0";
@@ -64,6 +65,7 @@ server.listen(port, host, async () => {
       // Health check failures are surfaced via /api/health, not startup.
     }
   }
+  await initOperatorControls().catch(() => {});
 });
 server.on("error", (error) => {
   if (error.code === "EADDRINUSE") {

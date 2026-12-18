@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   coin_played INTEGER NOT NULL DEFAULT 0,
   dice_played INTEGER NOT NULL DEFAULT 0,
   country TEXT NOT NULL DEFAULT 'US',
-  preferred_currency TEXT CHECK (preferred_currency IN ('USD', 'MXN')),
+  preferred_currency TEXT CHECK (preferred_currency IN ('USD', 'MXN', 'credits')),
   leaderboard_opt_in INTEGER NOT NULL DEFAULT 0 CHECK (leaderboard_opt_in IN (0, 1)),
   last_daily_reward_day TEXT,
   blackjack_state TEXT,

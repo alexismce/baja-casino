@@ -164,7 +164,7 @@ export function createAdminHandler({
     }
 
     if (request.method === "POST" && url.pathname === "/api/admin/credits") {
-      const input = await readBody(request);
+      const input = await readBody(request, 8192);
       const note = typeof input?.note === "string" ? input.note.trim() : "";
       const rawLookup = typeof input?.identifier === "string" ? input.identifier : input?.email;
       const normalizedLookup = normalizeIdentifier(rawLookup);
@@ -228,7 +228,7 @@ export function createAdminHandler({
     }
 
     if (request.method === "PUT" && url.pathname === "/api/admin/maintenance") {
-      const input = await readBody(request);
+      const input = await readBody(request, 8192);
       const maintenance = controls.setMaintenanceMode(input ?? {});
       broadcastLobbyEvent(
         "maintenance",
@@ -242,7 +242,7 @@ export function createAdminHandler({
     }
 
     if (request.method === "PUT" && url.pathname === "/api/admin/banner") {
-      const input = await readBody(request);
+      const input = await readBody(request, 8192);
       const banner = controls.setWarningBanner(input ?? {});
       if (banner.enabled && banner.text) {
         broadcastLobbyEvent("banner", banner.text, banner.severity || "info");
@@ -255,7 +255,7 @@ export function createAdminHandler({
     }
 
     if (request.method === "POST" && url.pathname === "/api/admin/deals") {
-      const input = await readBody(request);
+      const input = await readBody(request, 8192);
       try {
         const deal = controls.createDeal(input ?? {});
         broadcastLobbyEvent(
@@ -290,7 +290,7 @@ export function createAdminHandler({
     if (request.method === "POST" && /^\/api\/admin\/tickets\/[^/]+\/review$/.test(url.pathname)) {
       const parts = url.pathname.split("/");
       const ticketId = parts[parts.length - 2];
-      const input = await readBody(request);
+      const input = await readBody(request, 8192);
       try {
         const ticket = controls.reviewSupportTicket(ticketId, input ?? {});
         sendJson(response, 200, { ticket, tickets: controls.getAdminConfig().tickets });
