@@ -54,7 +54,7 @@
         <a class="lounge-route-link" href="/login" data-nav-account>Account</a>
       </nav>
       <div class="route-action-zone club-action-zone">
-        <div class="route-balance-readout club-balance-box" aria-live="polite">
+        <div class="route-balance-readout club-balance-box" data-auth-only hidden aria-live="polite">
           <span id="club-currency-label">BANKROLL · USD</span>
           <strong id="club-balance-money" data-global-balance>Loading…</strong>
           <small id="club-balance-credits" data-global-credits>— credits</small>
@@ -411,10 +411,10 @@
             <button id="club-inline-widgets-btn" type="button" class="club-widget-trigger" data-panel-toggle="widgets" aria-expanded="false" aria-controls="club-sidebar-drawer">
               Paytable &amp; Widgets <span aria-hidden="true">▾</span>
             </button>
+            <button id="club-continue-playing-btn" type="button" class="club-widget-trigger" data-panel-toggle="continue" aria-expanded="false" aria-controls="continue-playing-card">
+              Continue Playing <span aria-hidden="true">▾</span>
+            </button>
             <button id="club-inline-audio-btn" type="button" class="club-widget-trigger" data-panel-toggle="audio" aria-expanded="false" aria-controls="club-jukebox-panel">
-              <button id="club-continue-playing-btn" type="button" class="club-widget-trigger" data-panel-toggle="continue" aria-expanded="false" aria-controls="continue-playing-card">
-                Continue Playing <span aria-hidden="true">▾</span>
-              </button>
               Sound &amp; Options <span aria-hidden="true">▾</span>
             </button>
           </div>
@@ -441,17 +441,17 @@
               <button id="club-sound-toggle" type="button" class="club-util-btn active" aria-pressed="true">Audio: On</button>
             </div>
           </div>
-n  <section id="continue-playing-card" class="continue-playing-card" aria-label="Continue Playing" hidden>
-    <div class="cp-header">
-      <span class="cp-icon">🔄</span>
-      <strong>Continue Playing</strong>
-    </div>
-    <div class="cp-body">
-      <p>Free Spins remaining: <span id="cp-free-spins">0</span></p>
-      <p>Pick up where you left off</p>
-      <button class="cp-btn" id="cp-resume-btn">Resume Game</button>
-    </div>
-  </section>
+          <section id="continue-playing-card" class="continue-playing-card" aria-label="Continue Playing" hidden>
+            <div class="cp-header">
+              <span class="cp-icon">🔄</span>
+              <strong>Continue Playing</strong>
+            </div>
+            <div class="cp-body">
+              <p>Free Spins remaining: <span id="cp-free-spins">0</span></p>
+              <p>Pick up where you left off</p>
+              <button type="button" class="cp-btn" id="cp-resume-btn">Resume Game</button>
+            </div>
+          </section>
           <label class="jukebox-volume" for="club-volume">
             <span>MASTER VOLUME</span>
             <input id="club-volume" type="range" min="0" max="100" step="5" value="72" />
@@ -473,7 +473,7 @@ n  <section id="continue-playing-card" class="continue-playing-card" aria-label=
             <span aria-hidden="true">▾</span>
           </button>
         </div>
-        <div class="fs-hud-center" aria-live="polite">
+        <div class="fs-hud-center" data-auth-only hidden aria-live="polite">
           <span class="fs-balance-label" id="fs-currency-label">BANKROLL</span>
           <strong id="fs-balance-value">—</strong>
         </div>

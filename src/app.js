@@ -365,16 +365,8 @@ const staticFiles = new Map([
     ["client/fx-controller.js", "text/javascript; charset=utf-8"],
   ],
   [
-    "/client/slots-3d.js",
-    ["client/slots-3d.js", "text/javascript; charset=utf-8"],
-  ],
-  [
     "/client/slot-presentation.js",
     ["client/slot-presentation.js", "text/javascript; charset=utf-8"],
-  ],
-  [
-    "/client/babylon.js",
-    ["node_modules/babylonjs/babylon.js", "text/javascript; charset=utf-8"],
   ],
   [
     "/client/phaser.min.js",
@@ -1275,6 +1267,17 @@ export function attachRealtime(io, store = sessionStore) {
     videoPokerResponse,
     publicBlackjackState,
     publicVideoPokerState,
+    broadcastLobbyEvent: (type, text, severity = "info") => {
+      const eventPayload = {
+        id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        type,
+        text,
+        severity,
+        timestamp: new Date().toISOString(),
+      };
+      io.emit("lobby_event", eventPayload);
+      io.emit("lobby_config_updated", getPublicLobbyConfig());
+    },
     withSessionLock: (sessionId, fn) => withSessionLock(sessionId, fn, store),
     onSocketConnect: () => {
       activeSocketCount += 1;

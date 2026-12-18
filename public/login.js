@@ -407,26 +407,23 @@ async function syncDemoQuickFill() {
   }
 }
 
-document.querySelector("#fill-admin")?.addEventListener("click", () => {
+function fillDemoUsername(username, label) {
   if (!demoAccountsEnabled) return;
   setMode("login");
-  emailInput.value = "admin";
-  passwordInput.value = "TJ 1 2 3 4 5 6 678";
-  showFeedback(authFeedback, "Filled Admin credentials. Click Sign in.", "success");
+  emailInput.value = username;
+  passwordInput.value = "";
+  passwordInput.focus();
+  showFeedback(authFeedback, `Filled ${label} username. Enter your password to sign in.`, "success");
+}
+
+document.querySelector("#fill-admin")?.addEventListener("click", () => {
+  fillDemoUsername("admin", "Admin");
 });
 document.querySelector("#fill-rios")?.addEventListener("click", () => {
-  if (!demoAccountsEnabled) return;
-  setMode("login");
-  emailInput.value = "rios";
-  passwordInput.value = "12345678";
-  showFeedback(authFeedback, "Filled Rios (Admin) credentials. Click Sign in.", "success");
+  fillDemoUsername("rios", "Rios (Admin)");
 });
 document.querySelector("#fill-test")?.addEventListener("click", () => {
-  if (!demoAccountsEnabled) return;
-  setMode("login");
-  emailInput.value = "test";
-  passwordInput.value = "test";
-  showFeedback(authFeedback, "Filled Test User credentials. Click Sign in.", "success");
+  fillDemoUsername("test", "Test User");
 });
 
 setMode(authMode);

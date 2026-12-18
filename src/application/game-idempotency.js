@@ -7,6 +7,9 @@ export function normalizeInstantGameCommand(input) {
     idempotencyKey: input?.idempotencyKey ?? input?.requestId,
   };
   if (input?.choice !== undefined) command.choice = input.choice;
+  if (input?.fortune !== undefined) command.fortune = Boolean(input.fortune);
+  if (input?.useFreeSpin !== undefined) command.useFreeSpin = Boolean(input.useFreeSpin);
+  if (input?.currency !== undefined) command.currency = String(input.currency).toUpperCase();
   return command;
 }
 

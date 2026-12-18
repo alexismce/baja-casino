@@ -125,7 +125,7 @@ export function openSqliteDatabase(databasePath) {
     const sqlite = require("node:sqlite");
     return wrapNodeSqlite(new sqlite.DatabaseSync(databasePath));
   } catch (nodeSqliteError) {
-    console.warn(`node:sqlite unavailable (${nodeSqliteError.message}); retrying better-sqlite3 in-memory fallback.`);
+    console.warn(`node:sqlite unavailable (${nodeSqliteError.message}); retrying better-sqlite3.`);
     const BetterSqlite3 = require("better-sqlite3");
     return new BetterSqlite3(databasePath);
   }

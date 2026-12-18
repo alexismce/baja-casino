@@ -1,6 +1,7 @@
--- Migration 001: Financial & core schema (dual-engine: PostgreSQL primary, SQLite fallback)
+-- Migration 001: Financial & core schema (PostgreSQL DDL)
 --
--- Core app tables are compatible with existing src/session-store.js methods.
+-- Note: SQLite schema initialization lives in src/session-store.js.
+-- Core app tables mirror existing src/session-store.js methods.
 -- Financial tables are PCI-DSS-safe: zero raw PAN or CVV is ever stored.
 -- Card data is represented by processor vault tokens plus a fingerprint hash.
 -- All money is stored in minor units (cents) with optimistic concurrency via `version`.
@@ -95,6 +96,35 @@ CREATE TABLE IF NOT EXISTS support_tickets (
   created_at BIGINT NOT NULL,
   updated_at BIGINT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS slot_spins (
+  id TEXT PRIMARY KEY,
+  scope_id TEXT NOT NULL,
+  game_id TEXT NOT NULL,
+  bet INTEGER NOT NULL CHECK (bet >= 0),
+  payout BIGINT NOT NULL CHECK (payout >= 0),
+  balance_after BIGINT NOT NULL CHECK (balance_after >= 0),
+  grid_json TEXT NOT NULL,
+  win_lines_json TEXT NOT NULL,
+  bonus_state_json TEXT,
+  frozen_wilds_json TEXT,
+  free_spins_left INTEGER NOT NULL DEFAULT 0 CHECK (free_spins_left >= 0),
+  idempotency_key TEXT,
+  created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS slot_spins_scope_idx ON slot_spins (scope_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS slot_spins_idempotency_idx ON slot_spins (scope_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS slot_sessions (
+  scope_id TEXT PRIMARY KEY,
+  game_id TEXT,
+  active_game_id TEXT,
+  free_spins_left INTEGER NOT NULL DEFAULT 0 CHECK (free_spins_left >= 0),
+  frozen_wilds_json TEXT,
+  pending_win BIGINT NOT NULL DEFAULT 0 CHECK (pending_win >= 0),
+  updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS slot_sessions_game_idx ON slot_sessions (active_game_id);
 
 -- ============================================================================
 -- PCI-DSS-safe financial & tokenized card schema

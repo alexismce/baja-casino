@@ -227,6 +227,35 @@ export function validatePlayRequest(input, balance, freeSpins = 0) {
   ) {
     return "Choose a die face from 1 to 6.";
   }
+  if (input.game === "crash") {
+    const choice = input.choice;
+    if (!choice || typeof choice !== "object" || Array.isArray(choice)) {
+      return "Provide a valid cash-out multiplier for Crash.";
+    }
+    const rawTarget =
+      choice.autoCashout !== undefined && choice.autoCashout !== null
+        ? choice.autoCashout
+        : choice.cashoutMultiplier;
+    const target = Number(rawTarget);
+    if (!Number.isFinite(target) || target <= 1 || target > 100) {
+      return "Crash cash-out multiplier must be between 1.01 and 100.";
+    }
+  }
+  if (input.game === "plinko" && input.choice !== undefined) {
+    const choice = input.choice;
+    if (!choice || typeof choice !== "object" || Array.isArray(choice)) {
+      return "Provide a valid Plinko configuration.";
+    }
+    if (choice.risk !== undefined && !["low", "medium", "high"].includes(String(choice.risk))) {
+      return "Choose low, medium, or high risk for Plinko.";
+    }
+    if (choice.rows !== undefined) {
+      const rows = Number(choice.rows);
+      if (!Number.isInteger(rows) || rows < 4 || rows > 16) {
+        return "Plinko rows must be a whole number from 4 to 16.";
+      }
+    }
+  }
   if (!requestIdFrom(input))
     return "Provide a valid requestId for this game command.";
 

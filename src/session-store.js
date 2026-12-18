@@ -1554,6 +1554,33 @@ export const POSTGRES_BOOTSTRAP_SQL = `
     created_at BIGINT NOT NULL,
     updated_at BIGINT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS slot_spins (
+    id TEXT PRIMARY KEY,
+    scope_id TEXT NOT NULL,
+    game_id TEXT NOT NULL,
+    bet INTEGER NOT NULL CHECK (bet >= 0),
+    payout BIGINT NOT NULL CHECK (payout >= 0),
+    balance_after BIGINT NOT NULL CHECK (balance_after >= 0),
+    grid_json TEXT NOT NULL,
+    win_lines_json TEXT NOT NULL,
+    bonus_state_json TEXT,
+    frozen_wilds_json TEXT,
+    free_spins_left INTEGER NOT NULL DEFAULT 0 CHECK (free_spins_left >= 0),
+    idempotency_key TEXT,
+    created_at BIGINT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS slot_spins_scope_idx ON slot_spins (scope_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS slot_spins_idempotency_idx ON slot_spins (scope_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
+  CREATE TABLE IF NOT EXISTS slot_sessions (
+    scope_id TEXT PRIMARY KEY,
+    game_id TEXT,
+    active_game_id TEXT,
+    free_spins_left INTEGER NOT NULL DEFAULT 0 CHECK (free_spins_left >= 0),
+    frozen_wilds_json TEXT,
+    pending_win BIGINT NOT NULL DEFAULT 0 CHECK (pending_win >= 0),
+    updated_at BIGINT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS slot_sessions_game_idx ON slot_sessions (active_game_id);
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS username TEXT;
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user';
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS dice_played INTEGER NOT NULL DEFAULT 0;
@@ -2584,7 +2611,7 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
       let invalid = 0;
       for (const [table, col] of checks) {
         const rows = await q(
-          `SELECT ${col}::text AS raw_val FROM ${table} WHERE ${col} IS NOT NULL`
+          `SELECT ${col}::text AS raw_val FROM ${table} WHERE ${col} IS NOT NULL LIMIT 10000`
         );
         for (const row of rows) {
           try {
@@ -2786,6 +2813,167 @@ function createPostgresSessionStore(databaseUrl, { allowInternalFallback = false
       await q("DELETE FROM operator_config");
       await q("DELETE FROM operator_deals");
       await q("DELETE FROM support_tickets");
+    },
+    async recordSpin({
+      scopeId,
+      gameId,
+      bet,
+      payout,
+      balanceAfter,
+      grid,
+      winLines,
+      bonusState,
+      frozenWilds,
+      freeSpinsLeft,
+      idempotencyKey,
+      createdAt = Date.now(),
+    }) {
+      const spinId = randomUUID();
+      await q(
+        `INSERT INTO slot_spins (
+          id, scope_id, game_id, bet, payout, balance_after,
+          grid_json, win_lines_json, bonus_state_json, frozen_wilds_json,
+          free_spins_left, idempotency_key, created_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+        [
+          spinId,
+          scopeId,
+          gameId,
+          bet,
+          payout,
+          balanceAfter,
+          JSON.stringify(grid),
+          JSON.stringify(winLines),
+          bonusState ? JSON.stringify(bonusState) : null,
+          frozenWilds ? JSON.stringify(frozenWilds) : null,
+          freeSpinsLeft ?? 0,
+          idempotencyKey ?? null,
+          createdAt,
+        ],
+      );
+      return {
+        spinId,
+        scopeId,
+        gameId,
+        bet,
+        payout,
+        balanceAfter,
+        grid,
+        winLines,
+        bonusState,
+        frozenWilds,
+        freeSpinsLeft: freeSpinsLeft ?? 0,
+        idempotencyKey,
+        createdAt,
+      };
+    },
+    async listSlotSpins(scopeId, limit = 50) {
+      const rows = await q(
+        `SELECT id, scope_id, game_id, bet, payout, balance_after,
+                grid_json, win_lines_json, bonus_state_json, frozen_wilds_json,
+                free_spins_left, idempotency_key, created_at
+         FROM slot_spins
+         WHERE scope_id = $1
+         ORDER BY created_at DESC
+         LIMIT $2`,
+        [scopeId, Math.min(limit, 500)],
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        scopeId: row.scope_id,
+        gameId: row.game_id,
+        bet: Number(row.bet),
+        payout: Number(row.payout),
+        balanceAfter: Number(row.balance_after),
+        grid: JSON.parse(row.grid_json),
+        winLines: JSON.parse(row.win_lines_json),
+        bonusState: row.bonus_state_json ? JSON.parse(row.bonus_state_json) : null,
+        frozenWilds: row.frozen_wilds_json ? JSON.parse(row.frozen_wilds_json) : null,
+        freeSpinsLeft: Number(row.free_spins_left),
+        idempotencyKey: row.idempotency_key,
+        createdAt: Number(row.created_at),
+      }));
+    },
+    async getSlotSpinByIdempotency(scopeId, idempotencyKey) {
+      const rows = await q(
+        `SELECT id, scope_id, game_id, bet, payout, balance_after,
+                grid_json, win_lines_json, bonus_state_json, frozen_wilds_json,
+                free_spins_left, idempotency_key, created_at
+         FROM slot_spins
+         WHERE scope_id = $1 AND idempotency_key = $2
+         LIMIT 1`,
+        [scopeId, idempotencyKey],
+      );
+      const row = rows[0];
+      if (!row) return null;
+      return {
+        spinId: row.id,
+        scopeId: row.scope_id,
+        gameId: row.game_id,
+        bet: Number(row.bet),
+        payout: Number(row.payout),
+        balanceAfter: Number(row.balance_after),
+        grid: JSON.parse(row.grid_json),
+        winLines: JSON.parse(row.win_lines_json),
+        bonusState: row.bonus_state_json ? JSON.parse(row.bonus_state_json) : null,
+        frozenWilds: row.frozen_wilds_json ? JSON.parse(row.frozen_wilds_json) : null,
+        freeSpinsLeft: Number(row.free_spins_left),
+        idempotencyKey: row.idempotency_key,
+        createdAt: Number(row.created_at),
+      };
+    },
+    async getSlotSession(scopeId) {
+      const rows = await q(
+        `SELECT scope_id, game_id, active_game_id, free_spins_left,
+                frozen_wilds_json, pending_win, updated_at
+         FROM slot_sessions
+         WHERE scope_id = $1`,
+        [scopeId],
+      );
+      const row = rows[0];
+      if (!row) return null;
+      return {
+        scopeId: row.scope_id,
+        gameId: row.game_id,
+        activeGameId: row.active_game_id,
+        freeSpinsLeft: Number(row.free_spins_left),
+        frozenWilds: row.frozen_wilds_json ? JSON.parse(row.frozen_wilds_json) : null,
+        pendingWin: Number(row.pending_win),
+        updatedAt: Number(row.updated_at),
+      };
+    },
+    async saveSlotSession({
+      scopeId,
+      gameId,
+      activeGameId,
+      freeSpinsLeft,
+      frozenWilds,
+      pendingWin,
+      updatedAt = Date.now(),
+    }) {
+      await q(
+        `INSERT INTO slot_sessions (
+          scope_id, game_id, active_game_id, free_spins_left,
+          frozen_wilds_json, pending_win, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+        ON CONFLICT (scope_id) DO UPDATE SET
+          game_id = EXCLUDED.game_id,
+          active_game_id = EXCLUDED.active_game_id,
+          free_spins_left = EXCLUDED.free_spins_left,
+          frozen_wilds_json = EXCLUDED.frozen_wilds_json,
+          pending_win = EXCLUDED.pending_win,
+          updated_at = EXCLUDED.updated_at`,
+        [
+          scopeId,
+          gameId ?? null,
+          activeGameId ?? null,
+          freeSpinsLeft ?? 0,
+          frozenWilds ? JSON.stringify(frozenWilds) : null,
+          pendingWin ?? 0,
+          updatedAt,
+        ],
+      );
+      return this.getSlotSession(scopeId);
     },
     async close() {
       await pool.end();

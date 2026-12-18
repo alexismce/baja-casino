@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 
 const MIME_TYPES = Object.freeze({
   ".html": "text/html; charset=utf-8",
@@ -20,6 +21,13 @@ const MIME_TYPES = Object.freeze({
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
 });
+
+const COMPRESSIBLE_CONTENT_TYPES = /^(?:text\/|application\/(?:javascript|json|manifest\+json)|image\/svg\+xml)/i;
+const MIN_GZIP_BYTES = 1024;
+
+function makeWeakEtag(stat) {
+  return `W/"${stat.size.toString(16)}-${Math.trunc(stat.mtimeMs).toString(16)}"`;
+}
 
 function isInsideRoot(rootDir, candidatePath) {
   const resolvedRoot = path.resolve(rootDir);
@@ -62,13 +70,57 @@ export function createStaticHandler({
       return false;
     }
 
+    const etag = makeWeakEtag(stat);
+    const ifNoneMatch = String(request.headers["if-none-match"] ?? "");
     const headers = {
       ...defaultHeaders,
       "Content-Type": contentType,
-      "Content-Length": stat.size,
       "Cache-Control": cacheControl,
+      ETag: etag,
     };
 
+    const acceptEncoding = String(request.headers["accept-encoding"] ?? "");
+    const compressible =
+      stat.size >= MIN_GZIP_BYTES && COMPRESSIBLE_CONTENT_TYPES.test(contentType);
+    const useGzip = compressible && /\bgzip\b/i.test(acceptEncoding);
+    if (compressible) {
+      headers.Vary = "Accept-Encoding";
+    }
+
+    if (
+      ifNoneMatch &&
+      ifNoneMatch
+        .split(",")
+        .map((tag) => tag.trim())
+        .includes(etag)
+    ) {
+      response.writeHead(304, headers);
+      response.end();
+      return true;
+    }
+
+    if (useGzip) {
+      headers["Content-Encoding"] = "gzip";
+      response.writeHead(200, headers);
+      if (request.method === "HEAD") {
+        response.end();
+        return true;
+      }
+      const stream = fs.createReadStream(filePath);
+      const gzip = zlib.createGzip({ level: 6 });
+      const handleError = () => {
+        if (!response.headersSent) {
+          response.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        }
+        response.end("Internal Server Error");
+      };
+      stream.on("error", handleError);
+      gzip.on("error", handleError);
+      stream.pipe(gzip).pipe(response);
+      return true;
+    }
+
+    headers["Content-Length"] = stat.size;
     response.writeHead(200, headers);
     if (request.method === "HEAD") {
       response.end();
@@ -130,21 +182,11 @@ export function createStaticHandler({
           return true;
         }
       }
-      // Fall through: some /client/* assets (e.g. phaser/babylon served via explicit map)
+      // Fall through: some /client/* assets (e.g. phaser served via explicit map)
       // may be mapped outside clientDir or not present in clientDir.
     }
 
     // 3. Resolve general public pages and assets against publicDir
-    if (pathname.startsWith("/assets/aistudio/")) {
-      const base = path.posix.basename(pathname);
-      if (
-        /^paste_/i.test(base) ||
-        /\.(?:txt|pdf)$/i.test(base)
-      ) {
-        return false;
-      }
-    }
-
     const cleanRel =
       pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
     const candidates = [cleanRel];
@@ -158,6 +200,13 @@ export function createStaticHandler({
         response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
         response.end("Forbidden");
         return true;
+      }
+      const canonicalRel = path.relative(publicDir, targetPath).replaceAll("\\", "/");
+      if (canonicalRel.toLowerCase().startsWith("assets/aistudio/")) {
+        const base = path.posix.basename(canonicalRel);
+        if (/^paste_/i.test(base) || /\.(?:txt|pdf)$/i.test(base)) {
+          return false;
+        }
       }
       const ext = path.extname(targetPath).toLowerCase();
       const mimeType = MIME_TYPES[ext] || "application/octet-stream";
