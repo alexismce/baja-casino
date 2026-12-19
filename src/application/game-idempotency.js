@@ -3,13 +3,14 @@ import { createHash } from "node:crypto";
 export function normalizeInstantGameCommand(input) {
   const command = {
     game: input?.game ?? input?.gameId,
-    bet: input?.bet,
-    idempotencyKey: input?.idempotencyKey ?? input?.requestId,
   };
+  if (input?.bet !== undefined) command.bet = input.bet;
+  const hasIdempotencyKey = input?.idempotencyKey !== undefined || input?.requestId !== undefined;
+  if (hasIdempotencyKey) command.idempotencyKey = input?.idempotencyKey ?? input?.requestId;
   if (input?.choice !== undefined) command.choice = input.choice;
   if (input?.fortune !== undefined) command.fortune = Boolean(input.fortune);
   if (input?.useFreeSpin !== undefined) command.useFreeSpin = Boolean(input.useFreeSpin);
-  if (input?.currency !== undefined) command.currency = String(input.currency).toUpperCase();
+  if (input?.currency !== undefined && input?.currency !== null) command.currency = String(input.currency).toUpperCase();
   return command;
 }
 
