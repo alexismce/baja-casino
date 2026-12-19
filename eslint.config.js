@@ -1,0 +1,36 @@
+export default [
+  {
+    files: ["src/**/*.js", "test/**/*.js"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      globals: {
+        Buffer: true,
+        process: true,
+      },
+    },
+    rules: {
+      "eqeqeq": "warn",
+      "no-console": "warn",
+      "no-unused-vars": ["warn", { vars: "all", args: "after-used" }],
+      "no-restricted-syntax": ["error", "LabeledStatement", "WithStatement"],
+      semi: ["error", "always"],
+      quotes: ["error", "single", { "allowTemplateLiterals": true }],
+      indent: ["error", 2, { SwitchCase: 1 }],
+      "no-plusplus": "warn",
+      "array-callback-return": "warn",
+      "no-empty": "warn",
+      "no-undef": "error",
+      "prefer-const": "warn",
+      "spaced-comment": ["error", "always"],
+      "no-fallthrough": "error",
+      "no-magic-numbers": ["error", { "ignore": [-1, 0, 1, -2] }],
+      "object-shorthand": ["error", "always"],
+      "no-param-reassign": ["error", { "props": false }],
+      "consistent-this": ["warn", "self"],
+      "no-return-await": "error",
+      "require-await": "off",
+      "no-extra-semi": "error",
+    },
+  },
+];
