@@ -76,14 +76,6 @@ export function isDemoAccountsDisabled() {
  * (trusted proxy: Railway / Cloudflare).
  */
 export function isTrustedProxy(request) {
-  const forwardedProto = String(request.headers["x-forwarded-proto"] ?? "")
-    .split(",")[0]
-    .trim()
-    .toLowerCase();
-  const forwardedFor = String(request.headers["x-forwarded-for"] ?? "").trim();
-  return (
-    request.socket.encrypted ||
-    forwardedProto === "https" ||
-    forwardedFor.length > 0
-  );
+  // Direct TLS detection via socket encryption - most reliable signal
+  return request.socket.encrypted;
 }

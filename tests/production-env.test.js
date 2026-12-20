@@ -106,14 +106,18 @@ test("isTrustedProxy detects HTTPS via socket encryption", () => {
   assert.equal(isTrustedProxy(req), true);
 });
 
-test("isTrustedProxy detects HTTPS via x-forwarded-proto", () => {
+test("isTrustedProxy does not detect HTTPS from x-forwarded-proto alone", () => {
+  // X-Forwarded-Proto must not independently establish HTTPS;
+  // only socket encryption is authoritative.
   const req = { socket: { encrypted: false }, headers: { "x-forwarded-proto": "https" } };
-  assert.equal(isTrustedProxy(req), true);
+  assert.equal(isTrustedProxy(req), false);
 });
 
-test("isTrustedProxy detects proxy via x-forwarded-for", () => {
+test("isTrustedProxy does not detect proxy from x-forwarded-for alone", () => {
+  // X-Forwarded-For must not independently establish proxy trust;
+  // only socket encryption is authoritative.
   const req = { socket: { encrypted: false }, headers: { "x-forwarded-for": "10.0.0.1" } };
-  assert.equal(isTrustedProxy(req), true);
+  assert.equal(isTrustedProxy(req), false);
 });
 
 test("isTrustedProxy returns false for plain HTTP without proxy headers", () => {

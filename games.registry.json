@@ -13,11 +13,22 @@
       "rtp": 94.2,
       "gridSize": "5x4",
       "paylines": 40,
-      "features": ["Midnight Wilds", "Royal Cocktail Spins", "VIP Host Multipliers"],
+      "features": [
+        "Midnight Wilds",
+        "Royal Cocktail Spins",
+        "VIP Host Multipliers"
+      ],
       "thumbnail": "/src/assets/images/slot_cabinet_loungevault_1797013648097.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_neon_1797573715886.jpg",
       "status": "live",
-      "aliases": ["loungevault", "lounge-vault", "lounge-vault-777", "royal-cocktail", "royal-cocktail-spins", "midnight-wilds"]
+      "aliases": [
+        "loungevault",
+        "lounge-vault",
+        "lounge-vault-777",
+        "royal-cocktail",
+        "royal-cocktail-spins",
+        "midnight-wilds"
+      ]
     },
     {
       "id": "roaring-forties",
@@ -30,11 +41,19 @@
       "rtp": 94.5,
       "gridSize": "5x4",
       "paylines": 40,
-      "features": ["Stacked Wild", "Golden Scatter", "Mystery Jackpots"],
+      "features": [
+        "Stacked Wild",
+        "Golden Scatter",
+        "Mystery Jackpots"
+      ],
       "thumbnail": "/src/assets/images/slot_cabinet_roaring_1796834631091.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_roaring_1796861337531.jpg",
       "status": "live",
-      "aliases": ["roaring", "roaringforties", "roaring-forties"]
+      "aliases": [
+        "roaring",
+        "roaringforties",
+        "roaring-forties"
+      ]
     },
     {
       "id": "aztec-temple",
@@ -47,11 +66,20 @@
       "rtp": 95.1,
       "gridSize": "5x4",
       "paylines": 25,
-      "features": ["Solar Bonus", "Stacked Center Wild", "Free Spins"],
+      "features": [
+        "Solar Bonus",
+        "Stacked Center Wild",
+        "Free Spins"
+      ],
       "thumbnail": "/src/assets/images/slot_cabinet_aztec_1796834631869.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_aztec_1796861336716.jpg",
       "status": "live",
-      "aliases": ["aztec", "aztectemple", "aztec-temple", "aztec-sun-temple"]
+      "aliases": [
+        "aztec",
+        "aztectemple",
+        "aztec-temple",
+        "aztec-sun-temple"
+      ]
     },
     {
       "id": "cyber-vault",
@@ -64,28 +92,45 @@
       "rtp": 94.8,
       "gridSize": "5x4",
       "paylines": 30,
-      "features": ["Vault Hack", "Stacked Hack Wild", "Jackpot Scatter"],
+      "features": [
+        "Vault Hack",
+        "Stacked Hack Wild",
+        "Jackpot Scatter"
+      ],
       "thumbnail": "/src/assets/images/slot_cabinet_cybervault_1796834632084.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_neon_1797573715886.jpg",
       "status": "live",
-      "aliases": ["cybervault", "cyberneonvault", "cyber-vault", "cyber-neon-vault"]
+      "aliases": [
+        "cybervault",
+        "cyberneonvault",
+        "cyber-vault",
+        "cyber-neon-vault"
+      ]
     },
     {
       "id": "neon-royale",
       "title": "Neon Royale Jackpot",
       "theme": "neon",
       "family": "variance",
-      "category": "NEON",
+      "category": "CLASSIC",
       "volatility": "High",
       "maxWin": 950,
       "rtp": 94.6,
       "gridSize": "5x4",
       "paylines": 40,
-      "features": ["Stacked Wilds", "Jackpot Scatter 500x", "Free Bonus Spins"],
+      "features": [
+        "Stacked Wilds",
+        "Jackpot Scatter 500x",
+        "Free Bonus Spins"
+      ],
       "thumbnail": "/src/assets/images/slot_machine_neon_1797013645520.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_neon_1797573715886.jpg",
       "status": "live",
-      "aliases": ["neon", "neon-royale", "neon-royale-jackpot"]
+      "aliases": [
+        "neon",
+        "neon-royale",
+        "neon-royale-jackpot"
+      ]
     },
     {
       "id": "tenochtitlan-sun-stone",
@@ -98,11 +143,21 @@
       "rtp": 95.5,
       "gridSize": "5x3",
       "paylines": 20,
-      "features": ["Frozen Wilds", "3x Solar Free Spins", "Sun Stone Scatter"],
+      "features": [
+        "Frozen Wilds",
+        "3x Solar Free Spins",
+        "Sun Stone Scatter"
+      ],
       "thumbnail": "/src/assets/images/slot_cabinet_tenochtitlan.svg",
       "backdrop": "/src/assets/images/slot_backdrop_aztec_1796861336716.jpg",
       "status": "live",
-      "aliases": ["tenochtitlan", "tenochtitlan-sun-stone", "tenochtitlan-slots", "sunstone", "sun-stone"]
+      "aliases": [
+        "tenochtitlan",
+        "tenochtitlan-sun-stone",
+        "tenochtitlan-slots",
+        "sunstone",
+        "sun-stone"
+      ]
     },
     {
       "id": "cosmic-slots",
@@ -115,11 +170,20 @@
       "rtp": 96.0,
       "gridSize": "5x3",
       "paylines": 10,
-      "features": ["Starlight Crown 2x", "Fever Lock Respins", "Nebula Board"],
+      "features": [
+        "Starlight Crown 2x",
+        "Fever Lock Respins",
+        "Nebula Board"
+      ],
       "thumbnail": "/src/assets/images/slot_machine_cosmic_1796377263400.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_cosmic_1797573714092.jpg",
       "status": "live",
-      "aliases": ["cosmic", "cosmic-slots", "cosmic-reel", "cosmic-fortune"]
+      "aliases": [
+        "cosmic",
+        "cosmic-slots",
+        "cosmic-reel",
+        "cosmic-fortune"
+      ]
     },
     {
       "id": "pharaoh-slots",
@@ -132,11 +196,21 @@
       "rtp": 95.9,
       "gridSize": "5x3",
       "paylines": 10,
-      "features": ["Tomb Relic 2x", "Fever Lock Respins", "Pattern Bonus"],
+      "features": [
+        "Tomb Relic 2x",
+        "Fever Lock Respins",
+        "Pattern Bonus"
+      ],
       "thumbnail": "/src/assets/images/slot_machine_pharaoh_1796377265325.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_pharaoh_1796861338744.jpg",
       "status": "live",
-      "aliases": ["pharaoh", "pharaoh-slots", "pharaoh-tomb", "pharaohs-tomb", "egypt"]
+      "aliases": [
+        "pharaoh",
+        "pharaoh-slots",
+        "pharaoh-tomb",
+        "pharaohs-tomb",
+        "egypt"
+      ]
     },
     {
       "id": "dragon-slots",
@@ -149,11 +223,21 @@
       "rtp": 95.3,
       "gridSize": "5x3",
       "paylines": 10,
-      "features": ["Dragon Dynasty 3x", "Jade Board", "Hot Streak Ladder"],
+      "features": [
+        "Dragon Dynasty 3x",
+        "Jade Board",
+        "Hot Streak Ladder"
+      ],
       "thumbnail": "/src/assets/images/slot_machine_dragon_1796377264602.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_dragon_1797573712175.jpg",
       "status": "live",
-      "aliases": ["dragon", "dragon-slots", "dragon-fortune", "dragon-dynasty", "emerald"]
+      "aliases": [
+        "dragon",
+        "dragon-slots",
+        "dragon-fortune",
+        "dragon-dynasty",
+        "emerald"
+      ]
     },
     {
       "id": "cyber-slots",
@@ -166,11 +250,20 @@
       "rtp": 95.7,
       "gridSize": "5x3",
       "paylines": 10,
-      "features": ["Overclock Wheel 1/10", "Matrix Board", "Bonus Free Spins"],
+      "features": [
+        "Overclock Wheel 1/10",
+        "Matrix Board",
+        "Bonus Free Spins"
+      ],
       "thumbnail": "/src/assets/images/slot_machine_cyber_1796377270648.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_neon_1797573715886.jpg",
       "status": "live",
-      "aliases": ["cyber", "cyber-slots", "cyber-jackpot", "cyber-vault-2099"]
+      "aliases": [
+        "cyber",
+        "cyber-slots",
+        "cyber-jackpot",
+        "cyber-vault-2099"
+      ]
     },
     {
       "id": "pirate-slots",
@@ -183,11 +276,21 @@
       "rtp": 95.4,
       "gridSize": "5x3",
       "paylines": 10,
-      "features": ["Chest Scatter +3x", "Sea Map Board", "Hot Streak Ladder"],
+      "features": [
+        "Chest Scatter +3x",
+        "Sea Map Board",
+        "Hot Streak Ladder"
+      ],
       "thumbnail": "/src/assets/images/slot_machine_pirate_1796377265321.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_pirate_1796861337113.jpg",
       "status": "live",
-      "aliases": ["pirate", "pirate-slots", "pirate-gold", "corsair-plunder", "abyssal"]
+      "aliases": [
+        "pirate",
+        "pirate-slots",
+        "pirate-gold",
+        "corsair-plunder",
+        "abyssal"
+      ]
     },
     {
       "id": "western-slots",
@@ -200,11 +303,21 @@
       "rtp": 95.6,
       "gridSize": "5x3",
       "paylines": 10,
-      "features": ["Sheriff Star 2x", "Bounty Wheel 1/12", "Stacked Free Spins"],
+      "features": [
+        "Sheriff Star 2x",
+        "Bounty Wheel 1/12",
+        "Stacked Free Spins"
+      ],
       "thumbnail": "/src/assets/images/slot_machine_western_1796377265438.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_western_1797573712324.jpg",
       "status": "live",
-      "aliases": ["western", "western-slots", "western-gold", "outlaw-gold-rush", "crimson"]
+      "aliases": [
+        "western",
+        "western-slots",
+        "western-gold",
+        "outlaw-gold-rush",
+        "crimson"
+      ]
     },
     {
       "id": "jungle-slots",
@@ -217,11 +330,19 @@
       "rtp": 95.8,
       "gridSize": "5x3",
       "paylines": 10,
-      "features": ["Vine Wilds 2x", "Monkey Scatter", "Free Spins"],
+      "features": [
+        "Vine Wilds 2x",
+        "Monkey Scatter",
+        "Free Spins"
+      ],
       "thumbnail": "/src/assets/images/slot_cabinet_jungle_1797013646763.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_jungle_1797573715686.jpg",
       "status": "live",
-      "aliases": ["jungle", "jungle-slots", "jungle-temple-riches"]
+      "aliases": [
+        "jungle",
+        "jungle-slots",
+        "jungle-temple-riches"
+      ]
     },
     {
       "id": "norse-slots",
@@ -234,11 +355,19 @@
       "rtp": 95.2,
       "gridSize": "5x3",
       "paylines": 15,
-      "features": ["Hammer Wild Stack", "Rune Wheel 1/14", "Free Spins"],
+      "features": [
+        "Hammer Wild Stack",
+        "Rune Wheel 1/14",
+        "Free Spins"
+      ],
       "thumbnail": "/src/assets/images/slot_cabinet_norse_1797013648097.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_norse_1797573715201.jpg",
       "status": "live",
-      "aliases": ["norse", "norse-slots", "asgard-thunder-reels"]
+      "aliases": [
+        "norse",
+        "norse-slots",
+        "asgard-thunder-reels"
+      ]
     },
     {
       "id": "lucky",
@@ -251,11 +380,22 @@
       "rtp": 96.2,
       "gridSize": "5x3",
       "paylines": 10,
-      "features": ["Crossword Bonus", "Fortune Wheel 1/20", "Tap-to-Stop"],
+      "features": [
+        "Crossword Bonus",
+        "Fortune Wheel 1/20",
+        "Tap-to-Stop"
+      ],
       "thumbnail": "/src/assets/images/slot_cabinet_lucky_1796861336324.jpg",
       "backdrop": "/src/assets/images/slot_backdrop_roaring_1796861337531.jpg",
       "status": "live",
-      "aliases": ["slots", "fortune-slots", "mechanical-slots", "slots-3d", "lucky", "lucky-slots"]
+      "aliases": [
+        "slots",
+        "fortune-slots",
+        "mechanical-slots",
+        "slots-3d",
+        "lucky",
+        "lucky-slots"
+      ]
     }
   ]
 }
