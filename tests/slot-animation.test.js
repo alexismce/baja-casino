@@ -556,6 +556,7 @@ test("each reel style submits the selected server game and blocks duplicate requ
     for (const wheel of [false, true]) {
       let submit;
       const emitted = [];
+      const busyCalls = [];
       const state = {
         document: {
           querySelector: () => ({
@@ -578,11 +579,15 @@ test("each reel style submits the selected server game and blocks duplicate requ
         spinButton: {},
         resultDisplay: {},
         updateConnection() {},
+        syncConsoleBusy(isBusy) {
+          busyCalls.push(isBusy);
+        },
       };
       vm.runInNewContext(source.slice(start, end), state);
       submit({ preventDefault() {} });
       submit({ preventDefault() {} });
       assert.equal(emitted.length, 1);
+      assert.deepEqual(busyCalls, [true]);
       assert.equal(emitted[0][0], "place_bet");
       assert.equal(emitted[0][1].game, wheel ? "fortune-slots" : "slots");
       assert.equal(emitted[0][1].bet, 2);
