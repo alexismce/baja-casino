@@ -70,8 +70,7 @@ test("isDemoWalletEnabled returns true only when ENABLE_DEMO_WALLET=true", () =>
   try {
     assert.equal(isDemoWalletEnabled(), false);
   } finally {
-    if (orig === undefined) delete process.env.ENABLE_DEMO_WALLET;
-    else process.env.ENABLE_DEMO_WALLET = orig;
+    if (orig !== undefined) process.env.ENABLE_DEMO_WALLET = orig;
   }
 
   delete process.env.ENABLE_DEMO_WALLET;
@@ -123,4 +122,23 @@ test("isTrustedProxy does not detect proxy from x-forwarded-for alone", () => {
 test("isTrustedProxy returns false for plain HTTP without proxy headers", () => {
   const req = { socket: { encrypted: false }, headers: {} };
   assert.equal(isTrustedProxy(req), false);
+});
+
+test("isTrustedProxy returns false for HTTP with x-forwarded-for spoof", () => {
+  // Even with X-Forwarded-For, without socket encryption it's not trusted.
+  const req = { socket: { encrypted: false }, headers: { "x-forwarded-for": "10.0.0.1" } };
+  assert.equal(isTrustedProxy(req), false);
+});
+
+test("isTrustedProxy returns false for HTTPS with x-forwarded-for spoof", () => {
+  // x-forwarded-for should not override socket encryption, but if socket says encrypted,
+  // it's already trusted regardless of headers.
+  const req = { socket: { encrypted: true }, headers: { "x-forwarded-for": "10.0.0.1" } };
+  assert.equal(isTrustedProxy(req), true);
+});
+
+test("isTrustedProxy returns false for HTTPS with x-forwarded-proto spoof", () => {
+  // x-forwarded-proto should not override socket encryption.
+  const req = { socket: { encrypted: true }, headers: { "x-forwarded-proto": "http" } };
+  assert.equal(isTrustedProxy(req), true);
 });

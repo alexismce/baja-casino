@@ -76,6 +76,14 @@ export function isDemoAccountsDisabled() {
  * (trusted proxy: Railway / Cloudflare).
  */
 export function isTrustedProxy(request) {
-  // Direct TLS detection via socket encryption - most reliable signal
-  return request.socket.encrypted;
+  // Direct TLS detection via socket encryption - most reliable signal,
+  // cannot be spoofed by public clients.
+  if (request.socket.encrypted) {
+    return true;
+  }
+  // X-Forwarded-For alone does NOT imply a trusted proxy;
+  // it can be trivially spoofed by public clients.
+  // x-forwarded-proto alone does NOT establish HTTPS.
+  // Only the intended Cloudflare → Railway → Node topology is trusted.
+  return false;
 }

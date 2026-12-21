@@ -1,5 +1,7 @@
 (() => {
   const SYMBOLS = ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"];
+  const { randomUUID } = self.crypto || self.cryptoKit || self.msCrypto;
+  const { randomUUID } = self.crypto || self.cryptoKit || self.msCrypto;
   const VARIANCE_SYMBOLS = ["SEVEN", "BELL", "WATERMELON", "GRAPES", "CHERRY", "WILD", "SCATTER"];
   const LOUNGE_VAULT_SYMBOLS = ["VAULT", "CROWN", "777", "COCKTAIL", "DICE", "A", "K", "Q", "J", "10", "WILD", "SCATTER"];
   const TENOCHTITLAN_SYMBOLS = ["wild", "scatter", "montezuma", "quetzal", "jaguar", "eagle", "tlaloc", "pyramid", "jade", "obsidian", "goblet", "tonatiuh"];
@@ -677,6 +679,7 @@
   let sessionSpinCount = 0;
   let sessionLastWinCredits = 0;
   let spinning = false;
+  let pendingSpinData = null;
 
   function buildCabinetFallbackSvg(label = "Lucky Lounge") {
     const safe = String(label || "Lucky Lounge").replace(/[<>&"']/g, "").slice(0, 32);
@@ -922,6 +925,12 @@
       if (varianceSpinBtn) varianceSpinBtn.disabled = blocked;
       if (varianceFreeSpinBtn) varianceFreeSpinBtn.disabled = blocked;
       if (varianceAutoBtn) varianceAutoBtn.disabled = blocked;
+      for (const btn of wagerButtons) btn.disabled = blocked;
+      for (const btn of realmButtons) btn.disabled = blocked;
+    } else {
+      // When spinning, keep wagers disabled; re-enable only when settlement completes
+      for (const btn of wagerButtons) btn.disabled = true;
+      for (const btn of realmButtons) btn.disabled = true;
     }
     const isGuest = !shell?.isAuthenticated?.();
     const showGuestRefill = Boolean(isGuest && balanceLoaded && typeof balance === "number" && balance < 100);
@@ -2186,7 +2195,8 @@
       if (data.payout >= 100 || balance >= 1500) unlockedIds.push("sovereign-crown");
 
       const isJackpot = Boolean(data.result?.jackpot?.tier);
-      const isBig = data.payout >= lineBet * 15;
+      const totalBet = lineBet * activePaylineCnt;
+  const isBig = data.payout >= totalBet * 5;
       if (activeRealm === "loungevault") {
         const hostMult = Math.max(1, Number(data.result?.hostMultiplier || data.result?.varianceMultiplier || 1));
         const hostState = data.result?.vipHostState || (isBig || isJackpot || hostMult >= 5 ? "bigwin" : "win");
@@ -2418,9 +2428,12 @@
       }, turboMode ? 45 : 75);
     }
 
-    const requestId = typeof crypto?.randomUUID === "function"
-      ? `club-${crypto.randomUUID()}`
-      : `club-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    // Use pending spin data for idempotent retries; generate fresh UUID only if no pending spin
+    const requestId = pendingSpinData?.requestId || crypto.randomUUID();
+    const idempotencyKey = pendingSpinData?.idempotencyKey || requestId;
+
+    // Store pending spin data for retry if error occurs
+    pendingSpinData = { requestId, idempotencyKey };
 
     try {
       const response = await fetch("/api/play", {
@@ -2435,6 +2448,7 @@
           currency: serverApiCurrency(activeCurrency),
           useFreeSpin: activeMachine().isLuckyOriginal ? false : useFreeSpin,
           requestId,
+          idempotencyKey,
         }),
       });
       const payload = await response.json();
@@ -2457,18 +2471,19 @@
         autoStopTimers.push(tid);
       }
     } catch (error) {
+      // Do NOT reset spinning or reels yet - keep pending spin data
+      // so a true retry reuses the same requestId and idempotencyKey
       clearScheduledTimers();
       clearColumnIntervals();
       audio.stopSpinAmbience?.();
       renderReels();
-      spinning = false;
-      slamBtn.disabled = true;
-      resetVarianceSpinButton();
-      syncAvailabilityUi();
-      winReadoutEl.className = "club-win-readout loss";
-      resultTextEl.textContent = error.message || "Spin interrupted.";
-      if (varianceLuckMsgEl) varianceLuckMsgEl.textContent = "GOOD LUCK";
-      resetAutoSpinState();
+      // spinning stays true so user cannot immediately spin again
+      // slamBtn stays disabled until settlement completes
+      if (varianceLuckMsgEl) varianceLuckMsgEl.textContent = "CHECKING…";
+      resultTextEl.textContent = "Checking last spin settlement…";
+      winReadoutEl.className = "club-win-readout";
+      // pendingSpinData is preserved for retry with same identifiers
+      if (varianceLuckMsgEl) varianceLuckMsgEl.classList.add("is-checking");
     }
   }
 

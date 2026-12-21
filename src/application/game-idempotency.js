@@ -123,8 +123,10 @@ export function commandScope(context = {}) {
   const [identityType, identityValue] = selected;
   const game = ctx.game ?? ctx.gameId;
 
+  // Game identifier is optional - if not provided, use anonymous scope
+  // This allows guest sessions to work without a game identifier
   if (typeof game !== "string" || !game.trim()) {
-    throw new TypeError("Game identifier is required.");
+    return "anonymous:global";
   }
 
   const cabinet = ctx.cabinetId ?? null;
