@@ -1,7 +1,6 @@
 (() => {
   const SYMBOLS = ["SEVEN", "WATERMELON", "GRAPES", "ORANGE", "CHERRY"];
   const { randomUUID } = self.crypto || self.cryptoKit || self.msCrypto;
-  const { randomUUID } = self.crypto || self.cryptoKit || self.msCrypto;
   const VARIANCE_SYMBOLS = ["SEVEN", "BELL", "WATERMELON", "GRAPES", "CHERRY", "WILD", "SCATTER"];
   const LOUNGE_VAULT_SYMBOLS = ["VAULT", "CROWN", "777", "COCKTAIL", "DICE", "A", "K", "Q", "J", "10", "WILD", "SCATTER"];
   const TENOCHTITLAN_SYMBOLS = ["wild", "scatter", "montezuma", "quetzal", "jaguar", "eagle", "tlaloc", "pyramid", "jade", "obsidian", "goblet", "tonatiuh"];
